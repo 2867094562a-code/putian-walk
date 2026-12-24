@@ -1,0 +1,17 @@
+{
+  "name": "putian-walk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node preview.mjs",
+    "room": "node room-server.mjs"
+  },
+  "dependencies": {
+    "three": "0.171.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

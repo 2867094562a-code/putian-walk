@@ -1,0 +1,5 @@
+{
+  "column": {"height": 6.035, "foot": 0.237, "head": 0.211, "segments": 32, "rows": 12, "depth": 0.056, "normals": [256, 512]},
+  "arch": {"spring": 2.12, "inside": 2.338, "outside": 2.532, "segments": 28, "legs": 5, "normals": [768, 128]},
+  "ashlar": {"width": 1.216, "height": 0.844, "normals": [384, 256]}
+}

@@ -1,0 +1,61 @@
+{
+  "mazu": {
+    "title": "湄洲妈祖祖庙 · 石阶",
+    "original": "古妈祖庙 - panoramio (1).jpg",
+    "author": "江上清风1961",
+    "date": "2012-09-23",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:古妈祖庙_-_panoramio_(1).jpg",
+    "width": 480,
+    "height": 360,
+    "bytes": 30436,
+    "changes": "等比缩小、去除元数据并转换为 WebP，照片沿用原许可。",
+    "file": "mazu.webp"
+  },
+  "xinghua": {
+    "title": "兴化府历史文化街区 · 文献路古谯楼夜景",
+    "original": "Guqiaolou,Putian,Fujian-20190908.jpg",
+    "author": "Fanglongzong",
+    "date": "2019-09-08",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Guqiaolou,Putian,Fujian-20190908.jpg",
+    "reference": "https://fj.gov.cn/zwgk/ztzl/sxzygwzxsgzx/sdjj/wvjj/202605/t20260519_7149311.htm",
+    "width": 960,
+    "height": 640,
+    "bytes": 160260,
+    "changes": "等比缩小、去除元数据并转换为 WebP，照片沿用原许可。",
+    "file": "xinghua.webp"
+  },
+  "guanghua": {
+    "title": "广化寺 · 释迦文佛塔",
+    "original": "Putian Guanghua Si Shijiawenfo Ta 20120302-05.jpg",
+    "author": "Zhangzhugang",
+    "date": "2012-03-02",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Putian_Guanghua_Si_Shijiawenfo_Ta_20120302-05.jpg",
+    "width": 320,
+    "height": 480,
+    "bytes": 22530,
+    "changes": "等比缩小、去除元数据并转换为 WebP，照片沿用原许可。",
+    "file": "guanghua.webp"
+  },
+  "puxian": {
+    "title": "莆仙戏《春草闯堂》· 舞台剧照",
+    "original": "莆仙戏 3.jpg",
+    "author": "TaniC",
+    "date": "2016-01-22",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "source": "https://commons.wikimedia.org/wiki/File:莆仙戏_3.jpg",
+    "artistSource": "https://xmutanic.lofter.com/post/11961b_a205394",
+    "reference": "https://commons.wikimedia.org/wiki/Category:Chuncao_Charges_into_the_Court_(Puxian_opera)",
+    "width": 480,
+    "height": 321,
+    "bytes": 19416,
+    "changes": "等比缩小、去除元数据并转换为 WebP，照片沿用原许可。",
+    "file": "puxian.webp"
+  }
+}

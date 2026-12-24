@@ -1,0 +1,11 @@
+{
+  "sourceVersion": "30.3",
+  "onlineReleaseReference": {
+    "index": "090e75f72a355832babca8280e9f85338f767cebbc2f6eb2854fb16a4f4faf71",
+    "https": "840930c64477ec491111c4bba50518c3e3943c4deafa064337a0340ef361c939",
+    "backend": "e377ce5f9a1e314450036663d6e7cefe063f627a566b56cd3e0af8d5a0f48375",
+    "installer": "f55da60638500f30a33785a5e45813bba31a5c61be9347ef656d301fa4281e4d",
+    "previousIndex": "511cf45ec512903dbd650bbf4a708b662183298dc6667ae8e9486f0f055df1a7"
+  },
+  "note": "Reference hashes for original deployed build; source package can produce different build bytes. No secrets or external service configuration."
+}

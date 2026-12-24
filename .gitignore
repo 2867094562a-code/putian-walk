@@ -1,0 +1,9 @@
+node_modules/
+quality/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.tar.gz
+*.zip

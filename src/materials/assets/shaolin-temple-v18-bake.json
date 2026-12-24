@@ -1,0 +1,114 @@
+{
+  "scene": "shaolin",
+  "atlas_px": 640,
+  "sculpt_grid": 224,
+  "corner_padding": 0.027,
+  "normal_space": "TANGENT_X_Y_Z",
+  "source_quads": 200704,
+  "receiver_tris": 8,
+  "cage_extrusion_m": 0.06499999761581421,
+  "ray_distance_m": 0.10000000149011612,
+  "charts": [
+    {
+      "key": "pier",
+      "width_m": 0.475,
+      "height_m": 4.7,
+      "label": "牌坊整石柱"
+    },
+    {
+      "key": "lintel",
+      "width_m": 0.584,
+      "height_m": 0.297,
+      "label": "翼跨线刻横梁"
+    },
+    {
+      "key": "roof",
+      "width_m": 1.63,
+      "height_m": 1.385,
+      "label": "灰陶瓦盖"
+    },
+    {
+      "key": "step",
+      "width_m": 1.614,
+      "height_m": 0.518,
+      "label": "山门台阶磨面"
+    }
+  ],
+  "maps": {
+    "albedo": "shaolin-albedo.png",
+    "roughness": "shaolin-roughness.png",
+    "normal": "shaolin-normal.png"
+  },
+  "engine": "4.3.2",
+  "packed": {
+    "albedo": {
+      "file": "shaolin-temple-v18-albedo.webp",
+      "sha256": "0c3b77307a9f69c60610468c5bd812324639b56769d3fed5b08897f1860a8204",
+      "bytes": 30420
+    },
+    "roughness": {
+      "file": "shaolin-temple-v18-roughness.webp",
+      "sha256": "02dffd51d47e54ca6fe11ce73d2e7f77c77d181b5d280a1bf4cf7cf33b6e124f",
+      "bytes": 55634
+    },
+    "normal": {
+      "file": "shaolin-temple-v18-normal.webp",
+      "sha256": "e7a25d7c2cc6c9b7d80a07b22d4b83c59041ef026e1c568fe02bd9cb99985be1",
+      "bytes": 185490
+    }
+  },
+  "verified": [
+    {
+      "chart": "pier",
+      "pixels": 82944,
+      "goodBlue": 1.0,
+      "p90Slope": 0.451,
+      "packingMaxDegrees": 0.78,
+      "slopePearsonXY": [
+        0.964,
+        0.831
+      ],
+      "slopeDirectionPass": 0.983,
+      "p50AnalyticAngle": 1.4
+    },
+    {
+      "chart": "lintel",
+      "pixels": 82944,
+      "goodBlue": 0.99928,
+      "p90Slope": 0.553,
+      "packingMaxDegrees": 0.782,
+      "slopePearsonXY": [
+        0.994,
+        0.997
+      ],
+      "slopeDirectionPass": 1.0,
+      "p50AnalyticAngle": 0.69
+    },
+    {
+      "chart": "roof",
+      "pixels": 82944,
+      "goodBlue": 1.0,
+      "p90Slope": 0.388,
+      "packingMaxDegrees": 0.78,
+      "slopePearsonXY": [
+        0.985,
+        0.844
+      ],
+      "slopeDirectionPass": 0.992,
+      "p50AnalyticAngle": 1.58
+    },
+    {
+      "chart": "step",
+      "pixels": 82944,
+      "goodBlue": 1.0,
+      "p90Slope": 0.185,
+      "packingMaxDegrees": 0.767,
+      "slopePearsonXY": [
+        0.816,
+        0.88
+      ],
+      "slopeDirectionPass": 0.981,
+      "p50AnalyticAngle": 1.85
+    }
+  ]
+}

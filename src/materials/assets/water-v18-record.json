@@ -1,0 +1,150 @@
+{
+  "version": "4.3.2",
+  "method": "Blender Cycles selected-to-active tangent normal and two emission passes",
+  "families": {
+    "ravine": {
+      "highVertices": 58081,
+      "highQuads": 57600,
+      "lowVertices": 4,
+      "lowQuads": 1,
+      "resolution": 320,
+      "normalBytes": 132538,
+      "albedoRoughnessBytes": 46986,
+      "normalSHA256": "a7ea6763de18331c51ec589dc483d8a81220d221e94b0cba080d19ec0c1d7b97",
+      "albedoRoughnessSHA256": "d03b3596c1cd997811e4d086b6e2c3bcb86f712a0e735fd99277e69206828b24",
+      "sourceNormalSHA256": "7259826afdf5a3634377c2714b6a49a023c3e7e4eddde47965ec4a6d1f1ba7da",
+      "normalChannelRange": [
+        [
+          14,
+          237
+        ],
+        [
+          28,
+          219
+        ],
+        [
+          182,
+          255
+        ]
+      ],
+      "roughnessRange": [
+        162,
+        236
+      ],
+      "normalRGBStandardDeviation": [
+        44.5781844115815,
+        30.547936002187775,
+        11.290098003691913
+      ],
+      "projectedPixels": 102400
+    },
+    "wetwalk": {
+      "highVertices": 58081,
+      "highQuads": 57600,
+      "lowVertices": 4,
+      "lowQuads": 1,
+      "resolution": 320,
+      "normalBytes": 139474,
+      "albedoRoughnessBytes": 66820,
+      "normalSHA256": "1e336a06135ce00663c594613f5e74060465a3f05d69926e02d78f31abf00a11",
+      "albedoRoughnessSHA256": "3ad155bff00aca58fe017ab18ed43f57be71f6a03647cda442d138750ea849ec",
+      "sourceNormalSHA256": "cd9fb8adaa12409e904e223c41407acd4a7cd6156b3aebd68afaa6440a1f4bd1",
+      "normalChannelRange": [
+        [
+          91,
+          162
+        ],
+        [
+          19,
+          238
+        ],
+        [
+          190,
+          255
+        ]
+      ],
+      "roughnessRange": [
+        173,
+        231
+      ],
+      "normalRGBStandardDeviation": [
+        8.703187892057919,
+        38.51271636998685,
+        7.459630569631331
+      ],
+      "projectedPixels": 102400
+    },
+    "weir": {
+      "highVertices": 58081,
+      "highQuads": 57600,
+      "lowVertices": 4,
+      "lowQuads": 1,
+      "resolution": 320,
+      "normalBytes": 147980,
+      "albedoRoughnessBytes": 68964,
+      "normalSHA256": "9514537387f16ed33d2ac8afb8423ca9aeeb934c14bedea3598511a0b9ebabdf",
+      "albedoRoughnessSHA256": "a2cc46d6c8c5e31334afcb710196a93838ddcf7a3f7a681b5ce2541df577786c",
+      "sourceNormalSHA256": "b22b0d2a295feaf54d8e4d81de26c7903bed74606f601b7bcca112df1057125d",
+      "normalChannelRange": [
+        [
+          24,
+          231
+        ],
+        [
+          22,
+          237
+        ],
+        [
+          193,
+          255
+        ]
+      ],
+      "roughnessRange": [
+        181,
+        237
+      ],
+      "normalRGBStandardDeviation": [
+        27.244920157504417,
+        36.09100185171575,
+        8.581617472666247
+      ],
+      "projectedPixels": 102400
+    },
+    "bank": {
+      "highVertices": 58081,
+      "highQuads": 57600,
+      "lowVertices": 4,
+      "lowQuads": 1,
+      "resolution": 320,
+      "normalBytes": 143578,
+      "albedoRoughnessBytes": 57056,
+      "normalSHA256": "0dd053a4aeae6faa969520dc89be9da8bb56610aa870372c0a96f1af59bfedc6",
+      "albedoRoughnessSHA256": "aab4cde806fc2cd54f68361fa1137b76cd7b0f336e790ee33f7f6fd272ad61c7",
+      "sourceNormalSHA256": "7f32ca4b89870fe1ce804f95031c7ce00e961b927a78399d19eab7b4d8e93037",
+      "normalChannelRange": [
+        [
+          21,
+          232
+        ],
+        [
+          18,
+          242
+        ],
+        [
+          183,
+          255
+        ]
+      ],
+      "roughnessRange": [
+        196,
+        237
+      ],
+      "normalRGBStandardDeviation": [
+        30.55806831533431,
+        43.96729355302627,
+        11.27992351680207
+      ],
+      "projectedPixels": 102400
+    }
+  }
+}

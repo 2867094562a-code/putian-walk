@@ -1,0 +1,49 @@
+#ptJourney22{--cream:#fff7e4;--deep:#103b37;--edge:max(22px,env(safe-area-inset-top));--foot:max(24px,env(safe-area-inset-bottom));position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;background:var(--deep);color:var(--cream);font:500 14px/1.4 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+#ptJourney22::backdrop{background:#103b37}
+#ptJourney22 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#ptJourney22 [hidden]{display:none!important}
+#ptJourney22 canvas,#ptJourney22 .tShade,#ptJourney22 .tVeil{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#ptJourney22 canvas{outline:none;cursor:grab}
+#ptJourney22 canvas:active{cursor:grabbing}
+#ptJourney22 .tShade{pointer-events:none;background:linear-gradient(#0b292dd1,transparent 24%,transparent 68%,#092726c7)}
+#ptJourney22 .tHead{position:absolute;left:max(4vw,env(safe-area-inset-left));top:var(--edge);pointer-events:none;max-width:calc(100% - 158px)}
+#ptJourney22 .tKicker{display:flex;align-items:center;gap:11px;font-size:13px;letter-spacing:.06em;text-shadow:0 1px 4px #000}
+#ptJourney22 .tNumber{padding:5px 13px;border-radius:4px;color:var(--cream);font-weight:700;letter-spacing:.07em;background:#ad4123;text-shadow:none}
+#ptJourney22 .tTitle{margin-top:8px;font:700 clamp(19px,2.5vw,32px)/1.3 var(--font,"Noto Serif CJK SC",serif);text-shadow:0 2px 6px #000a}
+#ptJourney22 .tSubtitle{font-size:13px;color:#fff8e6;letter-spacing:.03em;margin-top:6px;text-shadow:0 1px 4px #000,0 1px 8px #000}
+#ptJourney22 .tParty{margin-top:6px;color:#ffedae;font-size:12px;text-shadow:0 1px 5px #000}
+#ptJourney22 .tTrack{height:3px;margin-top:11px;background:#ecfffc54;border-radius:4px}
+#ptJourney22 .tMeter{height:100%;background:#ffe7a6;transform-origin:left;border-radius:4px}
+#ptJourney22 button{touch-action:manipulation;min-height:44px;padding:10px 20px;line-height:1.3;border-radius:30px;border:1px solid #fff5;color:#fff9eb;background:#103a35ed;font:600 14px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 3px 14px #122e2a2e;letter-spacing:.037em}
+#ptJourney22 button:focus-visible{outline:3px solid #ffda94;outline-offset:2px}
+#ptJourney22 button:not(:disabled):active{transform:scale(.97)}
+#ptJourney22 .tTopActions{position:absolute;right:max(4vw,env(safe-area-inset-right));top:var(--edge);display:flex;gap:6px}
+#ptJourney22 .tTopActions button{padding:8px 11px}
+#ptJourney22 .tTools{position:absolute;bottom:var(--foot);display:flex;align-items:center;flex-direction:column;gap:13px;left:50%;transform:translateX(-50%)}
+#ptJourney22 .tHint{color:var(--cream);text-shadow:0 1px 5px #000,0 1px 8px #000;font:500 13px/1.3 system-ui;white-space:nowrap}
+#ptJourney22 .tButtons{display:flex;gap:8px;align-items:center;white-space:nowrap}
+#ptJourney22 [data-t=action]{color:#173f38;background:#fff4d8;border-color:#fff8eb}
+#ptJourney22 [data-t=action]:disabled{cursor:not-allowed;color:#fff8e3c7;background:#1a4039e6;border-color:#fff5;box-shadow:none}
+#ptJourney22 .tTools{pointer-events:none}
+#ptJourney22 .tButtons button{pointer-events:auto}
+#ptJourney22 .tStick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:var(--foot);width:96px;height:96px;border:1px solid #fff7;border-radius:50%;background:#133e3c66;display:flex;place-content:center;align-items:center;touch-action:none}
+#ptJourney22 .tStick i{display:block;width:40px;height:40px;background:#fdf3dedd;border-radius:50%;box-shadow:0 4px 14px #1027255e;pointer-events:none}
+#ptJourney22 .tVeil{pointer-events:none;background:#101513;opacity:0}
+#ptJourney22[data-transition=true] .tVeil{pointer-events:auto}
+#ptJourney22[data-landing=true],#ptJourney22[data-landing=true]::backdrop{background:transparent}
+#ptJourney22[data-landing=true]>:not(.tVeil){visibility:hidden}
+#ptJourney22[data-touch=true] .tTools{left:auto;right:max(19px,env(safe-area-inset-right));transform:none;align-items:end}
+#ptJourney22[data-touch=true] .tButtons{flex-wrap:wrap;justify-content:end}
+@media(max-width:589px),(max-height:450px){
+#ptJourney22{--edge:max(14px,env(safe-area-inset-top));--foot:max(16px,env(safe-area-inset-bottom))}
+#ptJourney22 .tKicker,#ptJourney22 .tSubtitle,#ptJourney22 .tHint{font-size:11px}
+#ptJourney22 .tKicker{gap:5px}
+#ptJourney22 .tTitle{font-size:19px}
+#ptJourney22 button{font-size:13px;min-height:43px;padding:9px 13px}
+#ptJourney22 .tButtons{gap:6px}
+#ptJourney22 .tTools{gap:8px}
+#ptJourney22 .tStick{left:max(15px,env(safe-area-inset-left));width:82px;height:82px}
+#ptJourney22[data-touch=true] .tTools{max-width:calc(100% - 128px)}
+#ptJourney22 .tHint{white-space:normal;text-align:right}
+}
+@media(max-width:367px){#ptJourney22 .tTitle{font-size:16px}#ptJourney22 .tKicker{letter-spacing:0}#ptJourney22 .tNumber{padding:4px 6px}}

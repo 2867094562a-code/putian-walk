@@ -1,0 +1,17 @@
+{
+  "blender": "4.3.2",
+  "method": "Cycles selected-to-active tangent normal, OpenGL +Y",
+  "output": [
+    256,
+    256
+  ],
+  "cage": 0.020999999716877937,
+  "max_ray_distance": 0.06300000101327896,
+  "high_vertices": 61824,
+  "high_faces": 61440,
+  "low_vertices": 364,
+  "low_faces": 672,
+  "low_triangles": 672,
+  "hammered_dents": 157,
+  "sha256": "e972e870ef239375de66e898b973a3504f8441bb4a99ffa91b380b4a7f077515"
+}

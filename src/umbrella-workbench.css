@@ -1,0 +1,22 @@
+#paperUmbrella{position:fixed;inset:0;margin:auto;background:#fff8e8;color:#233d36;width:min(610px,calc(100vw - 20px));max-height:calc(100dvh - 15px);padding:clamp(12px,2vw,20px);box-sizing:border-box;line-height:1.36;overscroll-behavior:contain}
+#paperUmbrella header{position:static;inset:auto;display:flex;align-items:center;justify-content:space-between;height:auto;width:auto;margin:0;padding:0;background:none;color:inherit}
+#paperUmbrella h2{margin:0;font-size:clamp(20px,5vw,27px)}
+#paperUmbrella p{margin:5px 0 9px;font-size:13px}
+#paperUmbrella [data-view]{position:relative;overflow:hidden;width:100%;height:clamp(176px,41dvh,290px);background:radial-gradient(ellipse at 48% 35%,#f3e8d1,#d0bca0);border-radius:12px;touch-action:none}
+#paperUmbrella canvas{width:100%;height:100%;display:block}
+#paperUmbrella [data-view] small{position:absolute;top:8px;left:9px;font-size:11px;pointer-events:none}
+#paperUmbrella [data-runner]{position:absolute;width:26px;height:26px;border:1px dashed #81552c;border-radius:50%;transform:translate(-50%,-50%);touch-action:none;cursor:ns-resize}
+#paperUmbrella section{margin-top:7px;padding:0;display:block;font-size:13px}
+#paperUmbrella output{float:right}
+#paperUmbrella input{width:100%;height:38px;accent-color:#285744;touch-action:none}
+#paperUmbrella [data-actions]{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#paperUmbrella button{min-height:42px;padding:5px 9px;border-radius:9px;border:1px solid #ceb892;background:#f9ebd0;color:#463628;touch-action:manipulation}
+#paperUmbrella :focus-visible{outline:2px solid #98603d;outline-offset:1px}
+@media(orientation:landscape) and (max-height:510px){
+#paperUmbrella[open]{display:grid;grid-template-columns:1.55fr 1fr;gap:6px 11px}
+#paperUmbrella header{grid-column:1/-1}
+#paperUmbrella p{grid-column:2;grid-row:2}
+#paperUmbrella [data-view]{grid-column:1;grid-row:2/4;height:clamp(154px,56dvh,270px)}
+#paperUmbrella section{grid-column:2;grid-row:3}
+#paperUmbrella [data-actions]{grid-template-columns:repeat(2,1fr)}
+}
