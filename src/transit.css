@@ -1,5 +1,8 @@
 #ptJourney22{--cream:#fff7e4;--deep:#103b37;--edge:max(22px,env(safe-area-inset-top));--foot:max(24px,env(safe-area-inset-bottom));position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;background:var(--deep);color:var(--cream);font:500 14px/1.4 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
 #ptJourney22::backdrop{background:#103b37}
+/* One WebGL canvas under the transparent, modal input and sound controls. */
+#ptJourney22[data-shared=true],#ptJourney22[data-shared=true]::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.transit-view :is(#play,#p2p-mount,#note,#tc-entry){display:none!important}
 #ptJourney22 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #ptJourney22 [hidden]{display:none!important}
 #ptJourney22 canvas,#ptJourney22 .tShade,#ptJourney22 .tVeil{position:absolute;inset:0;width:100%;height:100%;touch-action:none}

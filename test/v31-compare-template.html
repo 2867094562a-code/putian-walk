@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>走进莆田 · 六景核对册</title>
+<style>
+:root{--ink:#143e39;--clay:#ad472c;--fade:#61766e;--gold:#d7ac67;--paper:#f6f4eb;--rule:#d3d9cb;--serif:"Source Han Serif SC","Noto Serif CJK SC","Songti SC","SimSun",serif}
+*{box-sizing:border-box}body,h1,h2,p,figure{margin:0}
+body{color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;background:var(--paper)}
+button,a,input{touch-action:manipulation}button,input{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit;text-decoration:none}a:hover,button:hover{color:var(--clay)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button{padding:0}
+[hidden]{display:none!important}
+main,header,footer{width:min(93vw,1430px);margin:auto}
+header,.brand,.nav,nav,.control,.credit,.choices,.versions,.page,.bottom{display:flex;align-items:center}
+header{min-height:77px;justify-content:space-between;gap:16px}
+.brand{gap:13px}.brand svg{height:35px;width:35px}.brand b{font:700 24px var(--serif);letter-spacing:.09em}
+.brand small{border-left:1px solid var(--rule);padding:1px 0 1px 17px;letter-spacing:.2em;color:var(--fade)}
+.nav{font-size:14px;gap:28px}.nav a:last-child{background:var(--ink);color:#fffaef;padding:9px 20px;border-radius:5px}
+nav{border-block:1px solid var(--rule);gap:9px;overflow:auto;scrollbar-width:none}
+nav button{font-weight:600;text-align:center;padding:14px 9px;flex:1 0 auto;white-space:nowrap;border-bottom:3px solid transparent}
+nav button b{margin-right:12px;font:italic 17px Georgia,serif;opacity:.68}
+nav button[aria-pressed=true]{color:var(--clay);border-color:var(--clay)}
+.page{justify-content:space-between;margin:22px 0 15px;gap:15px}
+h1,h2{font-family:var(--serif)}h1{font-size:clamp(26px,2.3vw,38px);line-height:1.3;letter-spacing:.07em}
+.headline{display:flex;align-items:center;gap:14px}
+#kind{font-size:13px;letter-spacing:.16em;color:var(--clay);border:1px solid #c8856e;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.versions{gap:1px;border:1px solid #a9baac;padding:3px;border-radius:6px}
+.versions button{font-size:13px;min-width:67px;padding:4px 10px;border-radius:4px}
+.versions button[aria-pressed=true]{background:var(--ink);color:white}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,23vw,326px);gap:clamp(24px,2.5vw,40px)}
+.plate{min-width:0}
+#stage{position:relative;aspect-ratio:8/5;isolation:isolate;background:#1c4440;overflow:hidden;border-radius:8px;--split:43%;user-select:none}
+#stage>img{width:100%;height:100%;display:block;object-fit:contain;position:absolute;inset:0}
+#prior{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#track{position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:ew-resize;z-index:4;touch-action:pan-y}
+#stage:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.handle{position:absolute;left:var(--split);width:2px;top:0;height:100%;transform:translateX(-50%);background:#fffcf4;box-shadow:0 0 10px #123c374f}
+.handle b{display:grid;place-items:center;position:absolute;top:50%;left:50%;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);color:#163b38;background:#fffdf5;box-shadow:0 2px 15px #143e3952;font:600 23px Georgia}
+.flag{position:absolute;top:16px;left:16px;font-weight:500;font-size:13px;letter-spacing:.06em;color:#fffdf7;background:#153531de;border-radius:4px;padding:5px 11px}
+.new{left:auto;right:16px;background:#993e27eb}
+.control{gap:13px;min-height:53px}
+.control button{font-size:24px;width:35px;height:35px;border:1px solid var(--rule);line-height:1.1;border-radius:50%}
+#desc{font-weight:600;flex:1;font-size:15px}
+#time{font:italic 16px Georgia,serif;color:var(--fade)}
+#count{color:var(--clay);font:15px Georgia,serif;letter-spacing:.04em}
+#rail{display:grid;grid-template-columns:repeat(8,1fr);gap:9px}
+#rail button{min-width:0;font-size:13px;white-space:nowrap}
+#rail img{display:block;width:100%;aspect-ratio:1.72;object-fit:cover;border-radius:3px;margin-bottom:5px}
+#rail button[aria-pressed=true]{color:var(--clay);font-weight:600}
+#rail button[aria-pressed=true] img{outline:2px solid var(--clay);outline-offset:2px}
+aside{min-width:0}
+.credit{justify-content:space-between;margin-bottom:11px}.credit h2{font-size:20px;letter-spacing:.09em}
+#key{font:italic 16px Georgia;color:var(--clay)}
+#ref{aspect-ratio:1.5;width:100%;display:grid;place-items:center;position:relative;background:#e3e7dc;overflow:hidden;border-radius:6px}
+#ref img{position:absolute;inset:0;object-fit:contain;width:100%;height:100%;cursor:zoom-in;background:#183a34}
+#empty{font-size:13px;margin:14px;line-height:2}
+#ref i{background:#123b32d6;position:absolute;right:7px;bottom:7px;padding:2px 7px;color:white;border-radius:4px;font-style:normal}
+.choices{gap:10px;flex-wrap:wrap}.choices button{font-size:13px;border-bottom:2px solid transparent;margin-top:8px;line-height:1.9}
+.choices [aria-pressed=true]{border-color:var(--clay);color:var(--clay)}
+.note{margin-top:18px;border-top:1px solid var(--rule);padding-top:17px}
+.note strong{letter-spacing:.08em;display:block;font:700 19px var(--serif);margin-bottom:8px}
+.note p{line-height:1.95;text-align:justify;color:#234d45}
+#bound{font-size:13px;color:var(--fade);margin-top:11px;line-height:1.9}
+#coords{margin-top:13px;color:var(--fade);font-size:12px}
+footer{color:var(--fade);font-size:13px;padding:17px 0 32px;margin-top:20px;border-top:1px solid var(--rule)}
+.bottom{justify-content:space-between;gap:30px}.bottom p{max-width:84ch}.bottom a{flex-shrink:0;font-weight:600;color:var(--ink)}
+dialog{border:none;border-radius:9px;padding:0;max-width:94vw;max-height:94dvh;background:#102c29;color:white}
+dialog::backdrop{background:#08241fd9}dialog img{display:block;max-height:81dvh;max-width:94vw}
+dialog form{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:12px 18px}
+dialog button{padding:3px 9px;background:#ffffff1f;border-radius:5px}
+@media(max-width:920px){
+ header{min-height:68px}.brand small{display:none}.nav{gap:16px}
+ .grid{grid-template-columns:100%;gap:18px}
+ aside{display:grid;grid-template-columns:38% 1fr;gap:23px;padding-top:18px;border-top:1px solid var(--rule)}
+ .note{border:0;margin:0;padding:0}nav button{padding:13px 12px}
+}
+@media(max-width:650px){
+ main,header,footer{width:92vw}.brand{gap:8px}.brand b{font-size:19px}.brand svg{width:29px;height:29px}
+ header{min-height:60px;gap:6px}.nav{font-size:12px;gap:11px}.nav a:last-child{padding:7px 11px}.nav .archive{display:none}
+ nav button{padding:10px;font-size:14px}nav button b{font-size:14px;margin-right:5px}
+ .page{margin:13px 0 11px;flex-wrap:wrap;gap:9px}.headline{width:100%}h1{font-size:24px}#kind{font-size:12px}
+ .versions{width:100%}.versions button{flex:1}.flag{left:8px;top:8px;font-size:11px;padding:4px 7px}.new{left:auto;right:8px}
+ .handle b{width:34px;height:34px;font-size:19px}.control{gap:7px;min-height:52px}#desc{font-size:13px;line-height:1.55}#time{display:none}.control button{height:32px;width:32px}
+ #rail{grid-template-columns:repeat(4,1fr);gap:8px}#rail button{font-size:12px}
+ #rail img{margin-bottom:3px}aside{display:block}.note p{font-size:14px}.note{margin-top:17px}.bottom{align-items:flex-start;flex-direction:column;gap:8px}
+}
+@media(max-width:370px){.brand b{font-size:16px}.brand svg{display:none}.nav{font-size:12px}.headline{gap:7px}h1{font-size:20px}#kind{letter-spacing:.07em}}
+</style>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#ac462b"/><path d="M7 23l9-13 8 12m-5-6 5-8 10 15M7 27q4-4 12-1t14-1m-26 6q5-4 12-1t14-1" stroke="#fcf2d6" stroke-width="1.7" stroke-linecap="round"/></svg><b>走进莆田</b><small>六景核对册</small></div>
+ <div class="nav"><a href="./dist/v30.3/index.html" class="archive" target="_blank" rel="noopener">原版存档 ↗</a><a href="./art/V31_材质贴图/贴图预览.html" target="_blank" rel="noopener">材质图册</a><a href="./dist/index.html" target="_blank" rel="noopener">进入新版 ↗</a></div>
+</header>
+<main>
+ <nav aria-label="选择景区"></nav>
+ <div class="page"><div class="headline"><h1></h1><span id="kind"></span></div>
+ <div class="versions" aria-label="画面对比模式"><button data-pos="100">旧版</button><button data-pos="43">拖动对比</button><button data-pos="0">新版</button></div></div>
+ <div class="grid">
+  <div class="plate">
+   <figure id="stage">
+    <img id="now" alt="V31 同机位实渲"><img id="prior" alt="V30.3 同机位实渲">
+    <span class="flag old">V30.3</span><span class="flag new">V31</span>
+    <span class="handle" aria-hidden="true"><b>↔</b></span>
+    <input id="track" type="range" min="0" max="100" value="43" aria-label="拖动比较新旧画面，向左显示更多新版">
+   </figure>
+   <div class="control"><span id="count"></span><div id="desc" aria-live="polite"></div><span id="time"></span><button id="prev" aria-label="上一机位">‹</button><button id="next" aria-label="下一机位">›</button></div>
+   <div id="rail" aria-label="选择观察机位"></div>
+  </div>
+  <aside><div>
+   <div class="credit"><h2>实景参照</h2><span id="key"></span></div>
+   <button id="ref" aria-label="放大本机实景照片"><span id="empty">正在载入画面…</span><img alt="本机实景参考照片" hidden><i hidden>↗</i></button>
+   <div class="choices"></div></div>
+   <div class="note"><strong>看哪里</strong><p id="notes"></p><p id="bound"></p><div id="coords"></div></div>
+  </aside>
+ </div>
+</main>
+<footer><div class="bottom"><p>左右两版均为 Three.js 固定机位截图。V30.3 按原工程提交重新构建，原始离线包单独留存。实景照片从本机素材盘读取。原图不可用时，右侧显示标有 V31 的另一机位。场景比例、灯光和展陈含艺术处理。</p><a href="./dist/v30.3/index.html" target="_blank" rel="noopener">打开 V30.3 原版 ↗</a></div></footer>
+<dialog><img alt="放大的实景照片"><form method="dialog"><span></span><button>关闭　×</button></form></dialog>
+<script>
+const scenes=/*REVIEW_DATA*/null;
+const get=s=>document.querySelector(s);
+const txt=(s,v)=>get(s).textContent=v;
+const toggled=(s,i)=>document.querySelectorAll(s).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+const pad=n=>String(n).padStart(2,'0');
+let scene,view=0,complement=false,caption="";
+const slider=get('#track'),stage=get('#stage');
+function compare(p){
+ p=Number(p);slider.value=p;stage.style.setProperty('--split',p+'%');
+ get('.new').hidden=p>80;get('.old').hidden=p<20;get('.handle').hidden=p===0||p===100;
+ slider.setAttribute('aria-valuetext','新版 '+(100-p)+'%');
+ toggled('.versions button',p===100?0:p===0?2:1);
+}
+slider.addEventListener('input',e=>compare(e.currentTarget.value));
+for(const button of document.querySelectorAll('[data-pos]'))button.onclick=()=>compare(button.dataset.pos);
+function swap(n){
+ view=(n+scene.shots.length)%scene.shots.length;
+ const shot=scene.shots[view];
+ get('#prior').src=shot.before;get('#now').src=shot.after;
+ txt('#count',pad(view+1)+' / '+pad(scene.shots.length));
+ txt('#desc',shot.title);const m=(shot.second*2+360)%1440;
+ txt('#time',pad(Math.floor(m/60))+':'+pad(m%60));
+ txt('#coords','镜头坐标　'+shot.pose.join('  /  '));
+ toggled('#rail button',view);location.replace('#'+shot.tag);
+ if(complement)alternate();
+}
+// A second in-engine angle keeps this panel useful on computers without
+// the source disk. Always identify it as a render, including in the dialog.
+function alternate(){
+ const shot=scene.shots.find(s=>s.tag===scene.id+(view===6?'-portrait':'-sky'));
+ complement=true;
+ caption='V31 · '+shot.label;
+ txt('.credit h2','另一机位');txt('#key',caption);
+ const img=get('#ref img');
+ img.onerror=null;img.alt=caption+'实渲';
+ get('#ref').setAttribute('aria-label','放大'+img.alt);
+ img.src=shot.after;
+}
+function photo(n){
+ const ph=scene.photos[n],img=get('#ref img'),zoom=get('#ref i'),button=get('#ref');
+ complement=false;
+ caption='No. '+ph.key;
+ txt('.credit h2','实景参照');txt('#key',caption);
+ toggled('.choices button',n);
+ button.disabled=img.hidden=zoom.hidden=true;
+ img.onload=()=>{img.hidden=zoom.hidden=button.disabled=false};
+ img.onerror=alternate;img.alt='本机实景参考照片';
+ button.setAttribute('aria-label','放大本机实景照片');
+ if(ph.src)img.src=ph.src;else alternate();
+}
+get('#ref').onclick=()=>{
+ const dialog=get('dialog'),target=get('dialog img'),from=get('#ref img');
+ target.alt=from.alt;target.src=from.src;
+ txt('dialog span',scene.name+'　/　'+caption);dialog.showModal();
+};
+function button(sel,label,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;get(sel).append(b);return b;
+}
+function openSite(i,which){
+ scene=scenes[i];txt('h1',scene.name);txt('#kind',scene.kind);
+ txt('#notes',scene.notes);txt('#bound',scene.limit);
+ toggled('nav button',i);
+ get('#rail').replaceChildren();get('.choices').replaceChildren();
+ scene.photos.forEach((p,j)=>button('.choices','参照 '+p.key,()=>photo(j)));
+ get('.choices').hidden=scene.photos.length<2||!scene.photos.some(p=>p.src);
+ scene.shots.forEach((shot,j)=>{
+   const b=button('#rail',shot.label,()=>swap(j)),img=new Image();
+   b.title=shot.title;img.src=shot.after;img.alt='';b.prepend(img);
+ });
+ complement=false;swap(which??scene.focus);photo(0);
+}
+let start=0,chosen;
+scenes.forEach((d,i)=>{
+ const b=button('nav',d.short,()=>openSite(i));
+ const num=document.createElement('b');num.textContent=pad(i+1);b.prepend(num);
+ const slug=location.hash.slice(1);const spot=d.shots.findIndex(s=>s.tag===slug);
+ if(slug===d.id||spot>=0){start=i;chosen=spot>=0?spot:undefined;}
+});
+get('#prev').onclick=()=>swap(view-1);get('#next').onclick=()=>swap(view+1);
+document.addEventListener('keydown',event=>{
+ if(event.target===slider||get('dialog').open||event.altKey||event.ctrlKey)return;
+ if(event.key==='ArrowRight')swap(view+1);
+ if(event.key==='ArrowLeft')swap(view-1);
+});
+compare(43);openSite(start,chosen);
+if(start)document.querySelector('nav [aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'});
+</script>
+</html>

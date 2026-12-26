@@ -289,7 +289,7 @@ export function build(THREE, {low=false}={}) {
     bounds:[-17.69,13.69,-1.69,43.69], colliders,
     sky:0xccdfde,fog:{color:0xb4c9bf,near:30,far:115},
     tour:[
-      {position:[-23,60,-78],look:[-5,17,-28]},
+      {position:[11,51,-18],look:[-9,22,-54]},
       {position:[12,33,23],look:[2,10,-22]},
       {position:[13.6,12,10],look:[2.6,9.6,-20]},
       {position:[7,7,-4.4],look:[3,8.1,-17]},

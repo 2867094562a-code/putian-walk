@@ -1,3 +1,4 @@
+import {cliffGarden} from './jiuli-cliff-garden.js';
 import {brookW,brookX,brookY} from './jiuli-aerial-terrain.js';
 import {cascade,impact} from './jiuli-flow-material.js';
 import {batchSurface} from './water-form.js';
@@ -117,6 +118,7 @@ export function canyonRelief(T,k,low){
   // Sample the triangles of the finished cliff instead of attaching
   // suspended, round boulders to approximate shelf positions.
   const cliff=batchSurface(T,k.group,'珠帘崖壁 · 石槽与深侧谷',faces,{land:'ravine',low});
+  cliffGarden(T,k.group,cliff,low);
   const roots=[];
   for(const [cx,cy] of [[2.26,3.8],[3.57,6.99],[2.45,12.39],[4.25,15.09],[4.98,19.5],[3.49,23.9]]){
     for(let i=0;i<(low?5:11);i++){
@@ -161,7 +163,7 @@ export function canyonWater(T,k,low){
     // Side fall retains two visible threads after it bends across the ledges.
     const C=low?12:22,R=low?23:43;
     const part=side?sides:mains;
-    const shape=(i,j)=>{
+    const shape=(i,j,branch=0)=>{
       const u=i/C,v=j/R;
       if(side&&j<-9){
         const z=-42.5+(j+9)*.85;
@@ -175,14 +177,17 @@ export function canyonWater(T,k,low){
           lerp(y,side?25.81:21.03,t)+.052*Math.sin(Math.PI*t),
           lerp(z,side?-42.5:-21.07,t),u,-t*(side?2.35:1.26)];
       }
-      const fan=side?.64-.20*ease(.17,.45,v)+.29*ease(.66,1,v):.92-.19*ease(.10,.30,v)+.68*ease(.30,1,v);
+      const fan=side?.98-.15*ease(.17,.45,v)+.31*ease(.66,1,v):1.08-.16*ease(.10,.30,v)+.72*ease(.30,1,v);
       const bend=side?ease(.24,.51,v)*.44+ease(.64,.83,v)*.37:0;
       const w=d.w*fan*(1-.116*Math.sin(Math.PI*v));
       const edge=Math.pow(Math.abs(u-.5)*2,2);
       const bendX=edge*(.159*Math.sin(v*24.4+u*16.4)+.097*Math.sin(v*67.3+u*10.4))*(.36+.64*v);
       const rim=.16*Math.sin(u*22.6)-.2*Math.sin(u*6.3+1.94);
       const flutes=Math.sin(u*(side?35.6:29.4)+v*5.1)*(.13+.12*v)+.056*Math.sin(u*43.9+v*24.2);
-      return [d.x+(u-.5)*w+d.dx*(.39*v+.61*v*v)+bendX,
+      // Two threads peel apart continuously below the lip. The shared
+      // centre vertex forks into distinct edges and reaches two wet feet.
+      const fork=branch*ease(.06,.34,v)*(.31+.132*Math.sin(5.3*v)+.24*v);
+      return [d.x+(u-.5)*w+d.dx*(.39*v+.61*v*v)+bendX+fork,
        d.h-(d.h-floor+.12)*v+rim*Math.pow(1-v,5)+.043*Math.sin(v*14.1+u*26.),
        d.z+d.run*(.24*v+.76*v*v)+bend+flutes,u,v];
     };
@@ -204,11 +209,8 @@ export function canyonWater(T,k,low){
     }
     for(let i=0;i<C;i++)for(let j=0;j<R;j++){
       const v=j/R,u=(i+.5)/C;
-      const a=shape(i,j),b=shape(i+1,j),c=shape(i,j+1),e=shape(i+1,j+1);
-      const split=.50+.035*Math.sin(v*7.9);
-      const sideGap=(Math.abs(u-split)<(v>.25&&v<.77?.076:.037)&&v>.10&&v<.91)
-        ||(Math.abs(u-.80)<.038&&v>.46&&v<.76);
-      if(side&&sideGap)continue;
+      const branch=side?(i<C/2?-1:1):0;
+      const a=shape(i,j,branch),b=shape(i+1,j,branch),c=shape(i,j+1,branch),e=shape(i+1,j+1,branch);
       const flare=Math.sin(u*29+v*4.8)*.5+Math.sin(u*49-v*1.4)*.24;
       const base=new T.Color(side?'#919f9b':'#c6d9d4');
       const wet=new T.Color(side?'#bfccc7':'#dce7df');
@@ -216,7 +218,7 @@ export function canyonWater(T,k,low){
       base.multiplyScalar((u<.12||u>.88)?.86+.23*v:.90+.10*v);
       part.push([a,b,c,e,base.getHex(),i%4===0]);
       if(i%3===0&&j%6===0&&v>.14){
-        const p=shape(i+.42,j).slice(0,3),q=shape(i+.65,Math.min(R,j+3.5)).slice(0,3);
+        const p=shape(i+.42,j,branch).slice(0,3),q=shape(i+.65,Math.min(R,j+3.5),branch).slice(0,3);
         p[2]+=.049;q[2]+=.052;
         drops.push([p,q,(side?.023:.037)*(rand()+.53),.24+.25*rand()]);
       }

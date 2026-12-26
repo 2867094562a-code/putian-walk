@@ -824,3 +824,87 @@ body:has(#waterScope[open]) #play{visibility:hidden}
 .sound-panel .sound-music input[type=range]{flex:1;min-width:0;accent-color:#ddb970;min-height:36px;margin:0}
 .sound-panel .sound-music output{width:3em;text-align:right;font-variant-numeric:tabular-nums}
 body:not(.touch) #jump,#jump[hidden]{display:none!important}
+
+/* In the walking view only the current landmark hint is interactive.
+   A native dialog keeps longer descriptions clear of the joystick. */
+#dayClock{pointer-events:auto;gap:5px;justify-content:center;width:103px;padding:0 6px;cursor:pointer;white-space:nowrap}
+#dayClock svg{width:10px}
+body.inside[data-phase="walk"] #p2p-mount{right:calc(var(--hud-right) + 110px)}
+body:not([data-phase="walk"]) #dayClock{pointer-events:none}
+body:not([data-phase="walk"]) #dayClock svg{display:none}
+#refCaption{width:max-content;text-shadow:none;max-width:min(43vw,255px)}
+#refCaption::before{display:none}
+#openReading{display:flex;align-items:center;gap:7px;padding:7px 11px;min-height:35px;max-width:100%;color:#fff9e8;background:#103531da;border:1px solid #fdf4df45;border-radius:24px;box-shadow:0 3px 12px #10292419;font:600 13px/1.35 system-ui,sans-serif}
+#openReading svg{width:17px;color:#f8d69c;flex-shrink:0}
+#openReading span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#openReading b{font:20px/.7 Georgia;color:#ffebc4}
+#refCaption[data-visible="true"] #openReading{pointer-events:auto}
+#openReading:hover,#dayClock:hover{background:#104d43}
+.visitSheet{height:fit-content;width:min(435px,calc(100vw - 30px));max-height:calc(100dvh - 30px);padding:25px;overflow-y:auto;touch-action:pan-y;background:var(--cream);border:0;border-radius:20px;color:var(--ink);box-shadow:0 20px 80px #0e231f52}
+.visitSheet::backdrop{background:#09282488;backdrop-filter:blur(4px)}
+.visitSheet .dismiss{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;font-size:22px;background:#194f4512}
+.visitSheet h2{margin:0 0 14px;font:700 27px/1.3 var(--font)}
+.visitSheet .kicker{margin-bottom:10px}
+#refBlurb{font-size:16px;line-height:1.95;margin:15px 0 22px;user-select:text}
+#readRoute{margin:0;height:44px;font-size:14px}
+#timeSheet p:last-child{margin:14px 0 0;font-size:13px;line-height:1.7;color:#466961}
+#hourList{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#hourList button{display:flex;align-items:center;gap:9px;min-height:55px;padding:7px 11px;border:1px solid #1e57432b;border-radius:12px;background:#fffcf4;font-weight:650;font-size:14px}
+#hourList button:last-child{grid-column:1/-1;padding-inline:15px;min-height:46px}
+#hourList button:hover{border-color:var(--hot)}
+#hourList button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#hourList small{margin:0 0 0 auto;color:inherit;font-weight:400;font-variant-numeric:tabular-nums;opacity:.84}
+#hourList i{width:23px;height:23px;border-radius:50%;background:linear-gradient(#7da4c6,#f6c699)}
+#hourList [data-sun="127"] i{background:linear-gradient(#328cbd,#d9f5f1)}
+#hourList [data-sun="343"] i{background:linear-gradient(#ab5662,#fabb66)}
+#hourList [data-sun="439"] i{background:radial-gradient(circle at 64% 34%,#ffefbc 0 12%,transparent 13%),linear-gradient(#101c46,#6679a3)}
+@media(max-width:380px){
+ .visitSheet{padding:20px}
+ #hourList button{padding:8px;gap:5px}
+ #hourList i{width:15px;height:15px}
+ #openReading{gap:5px;font-size:12px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #refCaption{top:var(--hud-meta-top);left:var(--hud-left);right:auto;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 190px)}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #openReading span{font-size:0}
+ #openReading span:after{content:"看点";font-size:12px}
+}
+
+/* The label and the miniature underneath it share the same button. */
+.pin:not(.main)::before{content:'';position:absolute;left:50%;top:calc(100% + var(--disk-y));transform:translate(-50%,-50%);width:var(--disk-size);height:calc(var(--disk-size)*.87);border-radius:50%;pointer-events:inherit}
+.pin:not(.main):is(:hover,:focus-visible,.focused)::before{outline:2px solid #fff9dcaa;box-shadow:0 0 0 5px #d6a55050}
+
+@media(max-width:365px){
+ .brand{white-space:nowrap;letter-spacing:.05em;font-size:14px;gap:6px}
+ .brand svg{width:24px;height:24px}
+ #about{white-space:nowrap;padding:8px;font-size:12px;gap:4px}
+ body[data-phase="routes"]:not(.inside)>header{left:0;right:0;padding-inline:13px}
+}
+@media(orientation:landscape) and (max-height:410px){
+ body[data-phase="routes"] header .brand{visibility:hidden}
+ body[data-phase="routes"] #routes{top:50%}
+ body[data-phase="routes"] .route{min-height:clamp(36px,11.1vh,43px)}
+}
+@media(orientation:landscape) and (max-height:350px){
+ body[data-phase="routes"] .routeCue{display:none}
+ body[data-phase="routes"] #routes h2{margin-bottom:7px}
+}
+
+/* Leave the central tower and the walking sight line free on compact screens. */
+@media (max-width:360px) and (orientation:portrait) {
+ body.inside[data-phase="walk"] #p2p-mount{right:calc(var(--hud-right) + 83px)}
+ body.inside #p2p-open span{display:none}
+ body.inside #p2p-open{padding:0 8px}
+ body.inside #dayClock{width:78px;min-width:78px}
+ #dayClock span{white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:0}
+ body.inside #dayClock svg{display:none}
+ #refCaption{max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 155px)}
+ #tc-entry span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ body.touch[data-phase="walk"]:not(.bowing):not(.seated) #tc-entry{min-width:44px}
+}
+@media (max-width:620px) and (orientation:landscape) {
+ body.inside #place strong{font-size:clamp(14px,3.15vw,19px)}
+ body.touch[data-phase="walk"]:not(.bowing):not(.seated) #tc-entry{bottom:max(8px,calc(env(safe-area-inset-bottom) + 6px))}
+}

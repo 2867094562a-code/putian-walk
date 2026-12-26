@@ -25,9 +25,12 @@ export function buildSurfaces(T,low) {
    ctx.fillStyle='#8080ff';ctx.fillRect(0,0,canvas.width,canvas.height);
    const tex=new T.CanvasTexture(canvas);
    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.NoColorSpace;tex.anisotropy=low?1:4;
+   // The original brick bake starts half a brick to the right of the
+   // colour canvas on row zero. Align the alternating joints in both tiers.
+   if(key==='brick')tex.offset.x=.125;
    const image=new Image();
    let active=true;
-   tex.addEventListener('dispose',()=>{active=false;});
+   tex.addEventListener('dispose',()=>{active=false;image.onload=null;});
    image.onload=()=>{
      if(!active)return;
      // Smaller GPU residency in the phone tier, while sharing one disk bitmap.
@@ -39,9 +42,11 @@ export function buildSurfaces(T,low) {
  }
  return function finish(kind,params={}){
    const n=normal(kind);
-   if(!n)return new T.MeshLambertMaterial(params);
+   if(!n)return 'roughness' in params||'metalness' in params?new T.MeshStandardMaterial(params):new T.MeshLambertMaterial(params);
    const [roughness,amount]=settings[kind];
-   return new T.MeshStandardMaterial({...params,roughness,metalness:0,normalMap:n,
+   const mat=new T.MeshStandardMaterial({...params,roughness,metalness:0,normalMap:n,
        normalScale:new T.Vector2(amount*(low?.77:1),amount*(low?.77:1))});
+   mat.userData.surfaceKind=kind;
+   return mat;
  };
 }

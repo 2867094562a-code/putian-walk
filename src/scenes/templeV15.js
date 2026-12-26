@@ -1,16 +1,18 @@
 // Real-view corrections for the OUTER stone paifang only. The red mountain
 // gate and great hall are built separately. Materials and joinery are authored.
 export const paifangBays=Object.freeze([
- Object.freeze({name:'west wing',x:-4.977,width:4.652,y:5.129,depth:1.89,crown:.49,tip:.18}),
- Object.freeze({name:'central bay',x:0,width:6.423,y:5.939,depth:2.77,crown:1.014,tip:.38}),
- Object.freeze({name:'east wing',x:4.977,width:4.652,y:5.129,depth:1.89,crown:.49,tip:.18}),
+ Object.freeze({name:'outer west',x:-6.36,width:3.77,y:5.202,depth:1.96,crown:.64,tip:.345}),
+ Object.freeze({name:'outer east',x:6.36,width:3.77,y:5.202,depth:1.96,crown:.64,tip:.345}),
+ Object.freeze({name:'west wing',x:-4.018,width:3.422,y:6.065,depth:1.784,crown:.614,tip:.302}),
+ Object.freeze({name:'east wing',x:4.018,width:3.422,y:6.065,depth:1.784,crown:.614,tip:.302}),
+ Object.freeze({name:'central bay',x:0,width:6.37,y:6.93,depth:2.13,crown:.914,tip:.479}),
 ]);
 export const towerWitness=Object.freeze({tier:0,face:0,depth:.225,lowerEave:.188});
 
 export function paifangCrown(K,z=24.04,atlas=null){
  const {quad,beam,timber,low}=K;
  const slate=[0x565b54,0x5d6258,0x646a5e,0x5a6158,0x666858];
- const end=[0x7b7c6e,0x888476,0x747769],dark=0x463e39,warm=0x754437,cut=0x99654e;
+ const end=[0x7b7c6e,0x888476,0x747769],dark=0x942f22,warm=0x5e3932,cut=0x9d6247;
  for(const {x,width:w,y,depth,crown,tip} of paifangBays){
   const n=low?10:16,m=low?3:5;
   const at=(s,u,t)=>[x+u*w*(1-.166*t)*.5,
@@ -21,6 +23,7 @@ export function paifangCrown(K,z=24.04,atlas=null){
    for(let j=0;j<n;j++){
     const a=-1+2*j/n,b=-1+2*(j+1)/n,p=A(a,0),q=A(b,0);
     quad(p,q,down(q,.081),down(p,.081),end[j%3]);
+    if(!low)beam(down(p,.127),down(q,.127),.038,0xad3827);
     quad(down(p,.081),down(q,.081),down(q,.187),down(p,.187),dark);
     quad(down(p,.184),down(q,.184),down(A(b,.55),.22),down(A(a,.55),.22),0x46362f);
     for(let k=0;k<m;k++){
@@ -49,7 +52,7 @@ export function paifangCrown(K,z=24.04,atlas=null){
     beam(q,[q[0]+s*.174,q[1]+.115,q[2]+side*.023],.036,0x777c72,true);
    }
   }
-  // The outer roof rests over its old stone lintel. At the front and the
+  // Five eaves in three tiers share four stone posts. At the front and the
   // rear, visibly stacked short warm wood brackets end below the dark fascia.
   // They do not create an additional support column or collide with the route.
   timber(x,y-.198,z,w*.879,.14,depth*.822,0x61443b);

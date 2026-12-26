@@ -1,0 +1,500 @@
+{
+  "brick": {
+    "title": "红砖",
+    "place": "兴化府县巷与湄洲门楼",
+    "W": 256,
+    "H": 256,
+    "mean": 0.6197,
+    "bytes": 31824,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "brick",
+        "range": 1.3566,
+        "mean": 0.6197,
+        "slopeMatch": [
+          0.8845,
+          0.8836
+        ]
+      }
+    ]
+  },
+  "granite": {
+    "title": "条石砌墙",
+    "place": "湄洲祖庙石阶立面",
+    "W": 256,
+    "H": 256,
+    "mean": 0.7165,
+    "bytes": 31782,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "granite",
+        "range": 1.59,
+        "mean": 0.7165,
+        "slopeMatch": [
+          0.9593,
+          0.9578
+        ]
+      }
+    ]
+  },
+  "wood": {
+    "title": "杉木",
+    "place": "天后殿木作、莆阳书房",
+    "W": 256,
+    "H": 256,
+    "mean": 0.6941,
+    "bytes": 57596,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "wood",
+        "range": 0.5964,
+        "mean": 0.6941,
+        "slopeMatch": [
+          0.9272,
+          0.9745
+        ]
+      }
+    ]
+  },
+  "tile": {
+    "title": "筒瓦",
+    "place": "湄洲门楼、兴化古街",
+    "W": 256,
+    "H": 256,
+    "mean": 0.5928,
+    "bytes": 17780,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "tile",
+        "range": 2.3703,
+        "mean": 0.5928,
+        "slopeMatch": [
+          0.9815,
+          0.9764
+        ]
+      }
+    ]
+  },
+  "templeRoof": {
+    "title": "寺院灰瓦",
+    "place": "广化寺和南少林主殿",
+    "W": 256,
+    "H": 256,
+    "mean": 0.5496,
+    "bytes": 22784,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "templeRoof",
+        "range": 4.8003,
+        "mean": 0.5496,
+        "slopeMatch": [
+          0.999,
+          0.9727
+        ]
+      }
+    ]
+  },
+  "rock": {
+    "title": "风化石",
+    "place": "峡谷与河岸散石",
+    "W": 256,
+    "H": 256,
+    "mean": 0.5212,
+    "bytes": 34442,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "rock",
+        "range": 2.4449,
+        "mean": 0.5212,
+        "slopeMatch": [
+          0.949,
+          0.9592
+        ]
+      }
+    ]
+  },
+  "stone": {
+    "title": "整石",
+    "place": "寺院石阶、院落铺地",
+    "W": 256,
+    "H": 256,
+    "mean": 0.6354,
+    "bytes": 136100,
+    "wrap": true,
+    "method": "procedural",
+    "depthPerUV": 0.0125,
+    "metrics": []
+  },
+  "plaster": {
+    "title": "朱红抹灰",
+    "place": "古谯楼正立面",
+    "W": 256,
+    "H": 256,
+    "mean": 0.6032,
+    "bytes": 91124,
+    "wrap": true,
+    "method": "procedural",
+    "depthPerUV": 0.006,
+    "metrics": []
+  },
+  "column": {
+    "title": "盘龙石柱",
+    "place": "湄洲天后殿",
+    "W": 256,
+    "H": 512,
+    "mean": 0.1495,
+    "bytes": 50118,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "column",
+        "range": 3.5217,
+        "mean": 0.1495,
+        "slopeMatch": [
+          0.9869,
+          0.9953
+        ]
+      }
+    ]
+  },
+  "lacquer": {
+    "title": "朱漆柱",
+    "place": "湄洲天后殿檐下",
+    "W": 256,
+    "H": 512,
+    "mean": 0.5013,
+    "bytes": 56328,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "lacquer",
+        "range": 0.1659,
+        "mean": 0.5013,
+        "slopeMatch": [
+          0.9319,
+          0.1046
+        ]
+      }
+    ]
+  },
+  "ashlar": {
+    "title": "券洞条石",
+    "place": "古谯门洞壁",
+    "W": 384,
+    "H": 256,
+    "mean": 0.5887,
+    "bytes": 24514,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "ashlar",
+        "range": 8.5357,
+        "mean": 0.5887,
+        "slopeMatch": [
+          0.9925,
+          0.9959
+        ]
+      }
+    ]
+  },
+  "arch": {
+    "title": "券拱边石",
+    "place": "古谯门拱圈",
+    "W": 768,
+    "H": 128,
+    "mean": 0.5389,
+    "bytes": 31620,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "arch",
+        "range": 26.1943,
+        "mean": 0.5389,
+        "slopeMatch": [
+          0.9585,
+          0.9833
+        ]
+      }
+    ]
+  },
+  "tower": {
+    "title": "释迦文佛塔",
+    "place": "广化寺石塔",
+    "W": 640,
+    "H": 640,
+    "mean": 0.4726,
+    "bytes": 105500,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "stone",
+        "range": 8.7034,
+        "mean": 0.6898,
+        "slopeMatch": [
+          0.981,
+          0.9809
+        ]
+      },
+      {
+        "chart": "relief",
+        "range": 12.972,
+        "mean": 0.3993,
+        "slopeMatch": [
+          0.9928,
+          0.993
+        ]
+      },
+      {
+        "chart": "roof",
+        "range": 3.6281,
+        "mean": 0.4263,
+        "slopeMatch": [
+          0.9842,
+          0.9716
+        ]
+      },
+      {
+        "chart": "base",
+        "range": 11.4382,
+        "mean": 0.375,
+        "slopeMatch": [
+          0.9935,
+          0.9944
+        ]
+      }
+    ]
+  },
+  "gate": {
+    "title": "山门石柱",
+    "place": "南山广化寺",
+    "W": 256,
+    "H": 512,
+    "mean": 0.5256,
+    "bytes": 81904,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "gate",
+        "range": 0.4763,
+        "mean": 0.5256,
+        "slopeMatch": [
+          0.9789,
+          0.9741
+        ]
+      }
+    ]
+  },
+  "paifang": {
+    "title": "寺前牌坊",
+    "place": "南少林寺",
+    "W": 640,
+    "H": 640,
+    "mean": 0.441,
+    "bytes": 109248,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "pier",
+        "range": 0.7859,
+        "mean": 0.6164,
+        "slopeMatch": [
+          0.9828,
+          0.9067
+        ]
+      },
+      {
+        "chart": "lintel",
+        "range": 17.8814,
+        "mean": 0.3015,
+        "slopeMatch": [
+          0.9927,
+          0.9903
+        ]
+      },
+      {
+        "chart": "roof",
+        "range": 7.5407,
+        "mean": 0.4303,
+        "slopeMatch": [
+          0.9923,
+          0.9702
+        ]
+      },
+      {
+        "chart": "step",
+        "range": 6.1005,
+        "mean": 0.4156,
+        "slopeMatch": [
+          0.957,
+          0.957
+        ]
+      }
+    ]
+  },
+  "plinth": {
+    "title": "石刻底座",
+    "place": "南少林寺展陈",
+    "W": 512,
+    "H": 512,
+    "mean": 0.5033,
+    "bytes": 75162,
+    "wrap": false,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "plinth",
+        "range": 3.1335,
+        "mean": 0.5033,
+        "slopeMatch": [
+          0.9822,
+          0.977
+        ]
+      }
+    ]
+  },
+  "ravine": {
+    "title": "峡谷岩石",
+    "place": "九鲤湖谷底与潭边",
+    "W": 320,
+    "H": 320,
+    "mean": 0.5975,
+    "bytes": 30230,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "ravine",
+        "range": 14.1198,
+        "mean": 0.5975,
+        "slopeMatch": [
+          0.9968,
+          0.9936
+        ]
+      }
+    ]
+  },
+  "slate": {
+    "title": "深色板岩",
+    "place": "九鲤湖双瀑崖壁",
+    "W": 320,
+    "H": 320,
+    "mean": 0.5242,
+    "bytes": 29596,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "slate",
+        "range": 8.3548,
+        "mean": 0.5242,
+        "slopeMatch": [
+          0.9946,
+          0.9924
+        ]
+      }
+    ]
+  },
+  "wetwalk": {
+    "title": "湿木栈板",
+    "place": "九鲤湖临水步道",
+    "W": 320,
+    "H": 320,
+    "mean": 0.5034,
+    "bytes": 46318,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "wetwalk",
+        "range": 2.4593,
+        "mean": 0.5034,
+        "slopeMatch": [
+          0.917,
+          0.9619
+        ]
+      }
+    ]
+  },
+  "weir": {
+    "title": "堰体石料",
+    "place": "木兰陂圭头和护坦",
+    "W": 320,
+    "H": 320,
+    "mean": 0.5744,
+    "bytes": 36210,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "weir",
+        "range": 8.5624,
+        "mean": 0.5744,
+        "slopeMatch": [
+          0.9948,
+          0.9855
+        ]
+      }
+    ]
+  },
+  "bank": {
+    "title": "岸石",
+    "place": "木兰陂岸线与石道",
+    "W": 320,
+    "H": 320,
+    "mean": 0.5855,
+    "bytes": 33296,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "bank",
+        "range": 11.3119,
+        "mean": 0.5855,
+        "slopeMatch": [
+          0.9947,
+          0.9923
+        ]
+      }
+    ]
+  },
+  "mulanCut": {
+    "title": "水工花岗岩",
+    "place": "木兰陂北岸重力坝",
+    "W": 384,
+    "H": 384,
+    "mean": 0.6087,
+    "bytes": 78808,
+    "wrap": true,
+    "method": "normal-integration",
+    "metrics": [
+      {
+        "chart": "mulanCut",
+        "range": 2.1134,
+        "mean": 0.6087,
+        "slopeMatch": [
+          0.9896,
+          0.9847
+        ]
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 // Shared footprint, in scene units. It also keeps legacy bus poses untouched.
 export const mulanRoad={name:'陂岸路',look:'木兰陂',origin:[42.34,-.129,0],yaw:0,out:17.25,in:27.7,surface:'river',
- entry:[13.6,7.58],detour:[[17.2,9.89],[24.26,10.1]],curbRoute:[39.62,10.08],connector:{range:[28.07,39.1,8.48,11.73],ground:0},
+ entry:[12.4,6.06],detour:[[17.2,9.89],[24.26,10.1]],curbRoute:[39.62,10.08],connector:{range:[28.07,39.1,8.48,11.73],ground:0},
  street:[5.3,36.95],terrain:[38.2,53,5.2,39.7]};
 
 function partition(poly,axis,limit,sign){

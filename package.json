@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "build:qa": "node build.mjs --qa && node build.mjs --materials",
+    "verify": "node test/v31-release.mjs && node test/party.mjs && node test/walk.mjs && node test/vehicles.mjs && node test/ferry-origin-steps.mjs && node test/v31-mixer.mjs",
+    "verify:flight": "node test/v31-flight.mjs",
     "preview": "node preview.mjs",
     "room": "node room-server.mjs"
   },

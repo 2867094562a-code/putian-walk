@@ -165,38 +165,110 @@ export function buildAtlas(meta,low){
   cone(g,.24,1,0,.23,1.2,i%2?0xa94a26:0xfff7dc,5).scale.z=.4;
   g.scale.setScalar(flotilla[i][2]);boats.add(g);
  }
- function hill(g,x,z,size){const a=cone(g,x,size*.47,z,size*.88,size,0x4a8b72,7);a.scale.z=.7;cone(g,x,size*.84,z,size*.31,size*.34,0xb7d2a4,7);}
- function roof(g,x,y,z,r,color=0x9d3e28){const a=cone(g,x,y,z,r,r*.49,color,4,.785);a.scale.z=.81;}
- function house(g,x,z,r,c){
-  box(g,x,r*.34,z,r,.69*r,r*.83,0xecd4a0);
-  box(g,x,r*.27,z+.42*r,r*.34,r*.56,r*.036,0x693622);
-  roof(g,x,r*.85,z,r,c);
+ // Miniatures keep the profiles that distinguish the six stops in this
+ // walk. All parts share the atlas palette and are merged before rendering.
+ const jade=0x275f57,pine=0x38715a,moss=0x78a85f,stone=0xf4dfae,gold=0xf3b34b;
+ const tile=0xbc492a,ruby=0xa9331e,slate=0x38504e,darkWood=0x273939,river=0x448a92,foam=0xbcf1ec;
+ function roof(g,x,y,z,w,d,h,color,cap){
+  const shell=add(g,new T.CylinderGeometry(.36,.72,h,4).rotateY(Math.PI/4),color,x,y,z);
+  shell.scale.set(w,1,d);
+  box(g,x,y+h*.54,z,w*.82,h*.28,d*.112,cap);
+  for(const side of [-1,1]){
+    const fin=box(g,x+w*.425*side,y+h*.683,z,.143*w,.26*h,d*.12,cap);
+    fin.rotation.z=.42*side;
+  }
+ }
+ function copse(g,x,z,s){
+  cone(g,x,.13+.34*s,z,.175*s,.65*s,jade,7);
+  cone(g,x,.13+.58*s,z,.133*s,.46*s,pine,7);
  }
  for(const m of meta){
-  const [x,z]=m.site,g=new T.Group();
-  g.position.set(x,.09,z);villages.add(g);
-  add(g,new T.CylinderGeometry(.96,.95,.16,40),0xf5dfaa,0,0,0);
-  add(g,new T.CylinderGeometry(.88,.9,.13,40),0x79ab7f,0,.075,0);
-  if(m.id==='guanghua'){
-   for(let i=0;i<5;i++){const r=.49-i*.046;box(g,0,.265+i*.24,0,r,.26,r,0xf7deab);roof(g,0,.4+i*.24,0,r*1.13,0x375850)}
-   cone(g,0,1.58,0,.07,.45,0xc89748);
-  }else if(m.id==='jiulihu'){
-   hill(g,-.34,-.16,.94);hill(g,.35,-.3,1.12);
-   box(g,0,.55,-.03,.32,.88,.15,0xc7edec);
-   add(g,new T.CylinderGeometry(.53,.53,.07,21),0x76b7bb,0,.16,.29).scale.z=.76;
-  }else if(m.id==='mulan'){
-   box(g,0,.16,0,1.23,.09,1.19,0x669da2);
-   for(let k=-3;k<=3;k++)box(g,k*.21,.29,0,.084,.32,.32,0xc9bca1);
-   box(g,0,.46,0,1.41,.08,.19,0xf6e0b0);
-  }else if(m.id==='xinghua'){
-   for(let x of [-.35,.35])for(let z of [-.38,.05,.42])house(g,x,z,.41,z===.05?0x2d5454:0x963c22);
-  }else{
-   if(m.id==='shaolin'){hill(g,-.38,-.4,.75);hill(g,.25,-.46,.92)}
-   house(g,0,.07,.89,m.id==='mazu'?0xbd3c24:0x3e5545);
-   roof(g,0,1.08,-.04,.61,m.id==='mazu'?0xa73823:0x576457);
+  const [x,z]=m.site,base=new T.Group(),g=new T.Group();
+  base.position.set(x,.09,z);villages.add(base);
+  base.add(g);
+  g.position.y=-.022;
+  g.scale.set(1,1.21,m.id==='mulan'?.94:.67);
+  g.rotation.y=.174;
+  add(base,new T.CylinderGeometry(.96,.95,.16,40),0xf5dfaa,0,0,0);
+  const wet=m.id==='mulan'||m.id==='jiulihu';
+  add(base,new T.CylinderGeometry(.9,.91,.116,40),wet?river:0x97b377,0,.079,0);
+  function hill(x,z,r,h){
+    const mesh=add(g,new T.DodecahedronGeometry(1,0),pine,x,.156+h*.27,z);
+    mesh.scale.set(r,h,r*.84);
+    cone(g,x,.14+h*1.08,z,r*.69,h*.48,moss,7);
   }
-  for(const x of [-.55,.55])cone(g,x,.4,.43,.132,.52,0x245d42,7);
-  pins.push({id:m.id,name:m.short,p:v(x,.24,z)});
+  if(m.id==='guanghua'){
+   // A tapering octagonal stone tower with five recessed storeys.
+   for(let i=0;i<5;i++){
+    const r=.354-i*.034,y=.322+i*.247;
+    add(g,new T.CylinderGeometry(r*.85,r,.246,8),stone,0,y-.035,.016,.393);
+    add(g,new T.CylinderGeometry(r*.58,r*1.32,.108,8),i%2?slate:jade,0,y+.104,.016,.393);
+    for(const a of [-.785,0,.785])box(g,Math.sin(a)*r*.87,y-.035,.016+Math.cos(a)*r*.87,.081,.138,.02,darkWood,a);
+   }
+   cone(g,0,1.56,.016,.073,.386,gold);
+   for(let j=0;j<5;j++){
+     const r=.354-.034*j;
+     add(g,new T.CylinderGeometry(r*1.33,r*1.32,.046,8),stone,0,.374+j*.247,.016,.393);
+   }
+   for(const a of [-1,1])copse(g,a*.5,-.21,1);
+  }else if(m.id==='jiulihu'){
+   hill(-.396,-.207,.457,.78);hill(.29,-.361,.504,.891);
+   hill(.02,-.22,.242,.64);
+   for(const [u,y,w] of [[-.29,.98,.254],[.255,1.14,.094],[.381,1.11,.066]]){
+    const drop=box(g,u,y*.5+.074,.086,w,y-.122,.094,foam);
+    drop.rotation.x=-.32;
+    add(g,new T.CylinderGeometry(w*.79,w*.91,.074,12),foam,u,.173,.289).scale.z=.48;
+   }
+   for(let j=0;j<6;j++)box(g,Math.sin(j)*.419,.155,.45+j*.044,.11+.03*j,.019,.021,foam);
+  }else if(m.id==='mulan'){
+   for(let k=-3;k<=3;k++){
+    const drop=box(g,k*.214,.29,.155,.172,.066,.621,foam);
+    drop.rotation.x=.482;
+    box(g,k*.214,.34,-.077,.076,.379,.404,0xc0ab83);
+    box(g,k*.214,.218,.52,.167,.1,.105,stone);
+   }
+   box(g,0,.543,-.128,1.59,.078,.185,stone);
+   for(const side of [-1,1])hill(side*.67,-.29,.205,.27);
+  }else if(m.id==='xinghua'){
+   for(const s of [-1,1]){
+    box(g,s*.404,.353,.013,.526,.444,.597,ruby);
+    box(g,s*.644,.382,.232,.134,.49,.385,tile);
+    for(let j=0;j<2;j++){
+     const x=(.286+.377*j)*s;
+     box(g,x,.292,.48,.261,.257,.297,stone);
+     roof(g,x,.466,.48,.354,.318,.135,slate,stone);
+    }
+   }
+   box(g,0,.541,.019,1.29,.109,.581,tile);
+   box(g,0,.678,.022,1.24,.199,.467,darkWood);
+   for(let j=-3;j<=3;j++)box(g,j*.186,.683,.264,.05,.226,.034,gold);
+   roof(g,0,.817,0,1.493,.699,.168,tile,gold);
+   roof(g,0,.98,-.019,1.196,.491,.149,slate,stone);
+  }else{
+   const sea=m.id==='mazu';
+   if(!sea){hill(-.39,-.369,.45,.472);hill(.216,-.392,.394,.58)}
+   box(g,0,.373,-.125,1.04,.393,.578,sea?ruby:tile);
+   for(const x of [-.356,0,.356])box(g,x,.368,.181,.124,.275,.052,darkWood);
+   const tileColor=sea?tile:slate;
+   roof(g,0,.645,-.105,1.449,.787,.246,tileColor,sea?gold:stone);
+   roof(g,0,.889,-.159,1.096,.595,.244,tileColor,sea?gold:stone);
+   for(let j=0;j<4;j++)box(g,0,.16+.034*j,.677-j*.119,.516,.057,.115,stone);
+   if(!sea){
+    for(let j=-1;j<=1;j++){
+     box(g,j*.338,.581,.461,.346,.106,.15,stone);
+     roof(g,j*.338,.66-.085*Math.abs(j),.461,.382,.177,.107,tile,slate);
+    }
+    for(let j=-1.5;j<=1.5;j++)box(g,j*.318,.372,.461,.061,.458,.075,stone);
+   }else{
+    for(const a of [-1,1]){
+     box(g,a*.323,.552,.431,.033,.806,.033,gold);
+     box(g,a*.369,.667,.44,.093,.331,.031,ruby);
+    }
+   }
+  }
+  if(m.id!=='mulan')for(const s of [-1,1])copse(g,s*.574,.41,.673);
+  const marker={mazu:1.96,shaolin:2.02,xinghua:1.96,guanghua:2.38,jiulihu:2.24,mulan:1.63};
+  pins.push({id:m.id,name:m.short,p:v(x,marker[m.id],z)});
  }
  // A stream walks through the mountain layers toward the weir.
  const ink=new T.CatmullRomCurve3([[-12,-8],[-8,-5],[-9,-1],[-6,2.5],[-3,2.9],[-1,5.85],[2.2,6.12],[2.48,8.82],[5.55,10.1],[6.93,11.28]].map(([x,z])=>v(x,.04,z)));
@@ -234,7 +306,8 @@ export function buildAtlas(meta,low){
   cssFactor=zoom*(1+into*2.7);
   let focusX=t*6.2,focusZ=t*6.5;
   if(selected){focusX+=(selected.site[0]-focusX)*into;focusZ+=(selected.site[1]-focusZ)*into;}
-  const cx=portrait?.5:.648,cy=portrait?(h<650?.364:.333):.493;
+  const narrow=!portrait&&h<540;
+  const cx=portrait?.5:(w<875&&h>580?.694:.648),cy=portrait?(h<650?.374:.333):.493+(narrow?.084*t:0);
   const angle=.84+t*.035;
   const ox=focusX-((cx-.5)*(1-into))*w/cssFactor,oz=focusZ-((cy-.5)*(1-into))*h/cssFactor/angle;
   camera.left=-w/cssFactor/2;camera.right=-camera.left;camera.top=h/cssFactor/2;camera.bottom=-camera.top;

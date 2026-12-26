@@ -18,6 +18,35 @@ for(const step of journeys.flatMap(r=>r.steps).filter(s=>s.kind!=='walk')){
  assert.equal(vertexGroups.size,seats.size);
  if(water){assert.equal(v.seats.filter(s=>s.deckIndex===1).length,8);assert(lamps>=2);rows.push({line:step.line,seats:seats.size,upper:8,lower:20,lamps})}
  else{
+  // The roadside rendering may use coarser bevels. Keep the exact walk-on
+  // anchors, numbers, seats and labels of the moving bus.
+  const parked=createBus(step,'目的地',{parked:true});
+  assert.deepEqual(parked.seats,v.seats);
+  assert.equal(parked.lengthScale,v.lengthScale);
+  function stats(vehicle){
+   const ids=new Set();let tris=0,labels=0;
+   vehicle.root.traverse(m=>{
+     if(!m.isMesh)return;
+     for(const i of m.userData.seatIds??[m.userData.seatId])if(Number.isInteger(i))ids.add(i);
+     tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);
+     if(m.material?.map)labels++;
+   });
+   return {ids,tris,labels};
+  }
+  const near=stats(v),far=stats(parked);
+  assert.deepEqual(far.ids,near.ids);
+  assert.equal(far.labels,near.labels);
+  assert(far.tris<near.tris);
+  for(const [front,rear] of [[1,0],[0,1],[0,0]]){
+   const positions=vehicle=>{
+    vehicle.setDoors(front,rear,.5);vehicle.root.updateMatrixWorld(true);
+    const doors=vehicle.root.children.filter(c=>c.isGroup&&Math.abs(c.position.x+1.213)<.2);
+    assert(doors.length>=4);
+    return doors.map(g=>g.position.toArray());
+   };
+   assert.deepEqual(positions(parked),positions(v));
+  }
+  dispose(parked.root);
   const get=n=>{const target=root.getObjectByName(n);assert(target,n);return target;};
   const driver=get('bus-driver'),door=get('driver-isolation-door'),fan=get('driver-overhead-fan'),blades=get('driver-fan-blades');
   assert(door.userData.locked===true);assert(lamps===3);
@@ -25,7 +54,7 @@ for(const step of journeys.flatMap(r=>r.steps).filter(s=>s.kind!=='walk')){
   const forward=new T.Vector3(0,0,1).applyQuaternion(fan.quaternion);assert(forward.dot(toHead)>.9999);
   const before=blades.rotation.z;v.setDoors(1,0,1.772);assert.notEqual(blades.rotation.z,before);v.setDoors(0,1,2.554);
   const box=new T.Box3().setFromObject(door);assert(box.min.x>.23);assert(box.max.y>2.21);assert(!new T.Box3().setFromObject(driver).intersectsBox(box));
-  rows.push({line:step.line,seats:seats.size,lamps,fanAimCos:forward.dot(toHead),fanTurns:true,doorMinX:+box.min.x.toFixed(3)});
+  rows.push({line:step.line,seats:seats.size,lamps,fullTriangles:near.tris,parkedTriangles:far.tris,fanAimCos:forward.dot(toHead),fanTurns:true,doorMinX:+box.min.x.toFixed(3)});
  }
  dispose(root);
 }

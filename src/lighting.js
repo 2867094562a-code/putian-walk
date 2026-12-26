@@ -1,14 +1,24 @@
+import {lightWash} from './scenes/architectural-light.js';
 import {localReflections} from './materials/v18-site-reflection.js';
 import {bankContact} from './materials/bank-contact.js';
 
 // One in-memory solar clock for the active tab. It starts at the first visit,
 // not on the atlas. Entering a different location or toggling LOD never resets it.
 const PERIOD=720;
-let epoch, testSecond=null;
+let epoch, testSecond=null, lockedTime=null;
+// A fixed sun follows the visitor through LOD changes and transit. Resume
+// from the selected hour so returning to the cycle never flashes the sky.
+export function chooseSun(seconds){
+ if(Number.isFinite(seconds))lockedTime=wrap(seconds);
+ else if(lockedTime!==null){
+  epoch=performance.now()*.001-lockedTime;
+  lockedTime=null;
+ }
+}
 const clamp=n=>Math.min(1,Math.max(0,n));
 const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
 const wrap=x=>((x%PERIOD)+PERIOD)%PERIOD;
-const sample=()=>wrap(testSecond??(performance.now()*.001-epoch));
+const sample=()=>wrap(testSecond??lockedTime??(performance.now()*.001-epoch));
 const places={
  // Bounce: [x,y,z,peak intensity,range]. Sky shafts: [x,y,z,length,spread].
  mazu:{bounce:[0,5.4,-11.2,22,10],sky:[[-7,.05,12,17,2.4],[5,.05,16,14,1.9],[7.8,2.45,-1.7,17,2.7]],lamps:[[-2.2,3.2,13.68,3.16,1.38],[2.2,3.2,13.68,3.16,1.38],[-3.72,8.07,-7.64,5,1.87],[3.72,8.07,-7.64,5,1.87],[-2.15,7.95,-13.45,4.89,1.6],[2.15,7.95,-13.45,4.89,1.6]],mist:[[-22,.15,4,42,3.8],[23,.9,-21,48,3.5]]},
@@ -93,6 +103,7 @@ function shelterMaterials(T,group,id,code,roofLightDir,site,contact){
    float floorY=-2.7+(f.y/max(f.x,.001))*15.3;
    return f.x*(1.-smoothstep(.17,.61,abs(p.y-floorY)));
  }`:'';
+ const wash=lightWash(id),lanternLevel={value:0};
  const tracked=new Set(),restore=[];
  const chunk=T.ShaderChunk.lights_fragment_begin.replace(
   'getDirectionalLightInfo( directionalLight, directLight );',
@@ -108,6 +119,13 @@ function shelterMaterials(T,group,id,code,roofLightDir,site,contact){
      fn.call(m,shader,renderer);
      shader.uniforms.roofLightDir=roofLightDir;
      if(hasContact){shader.uniforms.bankGrounding=contact.map;shader.uniforms.bankAtlasArea=contact.area;}
+     if(wash){
+       shader.uniforms.lanternLevel=lanternLevel;
+       shader.fragmentShader=wash+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+         if(lanternLevel>.0001)outgoingLight+=lanternLevel*courtWash(shelterPosition,diffuseColor.rgb);
+         #include <opaque_fragment>
+       `);
+     }
      shader.vertexShader='varying vec3 shelterPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
        #include <project_vertex>
        vec4 shelterLocal=vec4(transformed,1.);
@@ -151,7 +169,53 @@ function shelterMaterials(T,group,id,code,roofLightDir,site,contact){
    restore.push(()=>{m.onBeforeCompile=fn;m.customProgramCacheKey=priorKey;m.needsUpdate=true});
   }
  });
- return {n:tracked.size,dispose(){restore.forEach(fn=>fn())}};
+ return {n:tracked.size,lanternLevel,dispose(){restore.forEach(fn=>fn())}};
+}
+
+// Each walk occupies a bounded court, valley or waterfront. Keep the sun
+// projection in scene coordinates so walking never shifts the shadow grid.
+const courts={
+ mazu:[-14,7,-15,61],xinghua:[0,6,5,52],guanghua:[-5,9,-17,58],
+ shaolin:[2,8,-15,57],jiulihu:[0,10,-3,53],mulan:[0,0,-31,71]
+};
+function courtyardLight(T,D,group,id,low){
+ const [x,y,z,r]=courts[id]||courts.mazu;
+ D.target.position.set(x,y,z);
+ if(low)return;
+ const shadow=D.shadow,res=2048,texel=2*r/res;
+ D.castShadow=true;shadow.autoUpdate=false;shadow.needsUpdate=true;
+ shadow.mapSize.set(res,res);
+ Object.assign(shadow.camera,{left:-r,right:r,bottom:-r,top:r,near:1,far:r*3.7});
+ shadow.camera.updateProjectionMatrix();
+ shadow.normalBias=.96*texel;
+ shadow.bias=-.53*texel/shadow.camera.far;
+ // Scope opaque depth programs to this visit. The renderer's default
+ // shadow material otherwise retains a variant for every combination
+ // of lanterns, cabin lights, instances and vertex attributes encountered.
+ const depthPass=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+ group.traverse(o=>{
+   if(!o.isMesh||o.userData.distant)return;
+   const m=o.material;
+   if(!m||m.transparent||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial))return;
+   o.receiveShadow=true;
+   o.castShadow=true;
+   if(!o.customDepthMaterial&&!m.alphaTest&&!m.alphaHash&&!m.displacementMap&&!m.clipShadows){
+     o.customDepthMaterial=depthPass;
+   }
+   if((m.map||m.alphaMap)&&!m.alphaTest&&!m.alphaHash&&!m.displacementMap){
+     // Opaque casters share a depth material within this scene. A stale
+     // map uniform can re-upload the previous scene's disposed paving image.
+     // Fully opaque depth needs only geometry. Preserve any cutout maps.
+     const previous=o.onBeforeShadow;
+     o.onBeforeShadow=function(renderer,scene,camera,shadow,geometry,depth,group){
+       previous.call(this,renderer,scene,camera,shadow,geometry,depth,group);
+       if(depth?.isMeshDepthMaterial&&!depth.alphaTest&&!depth.alphaHash){
+         depth.map=null;depth.alphaMap=null;
+       }
+     };
+   }
+ });
+ return depthPass;
 }
 
 function makeSky(T,low,site) {
@@ -169,6 +233,16 @@ function makeSky(T,low,site) {
     varying vec3 skyDir;
     uniform vec3 zenith,horizon,ray;
     uniform float dusk,dark,phase,humidity;
+    float hashSky(vec2 p){
+      vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+      q+=dot(q,q.yzx+33.33);
+      return fract((q.x+q.y)*q.z);
+    }
+    float vapour(vec2 p){
+      vec2 i=floor(p),t=fract(p); t=t*t*(3.-2.*t);
+      return mix(mix(hashSky(i),hashSky(i+vec2(1.,0.)),t.x),
+                 mix(hashSky(i+vec2(0.,1.)),hashSky(i+1.),t.x),t.y);
+    }
     void main(){
       vec3 v=normalize(skyDir);
       float y=max(0.,v.y);
@@ -176,6 +250,12 @@ function makeSky(T,low,site) {
       float rim=1.-smoothstep(0.,.65,y);
       vec3 c=mix(horizon,zenith,sqrt(smoothstep(-.02,.92,y)));
       c+=vec3(.20,.052,.025)*(dusk*rim*max(mu,0.));
+      vec2 wind=vec2(sin(phase),1.-cos(phase));
+      vec2 st=v.xz*vec2(1.56,2.9)/max(.085,y+.074)+wind;
+      float mass=.52*vapour(st)+.28*vapour(st*2.12+wind*.2)+.14*vapour(st*4.55)+.06*vapour(st*10.05);
+      float cover=smoothstep(.47,.71,mass)*smoothstep(.015,.29,y);
+      vec3 lit=mix(vec3(.98,.98,.96),vec3(1.,.65,.42),dusk);
+      c=mix(c,mix(lit,horizon,.76*smoothstep(.61,.81,mass)),cover*(.47+.59*humidity)*(1.-.986*dark));
       float disk=smoothstep(.99934,.99965,mu);
       float aureole=.14*pow(max(mu,0.),30.)+.33*pow(max(mu,0.),174.);
       c+=vec3(1.,.823,.56)*(1.-dark)*(disk*2.+aureole);
@@ -334,8 +414,8 @@ function waterLight(group,id,T) {
 }
 
 export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
- if(epoch==null)epoch=performance.now()*.001;
- let ended=false,seconds=0,night=0,lamps=0,altitude=0;
+ if(epoch==null)epoch=performance.now()*.001-104;
+ let ended=false,seconds=0,night=0,lamps=0,altitude=0,lastMap=-Infinity,lastSun=-Infinity;
  const node=new T.Group();node.name='昼夜 • 12 分钟';
  const floor=avatar.fog??{color:0xc2dedc,near:31,far:113};
  const site=optics[id]??optics.mazu;
@@ -352,6 +432,7 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
   sockets.push([...position.toArray(),b.height,b.radius,b.color??0xffbd63])
  });
  const roofLightDir={value:new T.Vector3(0,1,0)},cover=roofCode(roofs[id]||roofs.mazu);
+ const depthPass=courtyardLight(T,D,avatar.group,id,low);
  const contact=bankContact(T,avatar,id,low);
  const shelter=shelterMaterials(T,avatar.group,id,cover,roofLightDir,site,contact);
  const reflections=localReflections(T,avatar.group,site,(palette[id]||palette.mazu)[0],low);
@@ -384,12 +465,20 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    // dusk passed its halfway point. Fade each celestial key at the horizon
    // before taking the opposite direction, with hemisphere bounce continuous.
    const moonUp=h<0,comeUp=smooth(0,.35,Math.abs(h));
-   D.position.copy(ray).multiplyScalar(moonUp?-1:1).multiplyScalar(59);
+   D.position.copy(ray).multiplyScalar((moonUp?-1:1)*(courts[id]?.[3]??60)*1.8).add(D.target.position);
+   if(D.castShadow){
+     // Lock the light grid to the site. Keep the moving banners and dynamic
+     // exhibits current without re-rendering depth on every high-Hz frame.
+     const now=performance.now();
+     if(now-lastMap>=1000/18||Math.abs(seconds-lastSun)>.16){
+       D.shadow.needsUpdate=true;lastMap=now;lastSun=seconds;
+     }
+   }
    D.color.copy(moonUp?c.moon:c.cream).lerp(c.amber,moonUp?0:gold*.53);
-   D.intensity=comeUp*(moonUp?site.moon:site.sun*(1.-.18*gold));
+   D.intensity=comeUp*(moonUp?site.moon*1.21:site.sun*(low?1.1:1.52)*(1.-.18*gold));
    H.color.copy(c.white).lerp(c.amber,gold*.072).lerp(c.moon,night*.78);
    H.groundColor.copy(c.earth).lerp(c.earthDark,night);
-   H.intensity=site.sky-.075*gold-.62*night;
+   H.intensity=site.sky-.075*gold-.62*night-(low?.072:.29)*(1.-night);
    bounce.intensity=place.bounce[3]*(.095+.805*lamps);
    bg.copy(c.clear).lerp(cos>0?c.dawn:c.amberHaze,gold*.42).lerp(c.haze,night);
    fog.color.copy(bg);fog.near=floor.near*(1+.13*night);fog.far=floor.far*(1+.12*night-.075*gold);
@@ -397,7 +486,8 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    sky.u.zenith.value.copy(c.day).lerp(c.dusk,gold*.54).lerp(c.night,night);
    sky.u.phase.value=reduced?0:a;sky.u.dusk.value=gold*(1-night);sky.u.dark.value=night;
    if(cam)sky.mesh.position.copy(cam.position);
-   roofLightDir.value.copy(D.position).normalize();
+   roofLightDir.value.subVectors(D.position,D.target.position).normalize();
+   shelter.lanternLevel.value=lamps;
    air.u.solarVeil.value=smooth(.14,.66,h)*(1-night);
    air.u.gold.value=gold;air.u.lamps.value=lamps;air.u.dark.value=night;air.u.clock.value=reduced?0:8*a;
    water.grade(c.grade.copy(c.waterDay).lerp(c.waterGold,gold*.32).lerp(c.waterNight,night));
@@ -405,7 +495,7 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    avatar.setNight?.(lamps)
  }
  function snapshot(){
-  return {id,cycle:PERIOD,seconds,phase:seconds<360?'day':'night',night,lamps,sunAltitude:altitude,beams:air.beams,shafts:air.shafts,
+  return {id,cycle:PERIOD,seconds,fixed:lockedTime!==null,shadowSize:D.castShadow?D.shadow.mapSize.x:0,phase:seconds<360?'day':'night',night,lamps,sunAltitude:altitude,beams:air.beams,shafts:air.shafts,
     sky:sky.u.zenith.value.getHexString(),fog:fog.color.getHexString(),low,water:water.n,roofVolumes:(roofs[id]||roofs.mazu).length,shadedMaterials:shelter.n,contactPatches:contact.count,reflectionMaterials:reflections.count,reflectionSize:reflections.size??null,solarKey:D.intensity,skyFill:H.intensity,veil:air.u.solarVeil.value,sockets:sockets.length,nightHook:typeof avatar.setNight==='function'}
  }
  update();
@@ -413,7 +503,7 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    setTestSeconds(t){testSecond=Number.isFinite(t)?wrap(t):null;update();return snapshot()},
    dispose(){
     if(ended)return;ended=true;
-    water.dispose();shelter.dispose();contact.dispose();reflections.dispose();world.remove(node);world.fog=oldFog;world.background=oldBg;
+    D.shadow.dispose();depthPass?.dispose();water.dispose();shelter.dispose();contact.dispose();reflections.dispose();world.remove(node);world.fog=oldFog;world.background=oldBg;
     for(const obj of [sky.mesh,air.mesh]){obj.geometry.dispose();obj.material.dispose()}
     node.clear()
    }

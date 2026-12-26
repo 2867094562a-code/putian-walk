@@ -132,6 +132,29 @@ export function build(THREE,{low=false}={}) {
     box(s*12.85,.17,3,18.3,3.94,6,0xb09e81);
     box(s*12.85,2.24,3,18.3,.28,6,0x828750);
     for(let j=0;j<14;j++)orb(s*(4.4+rnd()*9.7),2.44,.55+rnd()*4.7,.74,.43,.65,j%2?0x72925a:0x658655,6,3);
+    // Raised beds flank the processional stair. A projecting corner course
+    // covers the end grain of the two walls, away from the public steps.
+    local(s*3.682,1.24,3,-s*Math.PI/2,()=>{
+      panel('granite',0,0,0,5.97,2.27,4.07,1.68,0xccc0a5);
+      box(0,1.055,.016,5.985,.139,.178,0xd5c7a9);
+    });
+    for(let j=0;j<28;j++){
+      const z=5.58-(j%12)*.447,x=s*(4.15+Math.floor(j/12)*.943+.11*Math.sin(j*5.7));
+      const h=.304+.161*Math.cos(j*2.17)**2;
+      orb(x,2.469,z,.486,h,.411,j%3?0x496a36:0x6b8936,7,4);
+      for(let n=0;n<(low?2:5);n++){
+        const a=n*2.399+j*1.94,dx=.29*Math.sin(a),dz=.25*Math.cos(a);
+        const X=x+dx,Y=2.48+h*.84,Z=z+dz;
+        const petal=[0xd35236,0xfcad2b,0xf7d663,0xc72c27,0xfa953a][(j+n)%5];
+        const petalEdge=(p,r,up=0)=>[X+r*Math.cos(p),Y+.57*r*Math.sin(p)+up,Z-.82*r*Math.sin(p)];
+        for(let p=0;p<5;p++){
+          const b=a+p*1.257;
+          quad([X,Y-.02,Z],petalEdge(b-.59,.079),petalEdge(b,.128,.022),petalEdge(b+.59,.079),petal);
+        }
+        orb(X,Y+.02,Z+.01,.044,.042,.042,0xffd683,5,3);
+        if(!low)for(const b of [a,a+2.16])tri([X,Y-.047,Z],petalEdge(b-.37,.227,.004),petalEdge(b+.57,.116,.053),0x709846);
+      }
+    }
     block(s*12.75,3,18.5,6.1);
     fence(s*3.59,6,s*3.59,0,.1,2.4,6);
     if(s<0){
@@ -432,10 +455,10 @@ export function build(THREE,{low=false}={}) {
       {position:[-17,31,43],look:[-17,4,-8]},
       {position:[-41,19,17],look:[-38,4,-6]},
       {position:[-38,19,-13],look:[-38,13,-46]},
-      {position:[-35.28,22.24,-43.54],look:[-38,20.31,-55.8]},
-      {position:[-17,26,-38],look:[-25,10,-29]},
-      {position:[11,30,-4],look:[-1,10,-19]},
-      {position:[3,15,15],look:[0,9,-11]},
+      {position:[-35.28,23.48,-43.1],look:[-38,19.65,-55.72]},
+      {position:[-17,26,-38],look:[-34,11,-38]},
+      {position:[9,25,-4],look:[0,11,-16]},
+      {position:[2,12.41,12],look:[0,7,-11]},
       {position:[0,5.2,23.1],look:[0,6.2,-8]},{position:spawn,look}],
     hotspots:[
       {position:[1.45,1.52,14.85],title:'从海上来',text:'湄洲岛是妈祖文化的发祥地。穿过五开间的山门，沿中央石阶可到天后殿；想上山看石像，则从门前左转走西线。'},

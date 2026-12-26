@@ -36,9 +36,30 @@ export function shaolinApproach(T,K,base,atlas=null){
     }
   }
   for(const [y,w,h,c] of [[4.62,5.51,.205,shadow],[4.855,5.77,.269,cream],[5.426,5.75,.28,gray],[5.657,5.93,.185,cream],[5.799,6.17,.102,shadow]])ashlar(0,y,24.04,w,h,.859,c);
-  plaque('南少林寺',0,5.119,24.491,3.319,.448);
-  // The documented stone paifang is three steps of roof, supported by four
-  // old posts. The red inner mountain gate is not moved or borrowed here.
+  // Front view 06-071 / 06-088. In elevation each character appears
+  // in reverse screen order so the inscription reads from right to left.
+  plaque('寺林少南',0,5.536,24.49,3.49,1.056);
+  // Short intermediate lintels rise from the existing post caps. Keep the
+  // side openings and all four original footings clear for the visitor.
+  for(const s of [-1,1]){
+    ashlar(s*2.78,5.884,24.04,.58,1.33,.68,cream);
+    ashlar(s*3.63,5.377,24.04,.556,.788,.684,cream);
+    ashlar(s*3.67,5.634,24.04,2.084,.312,.724,gray);
+    ashlar(s*3.68,5.818,24.04,2.486,.172,.796,cream);
+    ashlar(s*2.444,4.416,24.04,.637,.187,.619,cream);
+    ashlar(s*2.577,4.229,24.04,.441,.2,.548,gray);
+    for(const x of [2.78,7.17]){
+      for(const z of [23.52,24.56]){
+        beam([s*x,1.753,24.04],[s*x,.745,z],.116,gray,true);
+      }
+    }
+  }
+  ashlar(0,6.184,24.04,5.695,.772,.827,cream);
+  ashlar(0,6.556,24.04,5.86,.16,.952,gray);
+  for(let i=0;i<12;i++){
+    const x=(i-5.5)*.452;
+    ashlar(x,6.319+.082*((i-5.5)/5.5)**2,24.492,.349,.116,.175,0xb7b9a9);
+  }
   paifangCrown(K,24.04,atlas);
   // Twin sunken lotus basins and a stone walk leave the mountain axis unobstructed.
   for(const s of [-1,1]){

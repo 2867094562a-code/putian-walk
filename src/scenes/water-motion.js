@@ -90,6 +90,25 @@ const mulanCurrent=`
   vec3 base=diffuseColor.rgb*(.84+channel)*vec3(.97,1.022,1.048);
   float viewY=clamp(normalize(cameraPosition-waterPoint).y,0.,1.);
   base=mix(base,vec3(.48,.625,.63),(.06+.075*zoomOut)*(1.-viewY));
+  // Reflect the upstream bridge between the same two surveyed-in-scene
+  // abutments as the mesh. Ray origin follows the user-controlled water level.
+  if(downstream<.5){
+    vec3 eye=normalize(waterPoint-cameraPosition);
+    eye.y=-eye.y;
+    float slope=5.4/90.25, denom=eye.x-slope*eye.z;
+    if(abs(denom)>.015){
+      float t=(-66.5+slope*(p.y-10.9)-p.x)/denom;
+      vec3 hit=waterPoint+t*eye;
+      float f=(10.9-hit.z+.31*packet+.18*strand)/90.25;
+      if(t>0. && f>0. && f<1.){
+        float y=hit.y+(.44*riffle+.24*strand+.13*packet)*(1.-viewY);
+        float deck=1.-smoothstep(.17,.43,abs(y-2.52)-1.54*abs(eye.y/denom));
+        float post=(1.-smoothstep(.27,.59,abs(fract(f*9.+.5)-.5)*10.03))*(1.-smoothstep(2.23,2.56,y));
+        float mirror=max(deck,post)*(.48+.19*packet)*(1.-viewY);
+        base=mix(base,vec3(.073,.116,.111),mirror);
+      }
+    }
+  }
   // Rounded upstream wave shoulders wrap each real cutwater. White streaks
   // downstream start in slot centers, then split and disperse past the apron.
   float arch=gateDist+.57*lane*lane;
@@ -104,6 +123,20 @@ const mulanCurrent=`
   float foam=min(.59,films + froth*(.17+.38*pulse)*(.67+.33*min(k,1.))*(.60+.40*detail));
   diffuseColor.rgb=mix(base,vec3(.88,.963,.973),foam);
 `;
+// Continuous water-coordinate noise. The same wave crosses a slot seam
+// and its downstream lip instead of repeating on each slab of the weir.
+const spillNoise=`
+ float crestHash(vec2 p){
+   vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+   q+=dot(q,q.yzx+33.33);
+   return fract((q.x+q.y)*q.z);
+ }
+ float spill(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(crestHash(i),crestHash(i+vec2(1.,0.)),f.x),
+              mix(crestHash(i+vec2(0.,1.)),crestHash(i+1.),f.x),f.y);
+ }
+`;
 const cascades = {
   weirApron30: `
    float x=waterPoint.x,y=waterPoint.y,z=waterPoint.z;
@@ -112,17 +145,22 @@ const cascades = {
    float head=clamp(1.50+mulanOffsets.x-mulanOffsets.y,.24,2.26);
    float band=2.0+1.12*sqrt(head/1.5),u=x-seconds*band;
    float lane=floor((5.-z)/2.65), a=fract((5.-z)/2.65);
-   float rib=0.54*sin(z*12.6+u*1.77)+0.27*sin(u*8.9-z*15.1)+0.18*cos(u*3.65+lane*.97);
-   float pulse=.5+.29*sin(lane*1.19+.42)+.17*sin(lane*2.57+.2);
-   float lip=.37*exp(-abs(x-1.43)*13.5)+.28*exp(-abs(x-2.665)*11.5)+
-      .25*exp(-abs(x-3.981)*11.1)+.30*exp(-abs(x-5.553)*10.)+.245*exp(-abs(x-7.407)*8.3)+.19*exp(-abs(x-10.13)*6.);
-   float ripple=smoothstep(.35,.92,rib+.24*sin(lane*.63+u*4.22));
-   float churn=(.72+.28*pulse)*smoothstep(.015,.10,y-tail);
-   float nearBank=smoothstep(.04,.28,a)*(1.-smoothstep(.72,.96,a));
-   float foam=clamp((lip*(.57+.58*ripple)+.46*ripple*nearBank)*churn*(.49+.32*sqrt(head)),0.,.69);
-   float gleam=smoothstep(.58,.94,rib)*.08+.075*sin(u*2.1+z*3.);
-   vec3 leaf=diffuseColor.rgb*(.69+gleam);
-   diffuseColor.rgb=mix(leaf,vec3(.82,.91,.889),foam);
+   float apron=smoothstep(2.35,7.6,x);
+   float eddy=spill(vec2(u*.94,z*1.62));
+   float run=z+.13*sin(x*1.57+z*.81)+.31*(eddy-.5);
+   float rib=spill(vec2(.82*u,run*6.47));
+   float fleck=spill(vec2(3.68*u,run*13.5));
+   float bubble=spill(vec2(u*7.31,run*22.3));
+   float stripe=.49*rib+.32*fleck+.19*bubble;
+   float lip=.69*exp(-abs(x-1.44)*4.)+.58*exp(-abs(x-2.7)*3.2)+
+     .51*exp(-abs(x-4.)*3.6)+.55*exp(-abs(x-5.61)*3.1)+.59*exp(-abs(x-7.5)*3.2)+.4*exp(-abs(x-10.25)*2.6);
+   float tongue=1.-smoothstep(.24,.54,abs(a-.5+.04*(eddy-.5)));
+   float lanes=mix(.24+.76*tongue,1.,apron);
+   float churn=smoothstep(.015,.155,y-tail)*smoothstep(.96,1.47,x)*clamp(.48+.45*sqrt(head),.5,1.18);
+   float foam=smoothstep(.24,1.00,(stripe*.83+lip*.52+.20*eddy+.076*apron)*lanes)*churn;
+   float glint=smoothstep(.62,.91,stripe)*.13;
+   vec3 film=mix(vec3(.098,.232,.212),diffuseColor.rgb*.71,.34+.53*stripe)+glint;
+   diffuseColor.rgb=mix(film,vec3(.86,.94,.952)*(.80+.20*bubble),min(.987,foam));
   `,
   canyonNear15: `
     // Irregular runnels hug the dark lip then bloom into aerated spray.
@@ -203,7 +241,8 @@ export function animateWater(material, kind, stage) {
     float slot=floor((5.-transformed.z)/2.65);
     float center=5.-(slot+.5)*2.65;
     float head=clamp(mulanOffsets.x-mulanOffsets.y,-1.26,.76);
-    transformed.z=center+(transformed.z-center)*(1.+.19*head);
+    float confined=1.-smoothstep(2.42,7.49,transformed.x);
+    transformed.z=center+(transformed.z-center)*(1.+.16*head*confined);
     transformed.y+=mulanOffsets.x*.09*fromHead+mulanOffsets.y*intoTail;
   `:kind==='weirApron15'&&stage?`
     float fromHead=1.-smoothstep(1.05,4.3,transformed.x);
@@ -231,7 +270,7 @@ export function animateWater(material, kind, stage) {
         waterPoint=(modelMatrix*vec4(transformed,1.)).xyz;
       #endif
     `);
-    shader.fragmentShader=prefix+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader=prefix+(kind==='weirApron30'?spillNoise:'')+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       ${fragment}
     `);

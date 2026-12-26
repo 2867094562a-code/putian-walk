@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>莆田六景 · 材质图册</title>
+<style>
+:root{--ink:#143935;--dull:#50635c;--warm:#99462d;--rule:#d1d4c4;--paper:#f6f5ed}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1240px;margin:auto;padding:30px clamp(16px,4vw,48px)}
+header,nav,.controls,figcaption,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--ink);padding-bottom:18px}
+small,.minor,footer{font-size:13px;color:var(--dull)}
+h1,h2{margin:0;font-family:STSong,"Songti SC",SimSun,serif}
+h1{font-size:clamp(24px,3vw,37px);font-weight:600;letter-spacing:.08em}
+small{color:var(--warm);letter-spacing:.17em}
+.seal{background:var(--warm);color:white;padding:4px 9px;letter-spacing:.03em;font:600 14px/1.6 Georgia,serif}
+nav{justify-content:flex-start;margin:20px 0}
+select,button,input{font:inherit;color:inherit}
+button,select{border:1px solid var(--rule);background:#fffef8;padding:7px 11px;cursor:pointer;border-radius:4px}
+button:hover,select:hover{border-color:var(--ink)}
+button:disabled{opacity:.47;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:white}
+select{min-width:0;max-width:100%;text-overflow:ellipsis}
+#tiling{margin-left:auto}
+article{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px}
+figure{margin:0;min-width:0}
+figcaption{font-size:14px;margin-top:8px}
+figure b{font-weight:600}
+a{font-size:13px;color:var(--warm);text-underline-offset:4px}
+.panel{display:grid;height:clamp(270px,30vw,394px);background:#192c2c;overflow:hidden;place-items:center}
+.panel img{min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;display:block}
+.sheet{display:grid;width:100%;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;min-width:0}
+.sheet.tile{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.sheet.lit{filter:url(#shade)}
+.controls{margin:21px 0 0;padding:13px 0;border-block:1px solid var(--rule)}
+.controls label{display:flex;align-items:center;gap:8px;font-size:14px}
+input{width:clamp(100px,19vw,213px);accent-color:var(--warm)}
+output{color:var(--warm);font-variant-numeric:tabular-nums;width:3em}
+h2{margin:24px 0 12px;font-size:21px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px}
+#grid button{display:flex;align-items:center;gap:10px;font-size:14px;padding:7px;text-align:left}
+#grid img{width:35px;height:35px;object-fit:cover;filter:sepia(.25)}
+footer{justify-content:flex-start;align-items:start;margin-top:24px;border-top:1px solid var(--rule);padding-top:15px}
+footer span{max-width:840px}footer a{margin-left:auto;white-space:nowrap}
+@media(max-width:760px){
+ main{padding-top:17px}
+ header{padding-bottom:13px}
+ small{letter-spacing:.08em;font-size:11px}
+ nav{gap:6px;margin:14px 0}
+ select{flex:1}
+ button,select{font-size:14px;padding:8px}
+ article{grid-template-columns:1fr 1fr}
+ .panel{height:min(43vw,240px)}
+ figure:first-child{grid-column:1/-1}
+ figure:first-child .panel{height:min(74vw,351px)}
+ figcaption{font-size:13px;gap:4px}
+ .controls{align-items:start;flex-direction:column;gap:6px}
+ .controls label{width:100%}
+ input{flex:1}
+ #grid{grid-template-columns:repeat(auto-fit,minmax(141px,1fr))}
+ footer{display:block}
+ footer a{display:block;margin-top:12px}
+}
+</style>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <filter id="shade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"/>
+  <feDiffuseLighting surfaceScale="7" diffuseConstant="1.28" lighting-color="#e8d7b9">
+   <feDistantLight azimuth="227" elevation="33"/>
+  </feDiffuseLighting>
+ </filter>
+</svg>
+<main>
+<header><div><small>走进莆田　/　六景工艺</small><h1>材质图册</h1></div><div class="seal">V31</div></header>
+<nav aria-label="切换材质">
+ <button id="prev" aria-label="上一组">←</button><select aria-label="材质"></select><button id="next" aria-label="下一组">→</button>
+ <button id="tiling" aria-pressed="false">平铺 × 2</button>
+</nav>
+<article>
+ <figure><div class="panel"></div><figcaption><b>侧光预览</b><span id="place" class="minor"></span></figcaption></figure>
+ <figure><div class="panel"></div><figcaption><b>法线 · +Y</b><a id="normal" download>下载 PNG</a></figcaption></figure>
+ <figure><div class="panel"></div><figcaption><b>高度 · 白高黑低</b><a id="height" download>下载 PNG</a></figcaption></figure>
+</article>
+<div class="controls">
+ <label>光照方向 <input type="range" min="0" max="360" value="227"><output>227°</output></label>
+ <span id="detail" class="minor" aria-live="polite"></span>
+</div>
+<h2>全部材质</h2>
+<div id="grid"></div>
+<footer><span>侧光预览根据高度图计算，拖动滑块可检查凹凸方向。场景中的光照、颜色和视差由 Three.js 单独渲染。法线和高度均为线性数据，导入时请关闭 sRGB。重建高度用于视觉表现，未按实物测绘。</span><a href="maps.json" download>下载参数表</a></footer>
+</main>
+<script src="catalog.js"></script>
+<script>
+const find=q=>document.querySelector(q),select=find('select'),range=find('input');
+const tiling=find('#tiling'),grid=find('#grid');
+const panels=Array.from(document.querySelectorAll('.panel'));
+let current=0,twice=false;
+for(const [i,[key,title]] of catalogue.entries()){
+ const option=new Option(String(i+1).padStart(2,'0')+'　'+title,i);
+ select.add(option);
+ const b=document.createElement('button'),thumb=new Image();
+ thumb.alt='';thumb.src=key+'-Height.png';
+ b.append(thumb,title);b.onclick=()=>choose(i);grid.append(b);
+}
+function choose(index){
+ current=(index+catalogue.length)%catalogue.length;
+ select.selectedIndex=current;
+ const [key,title,place,w,h,method,wrap]=catalogue[current];
+ if(!wrap)twice=false;
+ tiling.disabled=!wrap;tiling.setAttribute('aria-pressed',twice);
+ const normal=key+'-Normal-OpenGL.png',height=key+'-Height.png';
+ find('#normal').href=normal;find('#height').href=height;
+ find('#place').textContent=place;
+ const note=method==='procedural'?'程序生成':'法线重建高度';
+ find('#detail').textContent=[title,w+' × '+h,note,wrap?'循环采样':'独立图块'].join('　·　');
+ for(const [i,b] of [...grid.children].entries())b.setAttribute('aria-pressed',i===current);
+ for(const [i,panel] of panels.entries()){
+  const sheet=document.createElement('div');
+  sheet.className='sheet'+(twice?' tile':'')+(i===0?' lit':'');
+  for(let j=0;j<(twice?4:1);j++){
+    const img=new Image();img.src=i===1?normal:height;
+    img.alt=j?'':title+['侧光预览','法线','高度'][i];sheet.append(img);
+  }
+  panel.replaceChildren(sheet);
+ }
+ size();
+}
+function size(){
+ const [,,,w,h]=catalogue[current];
+ for(const panel of panels){
+  const k=Math.min(panel.clientWidth/w,panel.clientHeight/h);
+  Object.assign(panel.firstChild.style,{width:k*w+'px',height:k*h+'px'});
+ }
+}
+find('#prev').onclick=()=>choose(current-1);
+find('#next').onclick=()=>choose(current+1);
+select.onchange=()=>choose(select.selectedIndex);
+tiling.onclick=()=>{twice=!twice;choose(current)};
+range.oninput=()=>{
+ find('feDistantLight').setAttribute('azimuth',range.value);
+ find('output').value=range.value+'°';
+};
+window.addEventListener('resize',size);
+choose(catalogue.findIndex(v=>v[0]==='tower'));
+</script>
+</html>

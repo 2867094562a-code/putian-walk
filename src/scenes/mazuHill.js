@@ -84,11 +84,21 @@ export function hill(k,low,fence,land,T){
  fence(21.79,-62.68,21.79,-41.68,2.4,2.4,8);
  fence(-21.79,-62.68,21.79,-62.68,2.4,2.4,15);
  seaWall(0,-52.5,44,21,2.4);
- local(-21.99,0,-34.34,Math.PI/2,()=>{
-   panel('granite',0,4.008,.025,56.45,3.209,19.5,2);
-   panel('granite',-11.93,7.208,.025,32.6,3.196,11,2);
-   panel('granite',-18.2,10.201,.025,20.06,2.8,7.6,1.5);
- });
+ // Eastern elevation of the western terraces, facing the lower court.
+ // Build each course from its actual world-space limits. Local +X points
+ // north on this face, so offsetting panels in local -X put them over air.
+ for(const [south,bottom,top] of [[-6.02,2.4,5.6],[-26.02,5.6,8.8],[-40.02,8.8,11.6]]){
+   const north=-62.98,mid=(south+north)/2,d=south-north,h=top-bottom;
+   box(-22.13,(bottom+top)/2-.04,mid,.232,h+.026,d,0x998c77);
+   local(-22,0,mid,Math.PI/2,()=>{
+     panel('granite',0,(bottom+top)/2-.033,.014,d,h-.055,d*.38,h*.61,0xc1b9a9);
+     box(0,top-.157,.006,d+.021,.089,.103,0x8d8677);
+     box(0,top-.069,.024,d+.041,.099,.153,0xd0c7b5);
+     for(let j=2.4;j<d-.4;j+=4.1){
+       box(j-d/2,(bottom+top)/2-.061,.025,.114,h-.197,.041,0xa59e90);
+     }
+   });
+ }
  // Four flights lead to level landings. Outside each stair width a pair of
  // stone planters blocks shortcuts. Each half-metre tread is a real surface.
  for(const [a,b,y] of [[27,12,0],[6,-6,2.4],[-14,-26,5.6],[-34,-40,8.8],[-47,-63,11.6]]){
@@ -135,7 +145,7 @@ export function hill(k,low,fence,land,T){
      // A vertical, textured masonry face separates stone and foliage.
      // The planting lip is further back and below the retaining coping.
      const bottom=y-.613,top=y+h+.131;
-     box(x,(bottom+top)*.5,z,pad,top-bottom,a-b-.084,0xa5a18e);
+     box(x,(top-2.18)*.5,z,pad,top+2.18,a-b+.008,0xa5a18e);
      retainingFace(k,C,side,half,setback,a,b,bottom,top,low);
      box(x,top+.035,z,pad+.168,.122,a-b-.08,0xbdb6a4);
      box(x,top+.085,z,pad-.34,.075,a-b-.39,0x6e8554);

@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Batch repeated meshes by geometry and finish. Only fixed-prop groups should be baked.
-export function kit(root) {
+export function kit(root,{tints=false}={}) {
   const shapes = {
     block:new T.BoxGeometry(),
     rod:new T.CylinderGeometry(.5,.5,1,18),
@@ -11,9 +11,13 @@ export function kit(root) {
   const finishes = new Map(), batches = new Map();
   let seatTag;
   function mesh(shape, color, x,y,z, w,h,d, rx=0,ry=0,rz=0) {
-    if (!finishes.has(color)) finishes.set(color,color?.isMaterial?color:new T.MeshStandardMaterial({color,roughness:.78}));
-    const key=shape+':'+finishes.get(color).id;
-    if (!batches.has(key)) batches.set(key,{shape,material:finishes.get(color),items:[],tags:[]});
+    // Only numeric colours with the identical standard finish can share a
+    // tint stream. Preserve custom glass, lights and independent moving parts.
+    const tint=tints&&typeof color==='number',finish=tint?0xffffff:color;
+    if (!finishes.has(finish)) finishes.set(finish,finish?.isMaterial?finish:new T.MeshStandardMaterial({color:finish,roughness:.78}));
+    const key=shape+':'+finishes.get(finish).id;
+    if (!batches.has(key)) batches.set(key,{shape,material:finishes.get(finish),items:[],tags:[],colors:tint?[]:null});
+    if(tint)batches.get(key).colors.push(color);
     const q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz));
     batches.get(key).items.push(new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(w,h,d)));
     batches.get(key).tags.push(seatTag);
@@ -22,9 +26,10 @@ export function kit(root) {
     b:(...a)=>mesh('block',...a), r:(...a)=>mesh('rod',...a), tree:(...a)=>mesh('crown',...a), cone:(...a)=>mesh('cone',...a),
     seatTag:id=>{seatTag=id},
     bake(){
-      for(const {shape,material,items,tags} of batches.values()){
+      for(const {shape,material,items,tags,colors} of batches.values()){
         const m=new T.InstancedMesh(shapes[shape],material,items.length);
         items.forEach((a,i)=>m.setMatrixAt(i,a));
+        if(colors){const c=new T.Color();colors.forEach((v,i)=>m.setColorAt(i,c.setHex(v)));}
         if(tags.some(id=>id!==undefined))m.userData.seatIds=tags;
         root.add(m);
       }

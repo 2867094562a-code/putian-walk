@@ -8,9 +8,12 @@ import {TessellateModifier} from 'three/examples/jsm/modifiers/TessellateModifie
 
 const PI=Math.PI, half=PI/2;
 export const boardingZ=4.10, exitZ=-.65, deckY=.34;
-export function createBus(step, destination) {
+export function createBus(step, destination, {parked=false}={}) {
+  // The walk view sees the outside of a parked vehicle. The cabin used for
+  // actual boarding retains the high-frequency edge and body subdivisions.
+  const parkedFinish={tints:parked};
   const root=new T.Group(), seats=[];
-  const {b,r,bake,seatTag}=kit(root);
+  const {b,r,bake,seatTag}=kit(root,parkedFinish);
   // 55: Foton body, paintwork and cabin reference supplied by owner.
   const family=String(step.line),foton=family==='55'||family==='155',coast=family==='361',
     mountain=family==='90',shuttle=family==='K699';
@@ -41,7 +44,7 @@ export function createBus(step, destination) {
     if(!roundedFinishes.has(color))roundedFinishes.set(color,color?.isMaterial?color:new T.MeshStandardMaterial({color,roughness:.55,metalness:.08}));
     const id=[w,h,d,radius].join('|');
     if(!roundedGeoms.has(id)){
-      const shape=new RoundedBoxGeometry(w,h,d,3,radius);shape.isBusRounded=true;
+      const shape=new RoundedBoxGeometry(w,h,d,parked?(radius>.093?2:1):3,radius);shape.isBusRounded=true;
       roundedGeoms.set(id,shape);
     }
     const item=new T.Mesh(roundedGeoms.get(id),roundedFinishes.get(color));
@@ -266,8 +269,8 @@ export function createBus(step, destination) {
   }
 
   const frontFinish=new T.Group(), rearFinish=new T.Group();
-  const finishKits={1:kit(frontFinish),'-1':kit(rearFinish)};
-  const tessellateFace=new TessellateModifier(.052,8);
+  const finishKits={1:kit(frontFinish,parkedFinish),'-1':kit(rearFinish,parkedFinish)};
+  const tessellateFace=new TessellateModifier(parked?.098:.052,8);
   function layOnEnd(group,s){
     const temp=new T.Matrix4(),pos=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),point=new T.Vector3();
     for(const o of [...group.children]){
@@ -710,7 +713,7 @@ export function createBus(step, destination) {
   for (const mid of [boardingZ,exitZ]){
     b(gold,-1.16,.35,mid,.169,.02,1.294);
     for(const side of [-1,1]){
-      const leaf=new T.Group(),k=kit(leaf);
+      const leaf=new T.Group(),k=kit(leaf,parkedFinish);
       root.add(leaf);
       k.b(navy,0,.612,0,.072,.493,.634);
       const window=new T.Mesh(new T.PlaneGeometry(.596,1.327),glass);

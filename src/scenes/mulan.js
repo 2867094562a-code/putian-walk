@@ -103,16 +103,23 @@ export function build(THREE, {low=false}={}) {
     // A continuous ribbon per bay, with a steep drop just below the gate
     // followed by shallower reaches. Longitudinal flow follows the masonry
     // rather than restarting independently on each checkerboard tile.
-    const path=[[.84,-.251],[1.37,-.183],[1.402,-.42],[1.46,-.743],[2.11,-.752],
-      [2.61,-.759],[2.665,-.904],[3.927,-.909],[3.981,-1.041],[5.492,-1.047],
-      [5.556,-1.179],[7.346,-1.193],[7.411,-1.414],[9.889,-1.438],[10.23,-1.721],[11.52,-1.865],[12.48,-2.022],[13.67,-2.20]];
+    // The lips clear the full stagger, surface ripple and minimum head.
+    // Start each drop at the outer edge, keeping dry shoulders between slots.
+    const path=[[.84,-.158],[1.47,-.137],[1.535,-.42],[1.61,-.67],[2.1,-.703],
+      [2.728,-.697],[2.82,-.83],[4.045,-.85],[4.14,-.966],[5.615,-.99],
+      [5.695,-1.124],[7.47,-1.15],[7.58,-1.362],[10.005,-1.39],[10.36,-1.62],[11.52,-1.739],[12.48,-1.916],[13.67,-2.20]];
     const openness=.677+.172*Math.sin(i*1.193)+.071*Math.sin(i*2.9)+.079*(i===0?1:0);
     const W=low?4:8,curve=(j,u)=>{
       const [x,y]=path[j],v=(x-.84)/(13.67-.84);
-      const width=mouth*(openness+.53*v+.075*Math.sin(j*.79+i));
-      const tumble=.026*Math.sin(i+u*3.18+j*.94)+.024*Math.sin(i*2.9+j*1.2);
-      return [x,y+yLift*(1-v)+tumble,
-        zm+(u-.5)*width+.103*Math.sin(j*.73+i*.85)*Math.sin(v*Math.PI)];
+      // Each thread starts inside the sill. Meet its neighbours on the
+      // apron at a shared height and z edge, including the southern low slot.
+      const a=Math.min(1,Math.max(0,(x-2.42)/5.07)),merge=a*a*(3-2*a);
+      const narrow=Math.min(span*.945,mouth*(openness+.12+.35*v+.049*Math.sin(j*.79+i)));
+      const width=narrow+(span-narrow)*merge;
+      const cross=Math.sin(u*Math.PI),seam=1-merge;
+      const tumble=.018*Math.sin(i+u*3.18+j*.94)+.014*Math.sin(i*2.9+j*1.2);
+      return [x,y+yLift*(1-v)*seam+tumble*(seam+merge*cross)+.016*Math.sin(.57*j),
+        zm+(u-.5)*width+.062*Math.sin(j*.73+i*.85)*Math.sin(v*Math.PI)*seam];
     };
     for(let j=0;j<path.length-1;j++){
       for(let f=0;f<W;f++){
@@ -136,19 +143,22 @@ export function build(THREE, {low=false}={}) {
   mulanNorthernShoulder(THREE,k,far,low);
   // Broad sloped ends lock the thin crest into the riverbanks. Keep them
   // below the public walking slab and do not narrow either approach.
-  const toes=[];
   for(const [z,s] of [[near,1],[far,-1]]){
+    const toes=[];
     const c=near===z?2.16:3.98;
     for(let i=0;i<9;i++){
       const h=i/9,H=(i+1)/9,top=(x,t)=>[x,-.125-t*.041,z-s*(.11+t*c)];
       const root=top(-3.75*(1-h)-.83,h),a=top(-3.75*(1-H)-.83,H),
         b=top(8.67*(1-h)+.84,h),d=top(8.67*(1-H)+.84,H);
-      toes.push([root,a,b,d,pick(granite)]);
+      toes.push(s>0?[root,b,a,d,pick(granite)]:[root,a,b,d,pick(granite)]);
       toes.push([a,[a[0],-2.43,a[2]],root,[root[0],-2.43,root[2]],pick(granite)]);
       toes.push([d,[d[0],-2.43,d[2]],b,[b[0],-2.43,b[2]],pick(granite)]);
     }
+    // The north sloping face is continuous with the granite gravity dam.
+    // Expose its carved finish above the waterline on the river side.
+    const name=s<0?'陂墩 · 北岸重力坝迎水斜护堤':'两岸向陂身收束 · 南岸斜护堤';
+    batchSurface(THREE,k.group,name,toes,{land:'bank',low});
   }
-  batchSurface(THREE,k.group,'两岸向陂身收束 · 斜护堤',toes,{land:'bank',low});
   const spillTick=batchSurface(THREE,k.group,'二十九分槽 · 连续跌水至护坦',curtains,{water:'weirApron30',stage:stageOffset});
   for(let i=0;i<priorSpillStreaks*3;i++)rng();
   flow(streams,flowRandom);const wakeSheet=ripples(wakes);
@@ -283,12 +293,25 @@ export function build(THREE, {low=false}={}) {
     walkTiles.push([u,v,[a[0],-.18,a[1]],[b[0],-.18,b[1]],'#a19882']);
   }
   batchSurface(THREE,k.group,'东岸公交石道 · 连续石面',walkTiles);
-  // The valley horizon is open along the upstream reach. Park trees and
-  // a restrained city silhouette sit behind it, not mid-stream.
+  // Low mountain folds beyond the upstream bend close the terrain below
+  // the sky. Use continuous ridges so the far trees have a grounded outline.
+  const folds=[];
+  const spine=(row,j)=>{
+    const z=-157+j*5.5,phase=row*.98+z*.042;
+    const x=-125-row*6.1-3.6*Math.sin(phase*.54)-1.4*Math.cos(z*.115+row);
+    const peak=4.7+3.3*Math.cos(phase)+1.6*Math.sin(z*.115+row)+.97*Math.sin(j*8.17+row*3.74);
+    return [x,[-3.5,peak*.58,peak+2,peak*.66+2,peak+6.4,peak+8.6,-3.5][row],z];
+  };
+  for(let row=0;row<6;row++)for(let j=0;j<48;j++){
+    const tone=['#667e63','#738d6b','#718675','#799584','#8b9f95','#889b92'][row];
+    folds.push([spine(row,j),spine(row,j+1),spine(row+1,j),spine(row+1,j+1),tone]);
+  }
+  batchSurface(THREE,k.group,'上游远岫',folds);
+  // Park trees and a restrained city silhouette sit behind the water.
   for(let i=0;i<(low?16:30);i++){
     const d=19+rng()*34,x=-83-rng()*43,side=i%2?1:-1,z=shores(x)[side>0?1:0]+side*d;
     rock(x,-.64,z,11+rng()*10,4.2+rng()*4.4,9.3+rng()*7.8,pick(['#789180','#7e9383','#829687']));
-    tree(x,.75+rng()*3,z-side*3,1.0+rng()*.92,['#67834b','#789359','#829956','#869354']);
+    tree(x,-.28+rng()*.1,z-side*3,1.0+rng()*.92,['#67834b','#789359','#829956','#869354']);
   }
   for(let i=0;i<11;i++){
     const x=-126-i*1.61,z=near+10+i*3.93+rng()*8,h=6.9+rng()*8.61;
@@ -389,7 +412,7 @@ export function build(THREE, {low=false}={}) {
     newActivities.dimmers.push(roomFill(THREE,k,...entry));
   const scene=installWaterExhibits(parkActions(THREE,finish({
     footstepsAt:()=> 'stone',
-    spawn:[13.6,1.65,7.58],look:[.2,.35,-5.7],
+    spawn:[12.4,1.65,6.06],look:[.2,-.45,-6.98],
     bounds:[-29.61,29.61,far-6.64,39.65],colliders,ground,seats,locations,landmarkStations,
     roomZones:[
       {id:'mulan-museum-hall',title:'木兰陂纪念馆',bounds:[1.22,18.78,22.26,31.72,-.09,1.29]},
@@ -408,11 +431,11 @@ export function build(THREE, {low=false}={}) {
     photoKeepClear:[[[0,6.51],[28.33,6.51],.6],[[10.1,10.26],[10.1,24.3],.6]],
     sky:0xe0edf3,fog:{color:0xc3d1d1,near:65,far:174},
     tour:[
-      {position:[54,49,18],look:[-6,0,-37]},
-      {position:[-11,6.7,-36.4],look:[-1.9,-.34,-43.22]},
-      {position:[19.18,5.2,-35.25],look:[6.35,-1.3,-39.2]},
-      {position:[-3.42,5.45,-8.5],look:[-32,1.3,-33.1]},
-      {position:[-7.9,8.4,11.8],look:[8.5,2.5,22.0]},
+      {position:[47,43,14],look:[-5,0,-32]},
+      {position:[27,17,-32],look:[-2.5,-.87,-32]},
+      {position:[11,4.7,-9],look:[2.3,-1.32,-14]},
+      {position:[.12,2.6,-4.5],look:[0,1.7,-33]},
+      {position:[-35,12,12],look:[-69,0,-12]},
       {position:[13.6,1.65,7.58],look:[.2,.35,-5.7]}
     ],
     hotspots:[tide.story,

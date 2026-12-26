@@ -6,10 +6,11 @@ mode=os.environ.get("FERRY_MODE","fixed")
 html=Path(os.environ.get("FERRY_HTML","quality/anchor-proof/index.html")).resolve().as_uri()
 receipt=[]
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ["CHROMIUM"],args=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
+ from v31_common import launch
+ b=launch(p)
  for typ,method in ([("desktop","walk")] if mode=="before" else [("desktop","walk"),("desktop","seated-button"),("touch","button"),("desktop","normal-crossing")]):
   touch=typ=="touch";w,h=(393,720) if touch else (930,580)
-  ctx=b.new_context(viewport={"width":w,"height":h},device_scale_factor=.65,is_mobile=touch,has_touch=touch,reduced_motion="reduce")
+  ctx=b.new_context(offline=True,viewport={"width":w,"height":h},device_scale_factor=.65,is_mobile=touch,has_touch=touch,reduced_motion="reduce")
   ctx.add_init_script("""localStorage.setItem('putian-render-profile','economy');
     for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
       const fn=WebGL2RenderingContext.prototype[k];WebGL2RenderingContext.prototype[k]=function(...a){if(window.renderOne)return fn.apply(this,a);};
@@ -75,12 +76,16 @@ with sync_playwright() as p:
   wait("!__putianTransitProof().active&&__putianQA().mode==='walk'&&__putianQA().sceneId==='mazu'")
   assert not errs,errs
   wait("(__putianQA().interaction||'').includes('忠湄轮渡')")
-  if not touch:
-   board()
-   assert state()["leg"]==0 and state()["progress"]==0
-  receipt.append({"case":method,"input":typ,"returnedTo":"湄洲原码头","canReboard":not touch,"pageErrors":errs})
+  # Re-board directly from the returned curb. Do not reposition the visitor.
+  if touch:hit("#interact")
+  else:t.keyboard.press("e")
+  wait("__putianTransitProof().phase==='cabin'")
+  assert state()["leg"]==0 and state()["progress"]==0
+  assert not errs,errs
+  receipt.append({"case":method,"input":typ,"returnedTo":"湄洲原码头","canReboard":True,"pageErrors":errs})
   print(json.dumps(receipt[-1],ensure_ascii=False),flush=True)
   ctx.close()
  b.close()
 if mode!="before":
- Path("test/output/ferry-origin-browser.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
+ out=Path('quality/v31/ferry');out.mkdir(exist_ok=True,parents=True)
+ (out/'ferry-origin-browser.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')

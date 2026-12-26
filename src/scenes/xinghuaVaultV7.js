@@ -4,7 +4,7 @@ import {archiveArchFaces,localArchitecturalBake} from './coastBakedArchitectureV
 // local physical metres: around the semicircle and along the full depth.
 export function vault(T,k,low,b,a,leg,depth,top,z0){
  const {box,block}=k;
- const r=a+.292,two=[-1,1],w1=0x8c4c45,w2=0xa06555,wall=0x964f42;
+ const r=a+.292,two=[-1,1],w1=0x8c4c45,w2=0xa06555,wall=0xcb4b36;
  const lip=.098,inset=.283,wallSpans=low?11:17;
  const bands=[-depth,-depth+inset,...Array.from({length:wallSpans-1},(_,i)=>
    -depth+inset+(i+1)*(depth-inset)*2/wallSpans),depth-inset,depth];
@@ -14,7 +14,13 @@ export function vault(T,k,low,b,a,leg,depth,top,z0){
  const lighten=(z,y)=>.45+.53*Math.pow(clamp(Math.abs(z)/depth),2.65)-.064*Math.sin(Math.PI*clamp(y/4.15));
  const localRadius=z=>a+lip*clamp((Math.abs(z)-(depth-inset))/inset);
  const push=(key,A,B,C,D,color,uv,occlude=false)=>{
-   const m=batches[key],xs=[A,B,C,A,C,D],us=[uv[0],uv[1],uv[2],uv[0],uv[2],uv[3]],c=rgb(color);
+   // The fan above the arch runs right to left, unlike the straight wall.
+   // Give both the same outward normal for the sun's depth bias and TBN.
+   const wallFace=A[2]===B[2]&&B[2]===C[2]&&C[2]===D[2];
+   const signedArea=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);
+   const flip=wallFace?signedArea*A[2]<0:A[0]<0&&A[1]<leg;
+   const m=batches[key],xs=flip?[A,D,C,A,C,B]:[A,B,C,A,C,D];
+   const us=flip?[uv[0],uv[3],uv[2],uv[0],uv[2],uv[1]]:[uv[0],uv[1],uv[2],uv[0],uv[2],uv[3]],c=rgb(color);
    for(let i=0;i<6;i++){
      m.p.push(xs[i][0],xs[i][1],xs[i][2]+z0);m.uv.push(...(key==='rough'?us[i].map(u=>u*.5):us[i]));
      const shade=occlude?lighten(xs[i][2],xs[i][1]):1;

@@ -156,11 +156,18 @@ export function kit(T,low,seed) {
     tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=low?1:4;
     return tx;
   }
-  function finishQuad(kind,a,b,c,d,repeatX=1,repeatY=1,u=0,v=0,tint=0xffffff){
+  function finishQuad(kind,a,b,c,d,repeatX=1,repeatY=1,u=0,v=0,tint=0xffffff,outerU=null){
     if(!finishes.has(kind))finishes.set(kind,{p:[],uv:[],rgb:[]});
     const arr=finishes.get(kind),C=new T.Color(tint).toArray();
-    for(const f of [a,b,c,a,c,d]){arr.p.push(...pt(...f));arr.rgb.push(...C)}
-    arr.uv.push(u,v,u+repeatX,v,u+repeatX,v+repeatY,u,v,u+repeatX,v+repeatY,u,v+repeatY);
+    // Roof pitches are mirrored about the ridge. Keep the same A–C diagonal
+    // and the same texture at each corner when facing both pitches up.
+    const flip=(kind==='greyTile'||kind==='redTile')&&
+      (b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])< -1e-9;
+    for(const f of flip?[a,c,b,a,d,c]:[a,b,c,a,c,d]){arr.p.push(...pt(...f));arr.rgb.push(...C)}
+    const U=u+repeatX,V=v+repeatY;
+    const [left,right]=outerU??[u,U];
+    if(flip)arr.uv.push(u,v,right,V,U,v,u,v,left,V,right,V);
+    else arr.uv.push(u,v,U,v,right,V,u,v,right,V,left,V);
   }
   // Physically shaded detail meshes are batched by finish, while sharing
   // the existing transform and leaving all gameplay extents independent.

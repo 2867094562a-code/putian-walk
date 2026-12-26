@@ -9,7 +9,7 @@ const half=Math.PI/2;
 const geometry={
  // Keep both buses out of the marked sightline/crossing of the old tower.
  xinghua:{name:'文献路',look:'古谯门',origin:[0,.007,40.332],yaw:half,out:11.7,in:-12.25,surface:'existing',
-   curb:.059,entry:[0,45.91],curbRoute:[0,43.24]},
+   curb:.059,entry:[0,48.66],curbRoute:[0,43.24]},
  guanghua:{name:'南山路',look:'广化寺',origin:[0,-.129,40.75],yaw:-half,out:-8.5,in:7.5,surface:'stone',
    entry:[-4.3,26.8],curbRoute:[-1.4,37.47],connector:{range:[-7.2,7.2,28.98,36.12],ground:0},
    street:[-27,27],terrain:[-30,30,33.4,50.9]},

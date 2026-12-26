@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1e4"><title>走进莆田 · 福建山海漫游</title><meta name="build-version" content="30.3"><meta name="soundtrack-revision" content="V29">
+<meta name="theme-color" content="#f6f1e4"><title>走进莆田 · 福建山海漫游</title><meta name="build-version" content="31.0"><meta name="soundtrack-revision" content="V29">
 <meta name="description" content="从福建走进莆田，在湄洲岛、兴化府、广化寺、九鲤湖、木兰陂和南少林寺六处风景之间自在穿行。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ad412b' rx='8'/%3E%3Cpath d='M4 20L11 7L18 20M14 13L20 6L28 21M5 24H26' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
@@ -27,7 +27,7 @@
 <section id="routes" class="column" hidden>
  <button id="backProvince" class="back">←　山海总览</button>
  <h2>莆田六景</h2>
- <p class="routeCue">轻点画中的景名，或从列表出发</p>
+ <p class="routeCue">点选景名或微缩景观，也可从列表出发</p>
  <div id="routeList"></div>
 </section>
 
@@ -42,9 +42,9 @@
   </div>
   <button id="fullscreenScene" class="glass screen-toggle" type="button" aria-label="进入全屏" aria-pressed="false" data-screen-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path class="screen-enter" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="screen-exit" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
  </div>
- <div id="dayClock" class="glass" aria-label="景区时刻"></div>
+ <button id="dayClock" type="button" class="glass" aria-haspopup="dialog" aria-controls="timeSheet" title="切换景区时刻"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
  <aside id="refCaption" data-visible="false" aria-hidden="true">
-  <strong id="refTitle"></strong><p id="refBlurb"></p>
+  <button id="openReading" aria-haspopup="dialog" aria-controls="readSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 4v14q7 0 10 2 3-2 10-2V4c-4 0-7 0-10 2v14" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span id="shortNote"></span><b>›</b></button>
  </aside>
  <span id="refAnnounce" class="hud-sr-only" role="status" aria-live="polite"></span>
  <div id="pointer"></div>
@@ -75,6 +75,24 @@
 <div id="note" role="status" hidden></div>
 <span id="screenAnnounce" class="hud-sr-only" role="status" aria-live="polite"></span>
 <div id="problem" hidden><h3></h3><p></p><button class="primary" onclick="location.reload()">重新载入 ↻</button></div>
+<dialog id="timeSheet" class="visitSheet" aria-labelledby="timeTitle">
+ <button type="button" class="dismiss" autofocus aria-label="关闭">×</button>
+ <p class="kicker"><i></i>光影</p><h2 id="timeTitle">景区时刻</h2>
+ <div id="hourList">
+  <button data-sun="8"><i></i>晨曦<small>06:16</small></button>
+  <button data-sun="127"><i></i>晴昼<small>10:14</small></button>
+  <button data-sun="343"><i></i>夕照<small>17:26</small></button>
+  <button data-sun="439"><i></i>夜色<small>20:38</small></button>
+  <button data-sun="auto">自动昼夜<small>12 分钟一轮</small></button>
+ </div>
+ <p>选择一个时刻，光线就会停在此刻。换景时也会保留，重新打开网页后恢复自动。</p>
+</dialog>
+<dialog id="readSheet" class="visitSheet" aria-labelledby="refTitle">
+ <button type="button" class="dismiss" autofocus aria-label="关闭">×</button>
+ <p class="kicker"><i></i>沿途看点</p><h2 id="refTitle"></h2>
+ <p id="refBlurb"></p>
+ <button id="readRoute" class="primary">查看路线和互动　→</button>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div id="sheetHead">
   <button class="close" aria-label="关闭" autofocus>×</button>
@@ -104,8 +122,10 @@
  <p id="phoneTips"><b>手机</b>　左手推摇杆行走，右手滑动画面转向，点右下角「跳跃」。行走时也能跳。</p>
  </div>
  <p><b>切换设备</b>　按实际操作自动切换触控与键鼠。落地后才能再次起跳，围墙、护栏和水域不能越过。</p>
- <p><b>沿途互动</b>　朝向展品或椅子，靠近后点橙红按钮，桌面也可按 <span data-key="interact"></span>。实拍只在对应展牌前主动打开；一路上的简短介绍会在右上自动显示。</p>
+ <p><b>沿途互动</b>　朝向展品或椅子，靠近后点橙红按钮，桌面也可按 <span data-key="interact"></span>。点击书页图标可以阅读沿途看点并选择路线。实拍在对应展牌前打开。</p>
+ <p><b>乘车和乘船</b>　从路边的站台或码头出发，沿游线前往下一景。漫游中压缩了站距，也简化了换乘，实际出行请查当地班次。</p>
  <p><b>坐下与起身</b>　走到椅前干净的空地，靠近后点「坐下」或按 <span data-key="interact"></span>。坐着可以转头，点「起身」或再按互动键恢复走动。Esc 只释放鼠标。</p>
+ <p><b>景区时刻</b>　点画面上的时钟，选晨曦、晴昼、夕照或夜色。选择自动昼夜后，光线会继续变化。</p>
  <p><b>声音</b>　导览只显示文字，不会念出介绍。脚步、水声和乐器仍有音效，可点右上角的音效按钮开启、试听或静音。</p>
  <p><b>全屏</b>　点击画面或景区右上角的全屏按钮，再点一次或按 Esc 退出。浏览器不支持网页全屏时，改用沉浸显示，不强制隐藏系统栏。</p>
  <p><b>拍照</b>　在景区里点相机按钮，或按 <span data-key="photo"></span>，调好镜头后保存画面。</p>

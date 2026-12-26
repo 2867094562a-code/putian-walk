@@ -13,6 +13,7 @@ import {mountMusicWorkbench} from './music-workbench.js';
 import {initScreenMode} from './screen-mode.js';
 import {modeKey,normProfile,newFrameBudget} from './render-profile.js';
 import './materials/assets.js';
+import {attachSiteRelief} from './materials/site-relief.js';
 import {initJourney} from './journey.js';
 import {initAudio} from './game-audio.js';
 import {createSoundPanel} from './sound-panel.js';
@@ -20,14 +21,14 @@ import {initMultiplayer} from './multiplayer.js';
 import {createPhotoMode} from './photo-mode.js';
 import photoStyles from './photo-mode.css';
 import {initTouchSettings} from './touch-settings.js';
-import {createLighting} from './lighting.js';
+import {createLighting,chooseSun} from './lighting.js';
 import {addRitual} from './ritual.js';
 import {addPlaques, photoPanel} from './photo-plaques.js';
 import * as T from 'three';
 import {initGuide} from './guide.js';
 import {makeFieldNote,findRoom,lengthHan} from './field-notes.js';
 import {AIR_NOTES} from './air-notes.js';
-import {makeAirDissolve, traceShaolinFlight} from './shaolin-air.js';
+import {makeAirDissolve, makeFlight, sampleFlight} from './shaolin-air.js';
 import {listSeats,seatDestination,seatExit,targetAvailable} from './walk-interactions.js';
 import {keyboardPanel,bound,held,label,moveKeys} from './keyboard.js';
 import {buildAtlas} from './map.js';
@@ -42,7 +43,7 @@ const $=q=>document.querySelector(q);
 const meta=[
  {id:'mazu',build:mazu,title:'湄洲妈祖祖庙',short:'妈祖祖庙',site:[9.6,10.4],desc:'海岛庙宇',copy:['从海上望向湄洲岛','沿着屋脊，寻一对飞燕尾','从山门走上庙前石阶'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/zwgk/ztzl/fjswljjfzdh/xmdj/zdzsxm/pt/202404/t20240413_6428160.htm'},
  {id:'xinghua',build:xinghua,title:'兴化府历史文化街区',short:'兴化府街区',site:[7.15,5.25],desc:'府城街巷',copy:['灰瓦与红砖，铺开一座府城','从主街往里，是交错的里弄','走进街口，寻找非遗工坊'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/wldt/btdt/202503/t20250313_6778871.htm'},
- {id:'guanghua',build:guanghua,title:'广化寺 · 释迦文佛塔',short:'广化寺',site:[3.85,7.23],desc:'南山石塔',copy:['南山脚下，石塔出林','绕塔一周，看五层八角的轮廓','沿石径靠近，细看仿木石构'],ref:'福建省民宗厅',url:'https://mzzjt.fujian.gov.cn/ztbd/fjlt/ltzyhd/201806/t20180605_3586307.htm'},
+ {id:'guanghua',build:guanghua,title:'广化寺 · 释迦文佛塔',short:'广化寺',site:[3.24,7.17],desc:'南山石塔',copy:['南山脚下，石塔出林','绕塔一周，看五层八角的轮廓','沿石径靠近，细看仿木石构'],ref:'福建省民宗厅',url:'https://mzzjt.fujian.gov.cn/ztbd/fjlt/ltzyhd/201806/t20180605_3586307.htm'},
  {id:'jiulihu',build:jiulihu,title:'仙游九鲤湖',short:'九鲤湖',site:[1.95,2.7],desc:'山林飞瀑',copy:['仙游山中，林深处藏着飞瀑','顺峡谷而下，水落成潭','沿木栈道走到瀑布前'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202106/t20210623_5632358.htm'},
  {id:'mulan',build:mulan,title:'木兰陂',short:'木兰陂',site:[5.55,10.1],desc:'溪上古陂',copy:['木兰溪上，一道古陂横跨两岸','穿过闸墩，水流跌下石坡','沿岸而行，看水面层层展开'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202608/t20260806_7196918.htm'},
  {id:'shaolin',build:shaolin,title:'莆田南少林寺',short:'南少林寺',site:[10.4,2.24],desc:'山门禅院',copy:['群山合抱，殿宇依坡而起','顺中轴看山门前后的院落','从石阶拾级而上'],ref:'寺院公开资料',url:'https://www.zgnsls.com/'}
@@ -69,8 +70,9 @@ const guide=$('#guide'),loading=$('#loading'),play=$('#play'),stick=$('#stick'),
 let lane,lighting,journey,photoUI,multiplayer,gamePhoto,touchSettings,soundPanel,craftWorkbench,musicWorkbench,riverStagePanel,umbrellaWorkbench,waterScope,jiuliPaperPanel,transitRide,bow=null,seat=null;
 const workbenchOpen=()=>lane?.isOpen()||craftWorkbench?.isOpen()||musicWorkbench?.isOpen()||umbrellaWorkbench?.isOpen()||transitRide?.isOpen();
 const photoOpen=()=>gamePhoto?.isOpen()===true;
-const utilityOpen=()=>!!(riverStagePanel?.isOpen()||waterScope?.isOpen()||jiuliPaperPanel?.isOpen()||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||photoOpen()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
-const modalOtherThanPhoto=()=>!!(workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
+const readSheet=$('#readSheet'),timeSheet=$('#timeSheet');
+const utilityOpen=()=>!!(readSheet.open||timeSheet.open||riverStagePanel?.isOpen()||waterScope?.isOpen()||jiuliPaperPanel?.isOpen()||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||photoOpen()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
+const modalOtherThanPhoto=()=>!!(readSheet.open||timeSheet.open||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
 const gameAudio=initAudio({onState:syncSoundState});
 const sceneBgm=createSceneBgm({muted:gameAudio.muted});
 const mulanWaterAudio=initMulanWaterAudio();
@@ -99,6 +101,8 @@ const phase=next=>{mode=next;document.body.dataset.phase=mode;document.body.clas
 const paint=fn=>requestAnimationFrame(()=>requestAnimationFrame(fn));
 function notice(s){
  const el=$('#note');el.textContent=s;el.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.hidden=true,3200);
+ const ticket=noteTimer;
+ return ()=>{if(noteTimer===ticket){clearTimeout(ticket);el.hidden=true;}};
 }
 function report(err,msg){
  console.error(err);phase('error');loading.hidden=true;$('#problem').hidden=false;
@@ -157,6 +161,11 @@ function positionPins(){
   btn.hidden=!!id!==(mode==='routes');if(btn.hidden)continue;
   vec.copy(p).project(atlas.camera);
   let x=(vec.x*.5+.5)*innerWidth,y=(.5-.5*vec.y)*innerHeight;
+  if(id){
+   const unit=innerWidth/(atlas.camera.right-atlas.camera.left);
+   btn.style.setProperty('--disk-size',Math.round(unit*1.81)+'px');
+   btn.style.setProperty('--disk-y',Math.round(unit*.484*(p.y-.15)+6)+'px');
+  }
   // The bottom of the label arrow (six CSS pixels below its box)
   // is the projection of the SAME point the map camera flies toward.
   if(id||name==='莆田')y-=6;
@@ -211,7 +220,7 @@ function zoom(inward){
   framing={point:pin,u:T.MathUtils.lerp(from.u,to.u,progress),v:T.MathUtils.lerp(from.v,to.v,progress)};
  },()=>overview(inward));
 }
-function decorate(info,a){
+function decorate(info,a,stageLow=low){
  if(info.id==='mazu')addRitual(T,a,{shop:[-9.38,2.4,-2.65],light:[-4.83,2.4,-2.1],urn:[-2.08,2.4,-3.25],cushions:a.cushions,yaw:0});
  const ready=addPlaques(T,a,info.id);
  ready.seats=listSeats(ready);
@@ -227,6 +236,7 @@ function decorate(info,a){
   if(!Number.isFinite(y)||ready.locations.some(p=>p.title===title||p.title===d.title||Array.isArray(p.position)&&Math.hypot(p.position[0]-x,p.position[2]-z)<.75&&Math.abs(p.position[1]-(y+1.55))<1))continue;
   ready.locations.push({title,position:[x,y+1.55,z],description:'走到入口外侧，再穿过开放门洞。'});
  }
+ attachSiteRelief(T,ready.group,info.id,stageLow);
  return placeTransitStop(T,ready,info.id);
 }
 function loadScene(info){
@@ -236,7 +246,7 @@ function loadScene(info){
  phase('loading');site=info;jumpCount=0;entering=true;pendingJump=false;
  $('#loading span').textContent='正在铺开'+info.short;
  loading.style.background='rgba(247,243,231,.73)';loading.hidden=false;
- paint(()=>{
+ paint(async()=>{
   try{
    world=new T.Scene();avatar=decorate(info,info.build(T,{low}));world.add(avatar.group);
    lighting=createLighting(T,world,avatar,{id:info.id,low,reduced});
@@ -244,7 +254,14 @@ function loadScene(info){
    if(!avatar.ground)avatar.ground=()=>0;
    avatar.eye=avatar.spawn[1]-avatar.ground(avatar.spawn[0],avatar.spawn[2]);
    if(!Number.isFinite(avatar.eye))throw new Error('Bad spawn');
-   resetPlayer();renderer.compile(world,cam);loading.hidden=true;
+   resetPlayer();
+   // Compile for the on-screen target once. Keep the moving atlas visible
+   // while KHR_parallel_shader_compile prepares the scene asynchronously.
+   $('#loading span').textContent='正在点亮'+info.short;
+   const preparing=world;
+   await renderer.compileAsync(preparing,cam);
+   if(mode!=='loading'||world!==preparing)return;
+   loading.hidden=true;
    // Cross-zoom through the selected map landmark. Both cameras share one WebGL context.
    const start=V(avatar.spawn),look=V(avatar.look);
    const initial=start.clone().add(new T.Vector3(0,2.4,0));
@@ -261,13 +278,20 @@ function loadScene(info){
 }
 // Prepare the real destination street before the bus doors open. The same
 // scene becomes the walking world after the traveler steps onto its curb.
-function prepareTransitArrival(id){
+function prepareTransitArrival(id,route,step,cabin){
  const info=meta.find(x=>x.id===id);
  if(!info||mode!=='walk')throw new Error('Transit destination not ready');
- let next,nextWorld,nextLighting,adopted=false,disposed=false;
+ let next,nextWorld,nextLighting,adopted=false,disposed=false,compiling=false;
+ function release(){
+  nextLighting?.dispose();
+  if(next?.group)disposeGroup(next.group);
+ }
  function discard(){
   if(adopted||disposed)return;
-  disposed=true;nextLighting?.dispose();if(next?.group)disposeGroup(next.group);
+  // KHR_parallel_shader_compile polls the programs on subsequent turns.
+  // Keep their owners alive until Three has finished the last poll.
+  disposed=true;
+  if(!compiling)release();
  }
  try{
    next=decorate(info,info.build(T,{low}));
@@ -279,14 +303,30 @@ function prepareTransitArrival(id){
    const preview=cam.clone();
    preview.position.fromArray(next.transitArrival?.position??next.spawn);
    preview.lookAt(...(next.transitArrival?.look??next.look));
-   nextLighting.update(preview);renderer.compile(nextWorld,preview);
+   nextLighting.update(preview);
+   // Compile once in the same context that draws the street from the bus
+   // and later on foot. Do not stall either camera while the driver links.
+   const finish=()=>{compiling=false;if(disposed)release();};
+   // Queue the actual cabin's destination shaders too. Hide the stationary
+   // double only while counting lights. The bus is still on the road, so
+   // never poll or retain its materials after a passenger cancels the ride.
+   const parked=next.transitArrival?.visual;
+   if(parked&&cabin){
+     const visible=parked.visible;
+     parked.visible=false;
+     try{renderer.compile(cabin,preview,nextWorld);}
+     finally{parked.visible=visible;}
+   }
+   const ready=renderer.compileAsync(nextWorld,preview);
+   compiling=true;
+   ready.then(finish,err=>{finish();console.warn('街景预热失败，将在抵达时重试',err);});
    const dock=next.transitArrival?.root&&{
     ...next.transitArrival,world:nextWorld,fov:cam.fov,
     updateLighting:nextLighting.update,
     exitEye:next.transitArrival.exitEye??(next.transitArrival.position[1]-next.transitArrival.root[1])
    };
    return {info,next,world:nextWorld,lighting:nextLighting,dock,discard,
-    adopt(){adopted=true;}};
+    get ready(){return !compiling;},adopt(){adopted=true;}};
  }catch(e){discard();throw e}
 }
 async function transitArrival(id,route,prepared,exit){
@@ -309,28 +349,49 @@ async function transitArrival(id,route,prepared,exit){
  ui.setScene(site,[...(avatar.interactions??[]),...avatar.seatActions],avatar.locations,visited);
  lighting.update(cam);renderer.render(world,cam);
 }
+// The map is linear in its own target. Composite its feathered edge over the
+// already rendered viewport so the walk does not need two shader variants.
 function makeBlend(){
- const rt=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
- const a=rt(),b=rt();
- const u={a:{value:a.texture},b:{value:b.texture},t:{value:0},ratio:{value:1},origin:{value:new T.Vector2(.5,.5)}};
+ const map=new T.WebGLRenderTarget(1,1,{depthBuffer:true});
+ const u={paper:{value:map.texture},t:{value:0},ratio:{value:1},origin:{value:new T.Vector2(.5,.5)}};
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms:u,depthTest:false,depthWrite:false,transparent:true,
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'varying vec2 v;uniform sampler2D a,b;uniform float t,ratio;uniform vec2 origin;void main(){vec4 m=texture2D(a,v),s=texture2D(b,v);vec2 edge=max(origin,1.-origin);float d=length((v-origin)*vec2(ratio,1.))/length(edge*vec2(ratio,1.));float k=smoothstep(d*.63,d*.63+.36,t);gl_FragColor=mix(m,s,k);\n#include <colorspace_fragment>\n}'
+  fragmentShader:`varying vec2 v;
+   uniform sampler2D paper;
+   uniform float t,ratio;
+   uniform vec2 origin;
+   void main(){
+    vec2 edge=max(origin,1.-origin),aspect=vec2(ratio,1.);
+    float d=length((v-origin)*aspect)/length(edge*aspect);
+    float keep=1.-smoothstep(d*.63,d*.63+.36,t);
+    gl_FragColor=vec4(texture2D(paper,v).rgb,keep);
+    #include <colorspace_fragment>
+   }`
  }));
  const scene=new T.Scene(),camera=new T.Camera();
  scene.add(plane);plane.frustumCulled=false;
  mixPass={
-  size(){const w=Math.round(innerWidth*Math.min(renderer.getPixelRatio(),1.15)),h=Math.round(innerHeight*Math.min(renderer.getPixelRatio(),1.15));a.setSize(w,h);b.setSize(w,h);u.ratio.value=w/h},
+  size(){
+   const ratio=Math.min(renderer.getPixelRatio(),1.15);
+   const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
+   map.setSize(w,h);u.ratio.value=w/h;
+  },
   blend(t){u.t.value=t},
   center(x,y){u.origin.value.set(x,y)},
   render(){
-   renderer.setRenderTarget(a);renderer.render(atlas.scene,atlas.camera);
-   renderer.setRenderTarget(b);renderer.render(world,cam);
-   renderer.setRenderTarget(null);renderer.render(scene,camera);
+   if(u.t.value<=0){renderer.render(atlas.scene,atlas.camera);return}
+   if(u.t.value>=1){renderer.render(world,cam);return}
+   renderer.setRenderTarget(map);
+   try{renderer.render(atlas.scene,atlas.camera)}finally{renderer.setRenderTarget(null)}
+   renderer.render(world,cam);
+   const clear=renderer.autoClear;
+   renderer.autoClear=false;
+   try{renderer.render(scene,camera)}finally{renderer.autoClear=clear}
   },
-  dispose(){a.dispose();b.dispose();plane.geometry.dispose();plane.material.dispose()}
- };mixPass.size();
+  dispose(){map.dispose();plane.geometry.dispose();plane.material.dispose()}
+ };
+ mixPass.size();
 }
 function endBlend(){mixPass?.dispose();mixPass=null;framing=null;$('.paper').style.opacity=''}
 function disposeGroup(group){
@@ -356,7 +417,7 @@ function quality(requested){
  if(world){
   let next;
   try{
-   next=decorate(site,site.build(T,{low:requested}));
+   next=decorate(site,site.build(T,{low:requested}),requested);
    if(!next.ground)next.ground=()=>0;
    next.eye=next.spawn[1]-next.ground(next.spawn[0],next.spawn[2]);
    if(!Number.isFinite(next.eye))throw new Error('Bad spawn');
@@ -373,7 +434,7 @@ function quality(requested){
   ui.setScene(site,[...(avatar.interactions??[]),...avatar.seatActions],avatar.locations,visited);
  }
  low=requested;resize();
- notice((low?'已切换轻量模式':'已切换标准模式')+(world?'，场景互动已重置':''));
+ notice((low?'已切换轻量画质':'已切换细节画质')+(world?'，场景互动已重置':''));
  return true;
 }
 function returnMap(){
@@ -557,6 +618,7 @@ function step(dt){
 function fadeReference(){
  if(refCaption.dataset.visible!=='false'){refCaption.dataset.visible='false';refCaption.setAttribute('aria-hidden','true');}
 }
+const highlights={mazu:'石阶上的天后殿',xinghua:'穿过古谯楼',guanghua:'五层八角石塔',jiulihu:'一潭两道瀑',mulan:'二十九道分水槽',shaolin:'牌坊后的山门'};
 function updateRef(pos){
  if(mode!=='walk'||utilityOpen()||bow||!site||!avatar){fadeReference();return;}
  const zone=findRoom(avatar.roomZones,pos.x,pos.z,feetY);
@@ -564,6 +626,9 @@ function updateRef(pos){
  if(fieldNote?.id!==id){
   fieldNote=makeFieldNote(site.id,zone);
   const title=fieldNote.title??site.title;
+  const label=zone?title:highlights[site.id];
+  $('#shortNote').textContent=label;
+  $('#openReading').setAttribute('aria-label','阅读看点，'+label);
   $('#refTitle').textContent=title;
   $('#refBlurb').textContent=fieldNote.text;
   refCaption.dataset.kind=zone?'room':'site';
@@ -699,7 +764,7 @@ function use(item){
 }
 function toggleTour(){
  if(mode==='tour'){
-  if(!tour.clearLaunch||tour.qaManual){restoreTour();return}
+  if(tour.qaManual){restoreTour();return}
   if(!tour.skip)tour.skip={from:(tour.blend<.5&&tour.fromCamera?tour.fromCamera:cam).clone(),time:0};
   return;
  }
@@ -707,16 +772,7 @@ function toggleTour(){
  clearSeat(true);stopInput(true);clearEncounter();$('#controls').hidden=true;$('#airPresentation').hidden=false;
  air.textContent='跳过导览';air.setAttribute('aria-label','跳过导览');phase('tour');
  $('#airPause').textContent='暂停导览';$('#airPause').setAttribute('aria-pressed','false');
- const frames=avatar.tour;
- const curve=key=>new T.CatmullRomCurve3(frames.map(f=>V(f[key])),false,'centripetal');
- tour={time:0,pos:curve('position'),look:curve('look'),duration:Math.max(39,Math.min(54,frames.length*6.5)),origin:cam.position.clone(),orientation:cam.quaternion.clone()};
- if(site.id==='shaolin'&&avatar.clearTourLaunch){
-  tour.clearLaunch={position:V(avatar.clearTourLaunch.position),look:V(avatar.clearTourLaunch.look)};
-  tour.originCamera=cam.clone();
-  tour.launchCamera=cam.clone();
-  tour.launchCamera.position.copy(tour.clearLaunch.position);tour.launchCamera.lookAt(tour.clearLaunch.look);
-  tour.blend=0;tour.fadeTime=reduced?.13:.49;
- }
+ tour=makeFlight(T,avatar,cam,reduced);
 }
 function restoreTour(){
  const saved=tour;
@@ -725,10 +781,8 @@ function restoreTour(){
  walk();
 }
 function fly(dt){
- if(!tour||guide.open)return;
- // The South Shaolin route starts outdoors even when the visitor is in the
- // hall. Its end is dissolved back to the saved pose, never flown through walls.
- if(tour.clearLaunch&&tour.skip){
+ if(!tour||utilityOpen())return;
+ if(tour.skip){
   const x=(tour.skip.time+=dt)/tour.fadeTime;
   cam.position.copy(tour.origin);cam.quaternion.copy(tour.orientation);
   tour.fromCamera=tour.skip.from;tour.blend=ease(x);
@@ -737,26 +791,7 @@ function fly(dt){
  }
  if(tour.paused)return;
  const u=Math.min(1,(tour.time+=dt)/tour.duration);
- // Initial ascent blends the current player pose into an authored real-time fly-through.
- const start=ease(u/.135),q=clamp((u-.135)/.865,0,1);
- let t=.4*q+.6*q*q*(3-2*q);
- if(tour.clearLaunch){
-  const a=traceShaolinFlight(tour.pos,tour.look,tour.clearLaunch,u,tour.fadeTime/tour.duration);
-  t=a.t;cam.position.copy(a.position);
-  cam.lookAt(a.look);
-  if(a.approach>0)cam.quaternion.slerp(tour.launchCamera.quaternion,a.approach);
-  if(a.departure>0)cam.quaternion.slerp(tour.launchCamera.quaternion,a.departure);
-  tour.blend=a.blend;
-  tour.fromCamera=a.fromOrigin?tour.originCamera:tour.launchCamera;
-  if(a.returned){cam.position.copy(tour.origin);cam.quaternion.copy(tour.orientation)}
- }else{
-  cam.position.copy(tour.pos.getPoint(t));cam.lookAt(tour.look.getPoint(t));
-  if(start<1){
-   const altitude=cam.position.y;
-   cam.position.lerp(tour.origin,1-start);cam.position.y+=(altitude-tour.origin.y)*start*(1-start)*1.8;
-   cam.quaternion.slerp(tour.orientation,1-start)
-  }
- }
+ const t=sampleFlight(tour,cam,u);
  $('#airRule i').style.transform='scaleX('+u+')';
  const notes=AIR_NOTES[site.id];
  const index=Math.min(notes.length-1,Math.floor(t*notes.length));
@@ -767,10 +802,6 @@ function fly(dt){
   $('#airIndex').textContent=(index+1)+' / '+notes.length;
   $('#airTitle').textContent=heading;
   $('#airCopy').textContent=copy;
- }
- if(u>.916&&!tour.clearLaunch){
-  const landing=ease((u-.916)/.084);
-  cam.position.lerp(tour.origin,landing);cam.quaternion.slerp(tour.orientation,landing);
  }
  if(u>=1)restoreTour();
 }
@@ -843,6 +874,31 @@ function setupControls(){
    focusWalk();
   }
  });
+ let chosenSun='auto';
+ for(const [trigger,sheet] of [['#dayClock',timeSheet],['#openReading',readSheet]]){
+  $(trigger).onclick=()=>{
+   if(mode!=='walk'||bow||utilityOpen())return;
+   stopInput(true);sheet.showModal();
+  };
+  sheet.querySelector('.dismiss').onclick=()=>sheet.close();
+  sheet.addEventListener('click',event=>{
+   if(event.target!==sheet)return;
+   const r=sheet.getBoundingClientRect();
+   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)sheet.close();
+  });
+  sheet.addEventListener('close',focusWalk);
+ }
+ $('#readRoute').onclick=()=>{readSheet.close();$('#tips').click();$('#routeGuide').click()};
+ const choices=[...timeSheet.querySelectorAll('[data-sun]')];
+ for(const option of choices){
+  option.setAttribute('aria-pressed',String(chosenSun===option.dataset.sun));
+  option.onclick=()=>{
+   chosenSun=option.dataset.sun;
+   chooseSun(chosenSun==='auto'?null:Number(chosenSun));
+   for(const button of choices)button.setAttribute('aria-pressed',String(chosenSun===button.dataset.sun));
+   timeSheet.close();
+  };
+ }
  $('#reset').onclick=()=>{resetPlayer();walk()};
  back.onclick=returnMap;air.onclick=toggleTour;$('#lock').onclick=lock;
  $('#airPause').onclick=()=>{
@@ -904,7 +960,7 @@ function setupControls(){
    if(mode==='tour')toggleTour();else if(mode==='routes')zoom(false);
    return;
   }
-  if((code==='Space'||code==='Enter')&&e.target?.closest?.('[data-screen-toggle]'))return;
+  if((code==='Space'||code==='Enter')&&e.target?.closest?.('button'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
   const control=bound(code);
   if(mode!=='walk'&&mode!=='tour'&&!(entering&&control==='jump'))return;
@@ -929,7 +985,7 @@ function setupControls(){
  },true);
  window.addEventListener('keyup',e=>{
   const code=controlCode(e);pressed.delete(code);
-  if(code==='Space'&&!utilityOpen()&&mode==='walk'&&!e.target?.closest?.('[data-screen-toggle]'))e.preventDefault();
+  if(code==='Space'&&!utilityOpen()&&mode==='walk'&&!e.target?.closest?.('button'))e.preventDefault();
  },true);
  document.addEventListener('pointerlockchange',()=>{
   lookDrag=null;lockSince=isLocked()?performance.now():-Infinity;
@@ -1024,12 +1080,12 @@ function frame(now){
  if(world){
   lighting?.update(cam);
   const state=lighting?.snapshot();
-  if(state){const clock=$('#dayClock'),minute=Math.floor((state.seconds%720)*24/720*60);
+  if(state){const clock=$('#dayClock'),label=clock.firstElementChild,minute=Math.floor((state.seconds%720)*24/720*60);
    const hours=String((6+Math.floor(minute/60))%24).padStart(2,'0'),mins=String(minute%60).padStart(2,'0');
    const phase=state.phase==='night'?'夜晚':state.seconds<29?'清晨':state.seconds>331?'黄昏':'白昼';
    const text=phase+' · '+hours+':'+mins;
-   if(clock.textContent!==text)clock.textContent=text;
-   clock.dataset.phase=phase;
+   if(label.textContent!==text){label.textContent=text;clock.dataset.phase=phase;}
+   clock.disabled=mode!=='walk'||!!bow;
   }
   if(!modalOtherThanPhoto()&&(!(typeof __ANCHOR_PROOF__!=='undefined'&&__ANCHOR_PROOF__)||!document.body.classList.contains('qa-hide-hud')))avatar?.update?.(dt,elapsed,cam.position,mode,sceneFeedback);
  }
@@ -1063,6 +1119,7 @@ function frame(now){
 }
 try{
  renderer=new T.WebGLRenderer({antialias:!low,alpha:true,powerPreference:low?'low-power':'high-performance'});
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  $('#stage').append(renderer.domElement);
  photoUI=photoPanel(()=>focusWalk());
  riverStagePanel=mountRiverStagePanel({onClose:()=>{
@@ -1077,6 +1134,7 @@ try{
  jiuliPaperPanel=mountJiuliPaper(benchClosed);
  const benchProfile=()=>low?'economy':'standard';
  transitRide=mountTransit({
+  sharedRenderer:renderer,
   onArrive:transitArrival,prepareArrival:prepareTransitArrival,getRideLink:()=>multiplayer?.ride,
   setBusMotor:gameAudio.setBusMotor,setFerryAmbience:gameAudio.setFerryAmbience,openSound:anchor=>soundPanel?.open(anchor),unlockAudio:gameAudio.unlock,onMap:returnMap,
   onClose(info){benchClosed();if(info?.reason==='party-reset')notice('乘车连接已重置，请在站台重新上车。');}

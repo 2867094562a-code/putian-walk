@@ -1,3 +1,4 @@
+import {samples,booklet} from './temple-tablecraft.js';
 // Two temples: small interpretive working models. Do not animate sacred images,
 // drill historic material, or represent these exhibits as an on-site service.
 const stone=0xb29d7f, cream=0xd3bea0, edge=0x877564, dark=0x314b48, wood=0x664332;
@@ -104,27 +105,6 @@ function shadows(T,g,state){
   projection.scale.z=l/.468;projection.position.z=l/2;tip.position.z=l;
  };
 }
-function samples(T,g,state){
- const base=mat(T,edge),light=mat(T,cream),iron=mat(T,dark),finishWood=mat(T,wood);
- block(T,g,0,.134,-.27,1.36,.269,.48,finishWood);
- block(T,g,0,.287,-.26,1.43,.057,.523,base);
- for(const x of [-.35,.352])block(T,g,x,.139,.284,.062,.096,.602,iron);
- const drawer=group(T,g,0,.10,-.28);
- block(T,drawer,0,.005,0,1.24,.067,.429,finishWood);
- const lip=block(T,drawer,0,.073,.228,1.273,.159,.064,base);lip.castShadow=false;
- block(T,drawer,0,.089,.271,.262,.051,.051,iron);
- for(let j=0;j<3;j++){
-  const x=(j-1)*.37,col=j===0?base:light;
-  block(T,drawer,x,.083,-.006,.296,.095,.311,col);
-  for(let k=0;k<5;k++){
-   const y=.154+(j===1?.013*(k%2):.012*Math.sin(k*2.3));
-   if(j===2){ring(T,drawer,x,y,0,.043+.016*k,iron,.006,12);continue;}
-   bar(T,drawer,[x-.100,y,-.101+k*.045],[x+.102,y,.006+k*.039],j===0?.011:.006,iron);
-  }
- }
- const spot=ring(T,g,0,.055,.42,.312,bright(T,gold),.014,20);
- return(f,s)=>{drawer.position.z=-.28+.62*Math.min(1,f);spot.visible=s>0;};
-}
 function coffer(T,g,state){
  const parts=[],leafs=[deep,wood,stone,cream,gold],m=mat(T,wood);
  const pedestal=cylinder(T,g,0,.068,0,.77,.136,m,8);pedestal.rotation.y=Math.PI/8;
@@ -184,43 +164,6 @@ function gateModel(T,g,state){
  return(f,s)=>{
   shell.position.y=.600+.524*Math.min(f,1);
   shell.position.z=-.17*Math.min(f,1);pieces.visible=s===1;
- };
-}
-function figure(T,parent,c,x,y,z,posture){
- const g=group(T,parent,x,y,z),m=bright(T,c);
- // An abstract rest silhouette, not a form, strike, defence or instruction.
- const points=posture===0?[[-.08,.292],[.077,.29],[-.042,.177],[.042,.177]]:
-  posture===1?[[-.138,.246],[.139,.246],[-.141,.168],[.144,.165]]:
-  [[-.076,.212],[.094,.214],[-.099,.132],[.091,.132]];
- const at=p=>[p[0],p[1],.006];
- const head=add(g,new T.CircleGeometry(.041,16),m,0,.365,.006);
- bar(T,g,[0,.293,0],[0,.13,0],.024,m);
- for(const [i,s] of [-1,1].entries()){
-  bar(T,g,[s*.023,.284,0],at(points[i]),.015,m);
-  bar(T,g,at(points[i]),at(points[i+2]),.015,m);
-  bar(T,g,[s*.025,.131,0],[s*.052,.014,0],.019,m);
- }
- return head;
-}
-function booklet(T,g,state){
- const trim=mat(T,wood),paper=mat(T,cream);
- block(T,g,0,.06,0,1.57,.119,.70,trim);
- const leaves=[];
- for(let i=0;i<3;i++){
-  const flip=group(T,g,-.006,.127+.022*i,.125+i*.012);
-  const page=block(T,flip,.359,.014,0,.724,.022,.522,paper);
-  // Silhouettes are upright on the framed board above their hinged swatches.
-  const chart=group(T,g,(-1+i)*.459,.154,-.272);
-  block(T,chart,0,.223,-.019,.406,.492,.04,trim);
-  block(T,chart,0,.222,.004,.363,.447,.019,paper);
-  figure(T,chart,dark,0,.039,.019,i);
-  leaves.push({flip,chart,page});
- }
- return(f,s)=>{
-  leaves.forEach(({flip,chart},i)=>{
-   const phase=Math.max(0,Math.min(1,f-i));
-   flip.rotation.z=-Math.PI*.80*phase;chart.visible=i<=s&&(i===Math.max(0,s-1)||i===0);
-  });
  };
 }
 function lattice(T,g,state){

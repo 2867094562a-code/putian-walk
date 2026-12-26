@@ -18,7 +18,7 @@ function makeEndpoint(T,a,site,plan,def,step,arriving){
  if(!def||!step)return null;
  const ferry=step.kind==='ferry';
  const {root,yaw}=def;
- const vehicle=ferry?createFerry(step):createBus(step,step.direction);
+ const vehicle=ferry?createFerry(step):createBus(step,step.direction,{parked:true});
  const lengthScale=vehicle.lengthScale??1;
  const visual=vehicle.root;
  visual.name='停靠 '+step.line+' · '+(arriving?'抵达':'发车')+' · '+plan.name;
@@ -51,11 +51,16 @@ function makeEndpoint(T,a,site,plan,def,step,arriving){
  const path=[plan.entry,...access,...tail];
  const walkOn=path.at(-2)??plan.entry;
  const look=arriving?[walkOn[0],(a.ground(...walkOn)??0)+1.65,walkOn[1]]:target;
+ // A view down the next clear approach, kept separate from the tested footpath.
+ const arrivalView=arriving?({
+   xinghua:[.1,2.87,41.4],guanghua:[0,3.43,28.93],jiulihu:[25.25,2.43,11.42],
+   mulan:[13,2.65,7.4],shaolin:[0,3.9,24.04]
+ })[site]:null;
  const localPoint=(pose)=>{
    const [x,z]=toLocal(root,yaw,pose[0],pose[2]);return [x,pose[1]-root[1],z/lengthScale];
  };
  return {kind:step.kind,site,step,root,yaw,motion:def.motion,lengthScale,visual,vehicle,door:entrance,waiting,position,look,
-   target,body,path,curbHeight:waiting[1]-root[1],
+   target,body,path,arrivalView,curbHeight:waiting[1]-root[1],
    boardingLocal:[doorX,ferry?vehicle.deck.y:deckY,doorZ],
    waitingLocal:[inPlaceX,waiting[1]-root[1],inPlaceZ],
    cameraLocal:localPoint(position),

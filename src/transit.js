@@ -24,8 +24,9 @@ export function busWalkable(x,z,phase) {
   if((phase==='arrived'||phase==='exiting')&&Math.abs(z-exitZ)<.45&&x>=-3.72&&x<=.3)return true;
   return Math.abs(x)<=.37&&z>=-4.43&&z<=3.229||x>=-.36&&x<=.103&&z>3.2&&z<=4.425;
 }
-export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>null,getRideLink=()=>null,onMap=()=>{},setBusMotor=()=>{},setFerryAmbience=()=>{},openSound=()=>{},unlockAudio=()=>{}}={}) {
+export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{},prepareArrival=()=>null,getRideLink=()=>null,onMap=()=>{},setBusMotor=()=>{},setFerryAmbience=()=>{},openSound=()=>{},unlockAudio=()=>{}}={}) {
   const dialog=document.createElement('dialog');
+  if(sharedRenderer)dialog.dataset.shared='true';
   dialog.id='ptJourney22';dialog.setAttribute('aria-label','乘车与轮渡');
   dialog.innerHTML=`<style>${style}</style>
    <canvas aria-label="拖动环顾，方向键或摇杆行走，点座椅入座" tabindex="0"></canvas>
@@ -52,7 +53,7 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
   const transitioning=()=>['fade','loading','reveal','landing'].includes(phase);
   const fadeSeconds=matchMedia('(prefers-reduced-motion: reduce)').matches?.16:.47;
   let cabinMeshes=[];
-  let renderer,scene,camera,stage,vehicle,view,route,rides,leg=0,step,boat;
+  let renderer=sharedRenderer,scene,camera,stage,vehicle,view,route,rides,leg=0,step,boat;
   let portWorld=null,portProxy=null,portStage=null,portSeaView=null;
   const ferryTangent=new T.Vector3();
   let routeDaylight=null,portDaylight=null,portClock=0,travelOrigin=null;
@@ -182,7 +183,7 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
     const isWalk=a=>a?.kind==='walk';
     const startWalk=leg===0&&isWalk(route.steps[0]), endWalk=lastRide&&isWalk(route.steps[route.steps.length-1]);
     $('.tNumber').textContent=line(step);
-    $('.tDirection').textContent='往 '+step.direction+(rides.length>1?' · '+(leg+1)+' / '+rides.length:'');
+    $('.tDirection').textContent='游览接驳 · 往 '+step.direction+(rides.length>1?' · '+(leg+1)+' / '+rides.length:'');
     title.textContent=arrived?stop(step.to)+'  到站':stop(step.from)+'  →  '+stop(step.to);
     sub.textContent=arrived
       ?(portArrival?'从舷梯下船，到文甲码头':'步行前往'+names[route.to])
@@ -214,6 +215,9 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
     if(!dialog.open||!camera)return;
     const w=dialog.clientWidth||innerWidth,h=dialog.clientHeight||innerHeight;
     camera.aspect=w/h;camera.fov=w<h?81:68;camera.updateProjectionMatrix();
+    // In the main application #stage keeps ownership of the drawing buffer
+    // and its automatic resolution budget. The dialog canvas catches input.
+    if(sharedRenderer)return;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,touch?1.37:1.7,Math.sqrt(2200000/(w*h))));
     renderer.setSize(w,h,false);
   }
@@ -242,7 +246,10 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
     veil.style.opacity=reveal?'1':'0';meter.style.transform='scaleX(0)';
     setPhase(reveal?'reveal':'station');resize();
     if((index===0||departDock?.wenjia)&&validDock(departDock)){
+      // Request the whole batch of programs before the first blocking draw.
+      // The moving cabin, unlike its parked shell, has its own lighting model.
       switchDock(departDock);shownWorld='depart';
+      renderer.compile(departDock.world,camera);
       if(departDock.eye?.length===3){
         const v=dockLocal.fromArray(departDock.eye).sub(activeDock.base.position).applyAxisAngle(dockUp,-departDock.yaw);
         player.x=v.x;player.z=v.z/(vehicle.lengthScale||1);
@@ -308,7 +315,12 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
   function sitHere(target){
     if(!target||!canPick())return;
     chair=target;
-    player.x=chair.x;player.z=chair.z;if(boat)player.h=chair.deckIndex===1?vehicle.upperY:vehicle.deck.y;else{player.yaw=PI;player.pitch=-.045;}
+    player.x=chair.x;player.z=chair.z;
+    if(boat){
+      player.h=chair.deckIndex===1?vehicle.upperY:vehicle.deck.y;
+      player.yaw=PI+Math.sign(chair.x)*.92;
+    }else player.yaw=PI;
+    player.pitch=-.045;
     resetInput();refresh();
   }
   function standHere(){
@@ -444,6 +456,18 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
       const t=d===0?1:Math.min(1,budget/d);
       player.x+=dx*t;player.z+=dz*t;if(boat)player.h=vehicle.surface(player.x,player.z,player.h)??(phase==='port-walk'?wenjia.deckY:player.h);
       player.yaw+=wrap(yaw-player.yaw)*Math.min(1,dt*4.8);player.pitch+=(-.051-player.pitch)*dt*4;
+      // Finish turning towards the entrance while crossing the last length of
+      // kerb. The walk camera inherits this exact orientation without a cut.
+      if(phase==='exiting'&&!boat&&activeDock&&guide.length===1){
+        const {position,arrivalView,yaw:az}=activeDock.spec;
+        if(position&&arrivalView){
+          const dx=position[0]-arrivalView[0],dz=position[2]-arrivalView[2];
+          const w=ease(clamp((-player.x-.91)/2.302,0,1));
+          const destinationYaw=Math.atan2(dx,dz)-az;
+          player.yaw=PI/2+wrap(destinationYaw-PI/2)*w;
+          player.pitch=T.MathUtils.lerp(-.051,Math.atan2(arrivalView[1]-position[1],Math.hypot(dx,dz)),w);
+        }
+      }
       if(t===1)guide.shift();budget-=d;
     }
     if(!guide.length){
@@ -563,6 +587,12 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
       setPhase('arrived');
     }
   }
+  function prepareNextStop(){
+    if(arrivalAttempted||leg!==rides.length-1||!validDock(departDock))return;
+    arrivalAttempted=true;
+    try{arrivalPrep=prepareArrival(route.to,route,step,vehicle.root);}
+    catch(err){console.warn('未能预载步行街口',err);}
+  }
   function tick(now){
     if(!dialog.open)return;
     const frameDelta=clamp((now-last)*.001,0,1.2),dt=Math.min(frameDelta,.12);last=now;
@@ -614,6 +644,9 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
         veil.style.opacity=String(1-ease(level));
         if(level>=1){shownWorld='route';refresh();}
       }
+      if(phase==='travel'&&shownWorld==='route'&&!arrivalAttempted){
+        prepareNextStop();
+      }
       let openingAge=age;
       if(phase==='docking'){
         if(shownWorld==='depart'||shownWorld==='leaving'){switchDock(null);shownWorld='route';veil.style.opacity='0';}
@@ -621,16 +654,12 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
           openingAge=age-wenjia.approachSeconds;
           if(openingAge>.78)setPhase('arrived');
         }else if(leg===rides.length-1&&validDock(departDock)){
-          if(!arrivalAttempted&&age>=.19){
-            arrivalAttempted=true;
-            try{
-              arrivalPrep=prepareArrival(route.to,route,step);
-              if(arrivalPrep?.dock?.motion){
-                age=Math.min(age,.19);last=performance.now();
-              }
-            }catch(err){console.warn('未能预载步行街口',err);}
-          }
-          if(validDock(arrivalPrep?.dock)){
+          prepareNextStop();
+          if(arrivalPrep?.ready===false){
+            // A deliberate skip can arrive before the asynchronous warm-up.
+            // Keep the last stretch of road live. Never open doors off-site.
+            age=openingAge=0;
+          }else if(validDock(arrivalPrep?.dock)){
             const motion=arrivalPrep.dock.motion,cut=.2+fadeSeconds,finish=cut+fadeSeconds;
             if(motion)openingAge=0;
             if(age<cut)veil.style.opacity=String(ease(clamp((age-.2)/fadeSeconds,0,1)));
@@ -702,7 +731,15 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
           .applyQuaternion(vehicle.root.quaternion).add(vehicle.root.position);
         camera.quaternion.premultiply(vehicle.vessel.quaternion).premultiply(vehicle.root.quaternion);
       }
-      if(activeDock)renderDock();else{
+      if(activeDock){
+        renderDock();
+        if(phase==='boarding'&&!stage.userData.roadReady){
+          stage.userData.roadReady=true;
+          // Compile for the road during boarding. The vehicle is still at
+          // the curb, so collect its cabin lights separately without moving it.
+          renderer.compile(vehicle.root,camera,scene);
+        }
+      }else{
         updateTravelLight(routeDaylight,camera,view);
         renderer.render(scene,camera);
       }
@@ -772,7 +809,9 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
       scene=new T.Scene();camera=new T.PerspectiveCamera(66,1,.029,395);
       const light=new T.DirectionalLight(0xffebc5,1.81);light.position.set(-9,12,6);
       scene.add(new T.HemisphereLight(0xfff8ec,0xc6c8ae,2.08),light);
-      dialog.showModal();setLeg(0);canvas.focus();
+      dialog.showModal();
+      if(sharedRenderer)document.body.classList.add('transit-view');
+      setLeg(0);canvas.focus();
       if(activeDock&&options.board!==false)boarding();
       window.addEventListener('resize',resize);window.addEventListener('blur',resetInput);
       window.addEventListener('keydown',key,true);window.addEventListener('keyup',key,true);
@@ -804,12 +843,15 @@ export function mountTransit({onArrive=()=>{},onClose=()=>{},prepareArrival=()=>
     routeDaylight?.sky.removeFromParent();portDaylight?.sky.removeFromParent();
     routeDaylight=portDaylight=travelOrigin=null;veil.style.backgroundColor='';
     stage=scene=vehicle=view=camera=null;cabinMeshes=[];chair=null;phase='closed';dialog.close();renderer.renderLists.dispose();
+    if(sharedRenderer)document.body.classList.remove('transit-view');
     delete dialog.dataset.landing;
     delete dialog.dataset.transition;
     onClose({reason,route});
   }
   function destroy(){
-    close();removed=true;renderer?.dispose();renderer?.forceContextLoss();renderer=null;dialog.remove();
+    close();removed=true;
+    if(!sharedRenderer){renderer?.dispose();renderer?.forceContextLoss();}
+    renderer=null;dialog.remove();
   }
   function inheritedClick(e){
     if(!dialog.open||!handoffFrom||e.target!==handoffFrom||!hasTransitLock()||e.button!==0)return;

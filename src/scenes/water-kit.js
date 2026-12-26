@@ -222,20 +222,22 @@ export function kit(T, seed, low) {
   }
   // Flowing pale streaks on a downward sheet, each staying within its own lane.
   function flow(lanes, random=rng) {
-    const moving=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),lanes.length);
+    const moving=new T.InstancedMesh(new T.OctahedronGeometry(.5,0),new T.MeshBasicMaterial({transparent:true,opacity:.54,depthWrite:false}),lanes.length);
+    moving.userData.waterSpecular=true;
     const rows=lanes.map(([a,b,w,span],i)=>{
       const v=new T.Vector3(...a),d=new T.Vector3(...b).sub(v),l=d.length();
       const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),d.clone().normalize());
-      const tint=['#d0f0ec','#a2d8de','#ebfff9','#bcf3f5'];
+      const tint=['#cddbd5','#a4c2bb','#f3fff7','#c1d7d2'];
       moving.setColorAt(i,new T.Color(tint[Math.floor(random()*tint.length)]));
       return {v,d,rot,scale:new T.Vector3(w,.033,l*span),span,offset:random(),speed:.46+random()*.48};
     });
-    const m=new T.Matrix4(),p=new T.Vector3();
+    const m=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3();
     function update(t) {
       rows.forEach(({v,d,rot,scale,span,offset,speed},i)=>{
         const q=(t*speed+offset)%1;
         p.copy(v).addScaledVector(d,span/2+q*(1-span));
-        m.compose(p,rot,scale);moving.setMatrixAt(i,m);
+        s.copy(scale).multiplyScalar(.88*Math.sin(Math.PI*q));
+        m.compose(p,rot,s);moving.setMatrixAt(i,m);
       });
       moving.instanceMatrix.needsUpdate=true;
     }

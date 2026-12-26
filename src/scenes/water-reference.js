@@ -13,6 +13,15 @@ function roller(seed){
 const sample=(rand,arr)=>arr[Math.floor(rand()*arr.length)];
 
 function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false){
+  // A counterclockwise XZ ring points down in Three's Y-up world. Keep
+  // both banks outward-facing so normalBias always moves toward daylight.
+  const inward=ring.reduce((area,[x,z],i)=>{
+    const [X,Z]=ring[(i+1)%ring.length];
+    return area+x*Z-z*X;
+  },0)>0;
+  function face(a,b,c,d,col,flip){
+    tiles.push(inward?[a,c,b,d,col,flip]:[a,b,c,d,col,flip]);
+  }
   const center=ring.reduce(([x,z],[a,b])=>[x+a/ring.length,z+b/ring.length],[0,0]);
   const top=ring.map(([x,z],i)=>[mix(x,center[0],.085),yTop+.04*(rand()-.5),mix(z,center[1],.12)]);
   const lip=ring.map(([x,z])=>[x,yTop-crown,z]);
@@ -27,12 +36,12 @@ function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false){
       // remain exactly where they were in V17.
       const nib=k=>[mix(bottom[k][0],lip[k][0],.73),mix(floor,lip[k][1],.68),mix(bottom[k][2],lip[k][2],.73)];
       const a=nib(i),b=nib(j);
-      tiles.push([bottom[i],bottom[j],a,b,col,j%2===0]);
-      tiles.push([a,b,lip[i],lip[j],col,i%2===0]);
-    }else tiles.push([bottom[i],bottom[j],lip[i],lip[j],col,j%2===0]);
-    tiles.push([lip[i],lip[j],top[i],top[j],col,i%2===0]);
-    tiles.push([top[i],top[j],near[i],near[j],col]);
-    tiles.push([near[i],near[j],mid,null,sample(rand,colors)]);
+      face(bottom[i],bottom[j],a,b,col,j%2===0);
+      face(a,b,lip[i],lip[j],col,i%2===0);
+    }else face(bottom[i],bottom[j],lip[i],lip[j],col,j%2===0);
+    face(lip[i],lip[j],top[i],top[j],col,i%2===0);
+    face(top[i],top[j],near[i],near[j],col);
+    face(near[i],near[j],mid,null,sample(rand,colors));
   }
 }
 function footprint(rand,x,z,rx,rz,a,kind=6){
@@ -193,20 +202,26 @@ export function mulanFieldApron(T,k,low,{near,far,span,n}){
   // terraces with raised rectangular armour panels, not detached islands.
   const slabs=[], seams=[], terraces=[9.91,11.02,12.41,14.18,16.14,18.42,20.72,22.94,25.15];
   const panels=[[-26.14,18.54,11.31,20.31],[-51.63,18.75,11.52,20.65]];
+  // Neighbouring slabs share irregular joints. The bevels and small height
+  // differences make dark seams without cutting triangular holes to water.
+  const per=low?32:54,length=(near-far)/per,joint=roller(9106);
+  const grid=terraces.map((x,j)=>Array.from({length:per+1},(_,i)=>[
+    x+(j===0?0:(joint()-.5)*(j===terraces.length-1?.075:.188)),
+    near-i*length+(i===0||i===per?0:(joint()-.5)*.19)
+  ]));
   for(let j=0;j<terraces.length-1;j++){
-    const [x,X]=terraces.slice(j,j+2),g=.31*Math.sin(j),per=low?32:54;
+    const [x,X]=terraces.slice(j,j+2);
     for(let i=0;i<per;i++){
-      const length=(near-far)/per, z=near-(i+.55)*length;
+      const z=near-(i+.5)*length;
       const raised=panels.find(([C,D,xA,xB])=>Math.abs(C-z)<D*.5 && x<xB && X>xA);
       const y=-1.869-.043*j+rand()*.024+(raised?.14:0)+.013*Math.sin(i*.52+j*.25);
-      const yLow=y-(raised?.241:.079);
-      const pitch=length*(i%7===2?.936:.989),offset=(j%2?1:-1)*.056;
-      const ring=[[x,z-pitch*.5+offset],[X-g,z-pitch*.491+offset],[X+.029,z+pitch*.455+offset],[x+.019,z+pitch*.513+offset]];
+      const yLow=y-(raised?.257:.11);
+      const ring=[grid[j][i+1],grid[j+1][i+1],grid[j+1][i],grid[j][i]];
       const wash=raised?(i%4===0?inks.mud:inks.pier):(i%5===1?inks.pier:inks.mud);
       wedge(slabs,ring,y,yLow,raised?.052:.022,wash,rand,!!raised&&!low);
       if(raised && (j===0||Math.abs(raised[0]-z)>raised[1]*.5-length*1.02)) {
         const c='#777763';
-        tab(seams,[x+.06,y+.031,z-pitch*.36],[X-.05,y+.036,z-pitch*.36],.021,.031,c);
+        tab(seams,[x+.06,y+.031,z-length*.36],[X-.05,y+.036,z-length*.36],.021,.031,c);
       }
     }
   }

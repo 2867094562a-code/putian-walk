@@ -2,18 +2,20 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import hashlib, json, os, sys
-html=Path('quality/anchor-proof/index.html').resolve().as_uri()
-out=Path('test/output');out.mkdir(exist_ok=True,parents=True)
+from v31_common import launch
+artifact=Path(os.getenv('PT_HTML','dist/index.html')).resolve()
+html=artifact.as_uri()
+out=Path('quality/v31/smoke');out.mkdir(exist_ok=True,parents=True)
 all_scenes=('mazu','xinghua','guanghua','jiulihu','mulan','shaolin')
 scenes=tuple(sys.argv[1:]) or all_scenes
 variants=['desktop','touch'] if not os.environ.get('PT_DESKTOP_ONLY') else ['desktop']
 res=[]
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+ b=launch(p)
  for sid in scenes:
   for kind in variants:
    mobile=kind=='touch';w,h=(393,743) if mobile else (650,440)
-   ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=.65,is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
+   ctx=b.new_context(offline=True,viewport={'width':w,'height':h},device_scale_factor=.65,is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
    sparse=os.getenv('PT_SPARSE_WEBGL')=='1'
    if sparse:
     ctx.add_init_script("""
@@ -41,7 +43,7 @@ with sync_playwright() as p:
     if mobile:tab.touchscreen.tap(x,y)
     else:tab.mouse.click(x,y)
    wait=lambda x,arg=None:tab.wait_for_function(x,arg=arg,timeout=80000)
-   tab.goto(html);assert tab.locator('meta[name=build-version]').get_attribute('content')==os.getenv('PT_BUILD_VERSION','30.2')
+   tab.goto(html);assert tab.locator('meta[name=build-version]').get_attribute('content')==os.getenv('PT_BUILD_VERSION','31.0')
    go('#enter');go('#routeList [data-scene='+sid+']')
    cue='v28-'+sid
    wait('a=>__putianQA().mode==="walk" && __putianQA().sceneId===a[0] && __putianQA().sceneMusic.active===a[1]',[sid,cue])
@@ -55,8 +57,8 @@ with sync_playwright() as p:
    trace=tab.evaluate('()=>{recordBGM();return trace}')
    assert trace and {r[0] for r in trace}>={'walk','tour'} and all(r[1]==cue and r[2]>.02 and r[3]==1 for r in trace),trace
    assert not issues,issues
-   row={'artifact':hashlib.sha256(Path('quality/anchor-proof/index.html').read_bytes()).hexdigest(),'scene':sid,'device':kind,'renderMode':'one-keyframe' if sparse else 'every-frame','frame':q['triangles'],'dialogs':len(q['actions']),'doors':len(q['doors']),'bgmTraceSamples':len(trace),'issues':issues}
+   row={'artifact':hashlib.sha256(artifact.read_bytes()).hexdigest(),'scene':sid,'device':kind,'renderMode':'one-keyframe' if sparse else 'every-frame','frame':q['triangles'],'dialogs':len(q['actions']),'doors':len(q['doors']),'bgmTraceSamples':len(trace),'issues':issues}
    res.append(row);print(json.dumps(row,ensure_ascii=False),flush=True)
    ctx.close()
  b.close()
-(out/('release-smoke-'+'-'.join(scenes)+'.json')).write_text(json.dumps(res,ensure_ascii=False,indent=2))
+(out/('release-smoke-'+'-'.join(scenes)+'.json')).write_text(json.dumps(res,ensure_ascii=False,indent=2),encoding='utf8')

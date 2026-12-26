@@ -3,12 +3,11 @@ const intros={
  mazu:['走南轴看天后殿，转入西轴沿山而上。','湄洲祖庙有两条不同的路。南轴以大广场和天后殿为主，西轴穿山门、过石阶，沿山势登高。到高处回头，才看得见屋顶逐层降向海湾。'],
  xinghua:['从文献路看古谯楼，穿过石门洞再进古街。','先从街面看古谯楼的石台与九开间楼面，再从下方门洞穿进去。主街和支巷相交，木作、荔枝与戏台分在不同路段。'],
  guanghua:['先到入口拓印，随后绕到东侧看宋塔。','释迦文佛塔不在广化寺殿堂正中。绕到石塔侧面看八角五层的石构，再沿中轴与石阶去殿前。这是和南少林最不一样的一段路。'],
- jiulihu:['往上看湖，从栈道回望两道瀑布。','九鲤湖的水从上湖进入狭谷。观瀑栈道这一段能看到两道水帘从不同位置落向同一水潭；上湖边还陈列了 1941 年刊载的九鲤湖照片。'],
+ jiulihu:['往上看湖，从栈道回望两道瀑布。','九鲤湖的水从上湖进入狭谷。观瀑栈道这一段能看到两道水帘从不同位置落向同一水潭；双瀑资料亭里还陈列了 1941 年刊载的九鲤湖照片。'],
  mulan:['沿石陂走一段，回看上下游并不对称。','木兰陂斜跨木兰溪，建于北宋。站在陂上可以看到两侧水面高差和石阶；再沿岸走，观察下游护坦怎样接住水流。'],
  shaolin:['进石牌坊先听鼓，再沿长阶走进山门。','南少林寺在九莲山。入口的石牌坊、长石阶与山门连成一条线；上阶进院之前，可以先在牌坊旁敲一下庭院鼓。']
 };
 export const entryCaption=id=>intros[id]?.[0]??'';
-const number=i=>String(i+1).padStart(2,'0');
 export function initGuide({prepare,onClose}){
  const $=s=>document.querySelector(s),guide=$('#guide'),track=$('#track'),routeButton=$('#routeGuide');
  const text=$('#track span'),dist=$('#track b'),arrow=$('#track svg'),air=$('#airCopy');
@@ -78,8 +77,6 @@ export function initGuide({prepare,onClose}){
  guide.onclose=()=>{clearTimeout(closeTimer);guide.classList.remove('closing');onClose()};
  new MutationObserver(()=>{
   if(!site)return;
-  const n=site.copy.indexOf(air.textContent);
-  $('#airIndex').textContent=n<0?'':number(n)+' / '+String(site.copy.length).padStart(2,'0');
   if(!reduced.matches&&air.animate)air.animate([{opacity:.1,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.16,.88,.25,1)'});
  }).observe(air,{childList:true});
  function setScene(next,items,locations,completed){

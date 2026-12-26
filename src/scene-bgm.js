@@ -26,16 +26,29 @@ export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=docum
   direction=flip;
   const initial=blend,target=flip>0?1:0,dur=Math.max(.023,Math.abs(target-initial)*transitionSeconds(a.kind,b.kind));
   rampClock={now,initial,target,dur};
-  if(![a,b].every(v=>typeof v.node.gain.cancelAndHoldAtTime==='function')){rampClock.fallback=true;return;}
-  for(const [i,v] of [a,b].entries()){
-   const g=v.node.gain;
-   const values=Float32Array.from({length:41},(_,j)=>equalPower(initial+(target-initial)*j/40)[i]*v.level);
-   try{
+  const voices=[a,b];
+  if(!voices.every(v=>typeof v.node.gain.cancelAndHoldAtTime==='function'&&
+      typeof v.node.gain.linearRampToValueAtTime==='function')){
+   rampClock.fallback=true;
+   return;
+  }
+  // The same 41 equal-power samples as the original mixer. A single
+  // setValueCurveAtTime owns its whole interval and can reject the next
+  // target near a sample boundary, especially when a passenger skips a ride.
+  // Cancellable segments can be reversed even on the last render quantum.
+  try{
+   for(const [i,v] of voices.entries()){
+    const g=v.node.gain;
     g.cancelAndHoldAtTime(now);
-    g.setValueCurveAtTime(values,now,dur);
-   }catch{
-    rampClock.fallback=true;
+    g.setValueAtTime(equalPower(initial)[i]*v.level,now);
+    for(let j=1;j<=40;j++){
+     const weight=equalPower(initial+(target-initial)*j/40)[i];
+     g.linearRampToValueAtTime(weight*v.level,now+dur*j/40);
+    }
    }
+  }catch{
+   for(const v of voices)v.node.gain.cancelScheduledValues(now);
+   rampClock.fallback=true;
   }
  }
  function absoluteBlend(now){

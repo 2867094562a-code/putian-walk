@@ -99,7 +99,7 @@ function sculpture(k,x,y,z,scale,main,robe) {
 function hallRoof(k){
  const {low,box,panel,local,rod,orb,quad}=k;
  const lowerY=6.83,upperY=10.14;
- historicRoof(k,low,{y:lowerY,w:37.9,d:22.3,h:1.75,skirt:true,rich:true});
+ historicRoof(k,low,{y:lowerY,w:37.9,d:22.3,h:1.75,skirt:true,rich:true,tileRelief:true});
  box(0,8.876,-.13,27.61,2.38,12.76,0xe5d3b7);
  // The reddish roof skin is separate from closely spaced dark brackets
  // under the deep verandah. Keep the central sign sightlines entirely clear.
@@ -153,7 +153,7 @@ function hallRoof(k){
      tab.position.set(0,12.015,-6.464);tab.name='天后宫 · 上檐竖匾';k.group.add(tab);
    }
  }
- historicRoof(k,low,{y:upperY,w:33.24,d:18.91,h:3.34,rich:true});
+ historicRoof(k,low,{y:upperY,w:33.24,d:18.91,h:4.13,rich:true,tileRelief:true});
  // Four existing stone columns; same base/cap and safe blocker.
  // The shafts now receive the sculpted granite from the real V18 bake.
  const positions=[];

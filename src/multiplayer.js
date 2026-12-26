@@ -334,7 +334,7 @@ export function initMultiplayer(T,{getPose=()=>null,getWorld=()=>null,setNotice=
  }
  function detachAvatar(){
   for(const a of assets.values())a.dispose();
-  assets.clear();
+  assets.clear();clearSharedNotice();
  }
  function resetLocalRoom(){
   const prev=room;room=null;rosterHash='';clearTimeout(pollTimer);poseTimer=0;sendSeq=0;seatState='';seatClear=0;profilePending=false;
@@ -682,9 +682,16 @@ export function initMultiplayer(T,{getPose=()=>null,getWorld=()=>null,setNotice=
  });
  window.addEventListener('pageshow',()=>{unloading=false;render();if(dialog.open)renderLook();wakePoll(room)});
  render();
+ // A peer at the very same standing position is outside the first-person
+ // camera. Explain this once per encounter without moving either player.
+ let sharedSince=0, sharedNotice=false, dismissOverlap;
+ function clearSharedNotice(){
+  if(typeof dismissOverlap==='function')dismissOverlap();
+  dismissOverlap=undefined;sharedSince=0;sharedNotice=false;
+ }
  function renderPeers(dt,pose,source){
   const world=getWorld(),scene=pose?.scene,t=now();
-  let i=0;
+  let i=0,shared=false;
   const seats=new Map();
   if(pose?.seated&&validSeatId(pose.seatId))seats.set(pose.seatId,1);
   for(const p of source){
@@ -702,6 +709,8 @@ export function initMultiplayer(T,{getPose=()=>null,getWorld=()=>null,setNotice=
    }
    a.rename(p.member.name);a.restyle(look);
    const detail=currentSeat(sample,p.seat,t),turn=detail?.yaw??sample.yaw;
+   if(!detail&&!pose.seated&&pose.grounded&&sample.grounded&&
+      Math.abs(pose.feetY-sample.y)<.32&&Math.hypot(sample.x-pose.pos[0],sample.z-pose.pos[2])<.42)shared=true;
    const seatKey=detail?.id,crowd=seatKey?(seats.get(seatKey)||0):0;
    if(seatKey)seats.set(seatKey,crowd+1);
    // A same-frame collision is visually deconflicted only. Neither client's
@@ -735,6 +744,14 @@ export function initMultiplayer(T,{getPose=()=>null,getWorld=()=>null,setNotice=
    a.tag.position.y=labelY+a.body.position.y;
    a.halo.material.opacity=.66-.32*sit;
    a.body.rotation.y=a.yaw;
+  }
+  if(!shared)clearSharedNotice();
+  else if(!sharedNotice){
+   sharedSince+=dt;
+   if(sharedSince>.85&&!dialog.open&&!document.querySelector('dialog[open]')){
+    sharedNotice=true;
+    dismissOverlap=setNotice('你和旅伴站在同一处，走开几步再回头就能看见。');
+   }
   }
  }
  function update(dt){

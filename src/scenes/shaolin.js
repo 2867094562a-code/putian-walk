@@ -205,7 +205,7 @@ export function build(THREE,{low=false}={}) {
   }
   box(0,H+5.53,gateZ+1.784,18.73,.087,.16,gold);
   shaolinGateEaves(K,roofHeight,gateZ);
-  K.plaque('入三摩地',0,H+5.038,gateZ+1.4,3.75,.9375);
+  K.plaque('地摩三入',0,H+5.038,gateZ+1.4,3.75,.9375);
   // Courtyard paving: two thin inlaid circles, interrupted at the two paths.
   for(const r of [5.4,5.72]){
     for(let i=0;i<72;i++){
@@ -306,12 +306,15 @@ export function build(THREE,{low=false}={}) {
     setNight(t){visits.setNight(t);gallery.setNight(t);detail.setNight(t);passageLight.intensity=.82+14.4*t;diffuser.material.emissiveIntensity=.07+.61*t;},
     update(dt,time,p,mode){visits.update(dt,time,p,mode);gallery.update(dt,time,p,mode);playV9.update(dt);detail.update(dt);},
     ground:(x,z)=>{
+      if(z>31.65&&Math.abs(x)>6.2)return NaN;
       const eastRoom=z>=side.z0+.27&&z<=side.z1-.27;
       const edge=z<-17?19.28:z<=top?18.99:18.55;
       return x>edge&&!eastRoom?NaN:ground(x,z);
     },
-    spawn:[.35,1.65,29.3],look:[0,6.39,11.05],bounds:[-18.68,side.x1-.27,-64.23,31.65],
-    clearTourLaunch:{position:[.35,1.65,29.3],look:[0,6.39,11.05]},
+    // The road connector passes through the five-metre break in the railing.
+    // Place the eye on that paved approach and keep the previous side limits.
+    spawn:[.35,1.65,36.9],look:[0,3.87,24.04],bounds:[-18.68,side.x1-.27,-64.23,37.32],
+    clearTourLaunch:{position:[.35,1.65,36.9],look:[0,3.87,24.04]},
     tour:[
       {position:[-22,27,34],look:[0,5,-4]},
       {position:[3.72,14.7,21.9],look:[0,H+4.9,4.0]},
@@ -321,10 +324,10 @@ export function build(THREE,{low=false}={}) {
       {position:[5.6,10.8,-14],look:[0,10.4,-29]},
       {position:[0,8,-8],look:[0,8.7,-21]},
       {position:[0,21,11],look:[0,8.4,-11]},
-      {position:[.35,4.5,26.6],look:[0,6.39,11.05]}
+      {position:[.35,1.65,36.9],look:[0,3.87,24.04]}
     ],
     hotspots:[...gallery.hotspots,
-      {position:[-2.67,1.65,21.82],title:'九莲山下',text:'九莲山景区入口先过四柱石牌坊：中跨较高，两翼较低，灰瓦下面能看到几层木件。继续上石阶，才到题作「入三摩地」的山门。'},
+      {position:[-2.67,1.65,21.82],title:'九莲山下',text:'九莲山景区入口先过四柱石牌坊：从正面数有五处檐顶，中央最高，左右各向下降两级。继续上石阶，才到题作「入三摩地」的山门。'},
       {position:[.36,H+1.52,7.54],title:'穿过山门',text:'站到檐下看瓦檐怎样向外伸出，再从中央门洞望向莲池与后面的殿阶。'},
       {position:[3.03,H+1.52,-10.97],title:'莲池与殿阶',text:'两侧是莲池，中央石阶通向殿堂。回头看山门如何随坡层层退开。'},
       {position:[0,shrine.H+1.65,shrine.entry-5.72],title:'大雄宝殿',text:'正殿的多重灰瓦檐与白石阶在院中对照分明。进门后抬头看梁架，再沿外侧走道看供台。'},

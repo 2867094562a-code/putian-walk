@@ -1,0 +1,3 @@
+# Keep the archived HTML and the signaling backend byte-for-byte portable.
+dist/** -text
+room-server.mjs text eol=lf

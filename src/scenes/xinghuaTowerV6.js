@@ -6,7 +6,7 @@ import {steppedEndWing,wenxianSkyline} from './xinghuaFacadeV15.js';
 // faces from the CC-BY-SA Fanglongzong photo. This is not a survey of the tower.
 // Walkable lower tunnel; closed upper stores retain their wooden balustrades.
 export function drumTower(k,T,low){
- const {local,rod,box,block,panel,plaque,orb,rnd}=k;
+ const {local,rod,box,block,panel,plaque,orb,rnd,finishQuad}=k;
  // A short, curved turned-up eave tip, not the generic full-length thin
  // tip that reads like an antenna on this low urban roof in a side view.
  function roof(shape){
@@ -76,14 +76,17 @@ export function drumTower(k,T,low){
    roof({x:wing,y:8.914,z:5.067,w:4.733,d:3.992,h:1.034,gray:true,skirt:true});
   }
   tunnelLights=vault(T,k,low,b,a,leg,depth,f,z0);
-  for(const s of [-1,1])local(0,0,s*(depth+.074),s<0?Math.PI:0,()=>{
-    // The local image set and the Wenxian East street view both show a
-    // dark inscription on a sober stone plaque, rather than a gold shop sign.
-    box(0,4.919,0,1.76,.55,.124,0x776a5d);
-    plaque('門 譙 古',0,4.919,.079,1.544,.43,'#40352d','#a09685');
-    for(let j=-1;j<=1;j++){
-      box(j*.67,5.253,.043,.363,.196,.112,0xa28a74);
-      for(const h of [-.04,.019,.079])box(j*.67,5.237+h,.104,.184,.023,.02,0x72594d);
+  for(const s of [-1,1])local(0,0,s*(depth-.014),s<0?Math.PI:0,()=>{
+    // South elevation, reference 02_047. The three small stones are below
+    // the inscription. Each Kan trigram has one unbroken middle stroke.
+    box(0,5.235,.009,1.76,.55,.092,0x795d4b);
+    plaque('門 譙 古',0,5.235,.04,1.544,.43,'#40352d','#b7ad94');
+    if(s>0)for(let j=-1;j<=1;j++){
+      const x=j*1.02;
+      box(x,4.805,.025,.283,.222,.052,0xd7bf98);
+      box(x,4.805,.055,.209,.023,.02,0x635746);
+      for(const h of [-.065,.065])for(const side of [-1,1])
+        box(x+side*.063,4.805+h,.055,.077,.023,.02,0x635746);
     }
   });
   box(0,f+.019,0,b*2,.081,depth*2,0xbbb195);
@@ -112,23 +115,50 @@ export function drumTower(k,T,low){
        // sill is an actual solid stop; the eye sees an opening, not a printed
        // picture of the street. No extra exit is offered from this wall.
        if(studyWindow){
+         // Keep the original box extents and opening. Each rail uses a
+         // single board, with grain running along its longest edge. Wide
+         // infill panels use several vertical boards in the same wood batch.
+         const dye=new T.Color(0x773c2b);
+         function timber(x,y,z,w,h,d,colour){
+           const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,n=z-d*.5,f=z+d*.5;
+           const A=[l,b,n],B=[l,b,f],C=[r,b,f],D=[r,b,n];
+           const E=[l,t,n],F=[l,t,f],G=[r,t,f],H=[r,t,n];
+           const tint=new T.Color(colour);
+           tint.setRGB(tint.r/dye.r,tint.g/dye.g,tint.b/dye.b);
+           const seed=Math.abs(Math.sin(13.3*x+12.9*y+4.2*z));
+           // Stay inside a single pigment repeat on the long axis.
+           const startV=.017+.06*seed;
+           function face(a,b,c,d,u,v){
+             if(Math.min(u,v)>.5){
+               finishQuad('wood',a,b,c,d,u*.433,v*.49,0,startV,tint);
+               return;
+             }
+             const across=Math.min(.146,.46*Math.min(u,v));
+             const start=(.5+Math.floor(3.99*seed))*.25-.5*across;
+             const corners=u>v?[b,c,d,a]:[a,b,c,d];
+             finishQuad('wood',...corners,across,Math.min(.91,.409*Math.max(u,v)),start,startV,tint);
+           }
+           face(E,F,G,H,d,w);face(A,D,C,B,w,d);
+           face(B,C,G,F,w,h);face(D,A,E,H,w,h);
+           face(A,B,F,E,d,h);face(C,D,H,G,d,h);
+         }
          const q=1.074,h0=1.08,h1=2.753;
-         box(x,h0*.5,0,div,h0,.164,0x694235);block(x,0,div,.172,h0);
-         box(x,(h1+3.915)*.5,0,div,3.915-h1,.154,TIMBER);block(x,0,div,.172,3.915-h1,h1);
+         timber(x,h0*.5,0,div,h0,.164,0x694235);block(x,0,div,.172,h0);
+         timber(x,(h1+3.915)*.5,0,div,3.915-h1,.154,TIMBER);block(x,0,div,.172,3.915-h1,h1);
          const rem=div/2-q;
          for(const d of [-1,1]){
            const U=x+d*(q+rem/2);
-           box(U,(h0+h1)*.5,0,rem,h1-h0,.163,TIMBER);block(U,0,rem,.172,h1-h0,h0);
-           box(x+d*q,(h0+h1)*.5,.087,.093,h1-h0+.074,.107,0xc19265);
-           box(x+d*q,(h0+h1)*.5,-.091,.093,h1-h0+.074,.107,0xc19265);
+           timber(U,(h0+h1)*.5,0,rem,h1-h0,.163,TIMBER);block(U,0,rem,.172,h1-h0,h0);
+           timber(x+d*q,(h0+h1)*.5,.087,.093,h1-h0+.074,.107,0xc19265);
+           timber(x+d*q,(h0+h1)*.5,-.091,.093,h1-h0+.074,.107,0xc19265);
          }
-         box(x,h0,.015,q*2.056,.088,.368,0xbd966b);block(x,.015,q*2.056,.368,.087,h0-.044);
-         box(x,h1,.016,q*2.065,.104,.304,0xa67f56);
+         timber(x,h0,.015,q*2.056,.088,.368,0xbd966b);block(x,.015,q*2.056,.368,.087,h0-.044);
+         timber(x,h1,.016,q*2.065,.104,.304,0xa67f56);
          for(let j=0;j<7;j++){
            const p=x+(j-3)*.286;
-           box(p,2.567,.014,.032,.372,.121,0xb3865b);box(p,2.705,-.034,.215,.038,.078,0x9f754c);
+           timber(p,2.567,.014,.032,.372,.121,0xb3865b);timber(p,2.705,-.034,.215,.038,.078,0x9f754c);
          }
-         box(x,2.398,.015,q*2.06,.051,.157,0xb3845a);
+         timber(x,2.398,.015,q*2.06,.051,.157,0xb3845a);
          continue;
        }
        box(x,door?3.415:1.946,0,div,door?1.008:3.913,.154,TIMBER);
@@ -150,7 +180,9 @@ export function drumTower(k,T,low){
        box(x,1.747,.149,.055,2.827,.054,0xbc8b5e);
      }
    });
-   local(0,f,z+.161*l,l<0?Math.PI:0,()=>{
+   // Join the street side to the outer rail of the east reading gallery
+   // (z 30.82, floor 5.65). Keep all of the existing door gaps on the north.
+   local(0,l>0?5.65:f,l>0?4.10:z+.161*l,l<0?Math.PI:0,()=>{
      for(let i=0;i<9;i++){
        const x=(i-4)*div;
        // Retain pale pierced rail sections seen above the red wall. Model
@@ -160,6 +192,23 @@ export function drumTower(k,T,low){
        // In particular there is no hidden rail or closed decorative grille
        // across the only authored walk-through bay.
        const section=(centre,width)=>{
+         if(l>0){
+           const a=centre-width*.5,b=centre+width*.5,n=Math.ceil(width/1.26);
+           const tint=i===4?0xd5ac62:0x92bba9;
+           for(let j=0;j<=n;j++){
+             const x=a+j*width/n;
+             if(x<2.61)box(x,.526,0,.113,1.051,.109,0xe4d6be);
+           }
+           for(const y of [.128,.527,.868])rod([a,y,0],[b,y,0],y>.8?.065:.043,y>.8?0x795b44:0xd9cfba,6);
+           const cells=Math.ceil(width/.365);
+           for(let j=0;j<cells;j++){
+             const pitch=width/cells,u=a+(j+.5)*pitch;
+             const knots=[[u-.46*pitch,.326,0],[u,.512,0],[u+.46*pitch,.326,0],[u,.146,0]];
+             for(let q=0;q<4;q++)rod(knots[q],knots[(q+1)%4],.021,tint,5,.021,false);
+           }
+           block(centre,0,width,.133,1.05);
+           return;
+         }
          for(const y of [.055,.407])box(centre,y,0,width,.048,.126,stoneTrim);
          for(const sign of [-1,1])box(centre+sign*(width*.5-.035),.229,0,.069,.343,.127,stoneTrim);
          box(centre,.493,0,width,.118,.218,TIMBER);
@@ -180,10 +229,16 @@ export function drumTower(k,T,low){
          // On the public street-side walk, the lattice is part of the
          // continuous outer guard in studyWalk, not a second inner barrier.
          // Retain the lattice on the closed western stretch.
-         const left=x-ww*.5,right=Math.min(x+ww*.5,2.616);
+         const left=x-div*.5,right=Math.min(x+div*.5,2.616);
          if(right-left>.04)section((left+right)*.5,right-left);
        }else if(i>=4)section(x,ww);
-       if(i!==4)rnd(); // preserve subsequent shop/tree choices on the existing seed
+       if(i!==4){
+         // Each lantern consumes the existing reserved random draw.
+         if(l>0){
+           rod([x,3.55,.11],[x,4.04,.11],.023,0x684638,5,.023,false);
+           k.lantern(x,2.948,.11,1.028);
+         }else rnd();
+       }
        edgeLights.push([x,9.662,l*4.084+z0,div*.761]);
      }
    });
@@ -205,7 +260,7 @@ export function drumTower(k,T,low){
     }
     plaque('壶兰雄镇',0,1.77,.237,2.14,.495,'#ecd6a6','#563a29');
   });
-  roof({y:13.33,w:30.48,d:8.42,h:2.63,gray:true,stoneRidge:true});
+  roof({y:13.33,w:30.48,d:8.42,h:2.63,gray:true,stoneRidge:true,tower:true});
   // Follow the long eave with low continuous ridge ends. The older rich
   // roof preset scattered a free-standing sine wave above each gable.
   for(const s of [-1,1]){

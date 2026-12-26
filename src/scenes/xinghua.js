@@ -381,7 +381,7 @@ export function build(THREE,{low=false}={}) {
   const actions=streetActions(k,THREE,low);
   shade(-16,16,-37.76,21.4,0);
   shade(-11,10,41.87,64.28,.061);
-  const spawn=[0,study.ground(0,45.91)+1.65,45.91],look=[0,6.12,26.72];
+  const spawn=[0,study.ground(0,48.66)+1.65,48.66],look=[0,6.6,26.72];
   lamps.finish();
   const setNight=t=>{actions.setNight?.(t);ceilingNights.setNight(t);opera.setNight(t);study.setNight(t);lamps.setNight(t);};
   const update=(dt,time,pos,mode)=>{actions.update(dt,time);fit.update(dt);craft.update(dt);lamps.update(dt,pos,mode);};
@@ -438,14 +438,14 @@ export function build(THREE,{low=false}={}) {
     tour:[{position:[12.32,23.54,48.55],look:[0,8.2,26.72]},
       {position:[9.44,23.8,27.07],look:[0,9.24,18.64]},
       {position:[2.24,15.66,11.31],look:[0,3,-7]},
-      {position:[-6.49,13.43,-8.19],look:[-1,4,-21]},
-      {position:[0,18.8,12.34],look:[0,7.56,26.72]},
-      {position:[1.77,22.64,28.15],look:[0,7.19,42.82]},
+      {position:[-11.83,14.42,-7.92],look:[.3,4.7,-19.26]},
+      {position:[-15.9,19.7,12.34],look:[1.25,7.56,26.72]},
+      {position:[-13.42,22.68,30.76],look:[.31,10.21,26.72]},
       {position:[2.87,10.08,44.47],look:[0,7.31,26.72]},{position:spawn,look}],
     hotspots:[
       {position:[-.4925,1.711,47.912],title:'兴化府城隍庙',text:'看两侧石狮与圆窗之间的层次，从中间的山门穿过天井，便是正殿。'},
       {position:[0,1.65,36.71],title:'文献路 · 古谯楼',text:'坐北朝南的古谯楼是兴化古城的地标。石砌基台两端伸出，形成凹字形。上部木构楼阁面阔九间、进深五间，屋顶两重檐。进中间门洞可以继续沿街走。'},
-      {position:[0,1.65,26.24],title:'古谯门',text:'分辨券拱边石、拱顶和两侧砂浆。门额「古谯门」及上方坎卦石有图文依据。'},
+      {position:[0,1.65,26.24],title:'古谯门',text:'从文献路抬头看「古谯门」门额。下面三块小石刻各有一组坎卦，中间一横相连，上下两横断开。'},
       {position:[-.86,1.62,15.78],title:'兴化府街口',text:'莆田荔城的兴化府街区至今仍可读出宋代以来的里弄格局。进门后可直穿非遗工坊，也可以从小巷绕行，沿街木门都敞开着。'},
       {position:[2.05,1.59,7.67],title:'巷里的手艺',text:'木雕、泥塑和玉雕等非遗项目在街区汇聚。沿着工坊侧墙走，看看砖格、木棂与瓦顶在不同光线下的层次。'},
       {position:[0,1.65,3.8],title:'工坊里的木船',text:'入口左侧摆着一艘小木船，船身和帆片分层雕出。试着转动展台，看看船头的形状，再从工坊后门穿过去。'},
