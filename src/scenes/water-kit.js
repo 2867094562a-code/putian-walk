@@ -202,6 +202,7 @@ export function kit(T, seed, low) {
       const [u,,v]=sample((1.5+rng()*(w-3))/w,(.5+rng()*(d-1))/d,shore?.margin??.06);
       state.push([u,v,rng()*6.28,.22+rng()*1.6]);
       const shard=new T.Color(pick(['#8bccc0','#b1ddcb','#78bbba','#ffffff']));
+      if(kind==='pool'||kind==='gorgePool')shard.lerp(new T.Color(kind==='pool'?'#3f5c4d':'#568276'),kind==='pool'?.84:.56);
       if(quietRiver)shard.lerp(new T.Color(kind==='mulanStill'?'#72968e':'#819a89'),.79);
       glints.setColorAt(i,shard);
     }

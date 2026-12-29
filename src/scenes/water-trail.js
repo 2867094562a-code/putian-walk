@@ -116,8 +116,14 @@ export function highTrail(T,k,low,colliders) {
   group.add(new T.Mesh(roof,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true})));
   add('disc',cx,deck+5.33,cz,.41,.26,.41,'#833c29');
   add('round',cx,deck+5.66,cz,.231,.361,.231,'#c29346');
-  box(cx,deck+2.99,cz+2.73,2.15,.496,.13,'#6f3a24');
-  sign(cx,deck+2.99,cz+2.81,2.01,.421,0,'六 角 亭','#f8e5ad','#37503b');
+  // Hang the plaque forward of the green crossbeam. The brass cleats
+  // overlap the timber at the top, clear of the lettering and the path.
+  for(const side of [-1,1]){
+    box(cx+side*.79,deck+3.07,cz+2.79,.095,.24,.24,'#915d36');
+    box(cx+side*.79,deck+3.035,cz+2.91,.123,.087,.042,'#bd9156');
+  }
+  box(cx,deck+2.78,cz+2.86,2.15,.496,.13,'#6f3a24');
+  sign(cx,deck+2.78,cz+2.94,2.01,.421,0,'六 角 亭','#f8e5ad','#37503b');
   // Bench pairs leave the centreline entirely open in both directions.
   for(const x of [cx-1.84,cx+1.84]){
     for(const s of [-1,1])add('stone',x,deck+.218,cz+s*.63,.42,.427,.25,'#837365');

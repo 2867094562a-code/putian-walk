@@ -8,3 +8,6 @@ quality/
 *.log
 *.tar.gz
 *.zip
+
+# Standalone screenshot review. The portable review is a release asset.
+V31.3_实景与航拍核对.html

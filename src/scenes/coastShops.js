@@ -1,6 +1,7 @@
 import {stageFigures,musicGallery,actor} from './xinghuaStageV21.js';
 import {lute as instrument,cluster,displays} from './coastMarket.js';
 import {lanternNight} from './coastNight.js';
+import {marketLanterns} from './xinghuaEvening.js';
 import {kit} from './coastKit.js';
 import {gongPlate,craftBevelBox,musicBenchTop,musicBenchFeetShadow,musicFloor} from './coastInstrumentDetail.js';
 
@@ -267,15 +268,7 @@ export function backCourt(k,low,opera){
 
 export function streetActions(k,T,low){
  let turn=0,opened=true,openness=1;
- k.rod([-1.83,3.596,14.957],[1.83,3.596,14.957],.029,wood,4);
- // Keep each sample clear of its neighbours, including the first rendered frame.
- const lights=[-2,-1,0,1,2].map(i=>{
-   const line=kit(T,low,3266+Math.abs(i)*212);
-   line.lantern(0,-.445,0,.752);
-   const lamp=line.finish().group;
-   lamp.name='街口红灯';lamp.position.set(.825*i,3.596,14.957);
-   k.group.add(lamp);return lamp;
- });
+ const {lights,illuminate}=marketLanterns(k,T,low);
  let brightness=.50,nightLevel=0;
  const players=[-1,0,1].map(i=>{
   const player=actor(T,low,i+1),podium=new T.Group();podium.add(player.body);
@@ -349,8 +342,7 @@ export function streetActions(k,T,low){
  }
  function setNight(t){
    nightLevel=t;lanterns(t);
-   for(const lamp of lights)lamp.children[0].material.emissive.setRGB(.78*t,.105*t,.028*t);
-   lights[2].children[0].material.emissive.setRGB(brightness*.84,brightness*.23,brightness*.051);
+   illuminate(t,brightness);
  }
  return {interactions,update,setNight};
 }

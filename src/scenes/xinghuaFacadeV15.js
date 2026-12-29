@@ -24,20 +24,20 @@ export function steppedEndWing(k,x,side,outerEdge){
 }
 
 export function wenxianSkyline(k,low){
- const {local,box,block}=k;
- // Keep the release's ground collision footprints. The blocks lie beyond
- // the old-town route; above its roofline their masses differ east to west.
+ const {local,box}=k;
+ // Set the slab blocks beyond the last courtyard. The earlier parcels at
+ // x=26–34 cut into the low tiled roofs at the back of both rows.
  const parcels=[
-  [-31.95,19.86,17.69,12.76,25.9,'office',0xcdc6b8],
-  [-39.4,28.8,14.04,9.01,17.2,'office',0xd1cabc],
-  [-33.6,4.23,11.2,9.46,33.64,'balcony',0xb7bbb4],
-  [-26.7,-9.6,8.52,9.31,42.66,'balcony',0xc6c0b1],
-  [-44.6,12.7,11.34,9.4,30.42,'plain',0xbbc0b8],
-  [31.95,19.86,17.69,12.76,18.46,'plain',0xc5c5b9],
-  [39.4,28.8,14.04,9.01,16.3,'office',0xbdb7a9],
-  [33.6,4.23,11.2,9.46,36.64,'balcony',0xcdc9bf],
-  [26.7,-9.6,8.52,9.31,39.66,'balcony',0xc3c6b9],
-  [44.6,12.7,11.34,9.4,24.47,'plain',0xc4bda9]
+  [-47.9,17.806,17.69,12.76,25.9,'office',0xcdc6b8],
+  [-66.95,19.62,14.04,9.01,17.2,'office',0xd1cabc],
+  [-45.92,4.23,11.2,9.46,33.64,'balcony',0xb7bbb4],
+  [-45.95,-7.6,8.52,9.31,42.66,'balcony',0xc6c0b1],
+  [-58.2,-4.7,11.34,9.4,30.42,'plain',0xbbc0b8],
+  [47.9,17.806,17.69,12.76,18.46,'plain',0xc5c5b9],
+  [66.95,19.62,14.04,9.01,16.3,'office',0xbdb7a9],
+  [45.92,4.23,11.2,9.46,36.64,'balcony',0xcdc9bf],
+  [45.95,-7.6,8.52,9.31,39.66,'balcony',0xc3c6b9],
+  [58.2,-4.7,11.34,9.4,24.47,'plain',0xc4bda9]
  ];
  for(const [x,z,w,d,h,kind,tint] of parcels){
   const office=kind==='office',balcony=kind==='balcony',west=x<0;
@@ -77,8 +77,6 @@ export function wenxianSkyline(k,low){
      if(!low&&(i+f)%3!==1)box(u,y-.67,.08,1.44,.076,.124,0xb7b2a5);
     }
    });
-   // Kept from V14 where these parcels meet playable limits.
-   if(z<45&&Math.abs(x)<32)block(0,0,w,d,x<0&&z===19.86?27.2:z===-9.6?42.66:h);
   });
  }
 }

@@ -1,3 +1,7 @@
+import {courtyardBlocks} from './xinghuaBlocks.js';
+import {countyLane} from './xinghuaStone.js';
+import {silkStrings} from './xinghuaSilk.js';
+import {laneLight} from './xinghuaLaneLight.js';
 import {operaLights} from './xinghuaOperaLight.js';
 import {drawFrame} from './xinghuaLintel.js';
 import {temple,templeDoors,templePhoto} from './xinghuaTempleV21.js';
@@ -10,6 +14,7 @@ import {drumTower} from './xinghuaTowerV6.js';
 import {cluster} from './coastMarket.js';
 import {shopRoom,backCourt,streetActions} from './coastShops.js';
 import {kit} from './coastKit.js';
+import {outerStreets} from './xinghuaDistance.js';
 
 // A compressed, illustrative walking loop, not a reconstruction of named shops.
 // Well / surviving historic materials: https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/bgs/bgs_zwdt/202312/t20231227_6367830.htm
@@ -19,11 +24,13 @@ export function build(THREE,{low=false}={}) {
   const {group,box,paving,panel,flat,tri,quad,local,rod,block,orb,rnd,tree,lantern,plaque,roof,shade,finish}=k;
   group.name='兴化府 · 街巷拾光';
   const opera=operaLights(THREE,k.group,low);
+  const lane=laneLight(THREE,k.group,low);
+  const silks=silkStrings(k,THREE,low);
   const fit=rooms(k,THREE,low),lamps=shopLights(k,THREE,low),craft=craftStations(k,THREE,low);
   const rearRooms=[],roomZones=[];
   const brown=0x5c352a,clay=0xab5441,wood=0x8e4a32,shell=0xf3ddbd,stone=0x998e7c,teal=0x3c6561;
   const walls=[0xc87352,0xeccfad,0xc79973,0xde8b68,0xeee0c2,0xdbb38f];
-  const tiles=[0xa88f80,0xb39c89,0xb5a290,0x9e8c82,0xb6a699];
+  const tiles=[0x988c82,0x9c9285,0xa89a8f,0x918781,0xafa398];
   const signColors=['#263d3f','#673023','#37524c','#4f2c24'];
   flat(0,-.013,0,210,210,0x8d7e6a);
   const w=low?1.26:1.04,d=low?.83:.59;
@@ -75,6 +82,8 @@ export function build(THREE,{low=false}={}) {
       const zoneTitle=({木雕:'木雕间',南琶:'南琶结构室',云锣:'云锣陈列'})[caption]??caption;
       roomZones.push({id:roomId,title:zoneTitle,bounds:[Math.min(mins[0],maxs[0]),Math.max(mins[0],maxs[0]),Math.min(mins[1],maxs[1]),Math.max(mins[1],maxs[1]),-.10,.94]});
       shopRoom(k,bodyW,D,j,caption,H,c,x===0,low,custom);
+      lane.shop(to,j,W,H,front);
+      silks.street(to,W,front,H,j);
       if(custom){
         const drift=(D-5)*.5;
         local(0,0,drift,0,()=>fit.fill(caption,{
@@ -145,8 +154,12 @@ export function build(THREE,{low=false}={}) {
       }
       if(caption==='古建构件')drawFrame(box,0,3.331,front+.352,1.58);
       if(j%2===0) {
-        for(const s of [-1,1])lantern(s*W*.322,2.604,front+.65,.89);
-        for(const s of [-1,1])box(s*W*.322,3.114,front+.45,.073,.081,.97,brown);
+        for(const s of [-1,1]){
+          const x=s*W*.322,z=front+.65;
+          box(x,3.114,front+.45,.073,.081,.97,brown);
+          rod([x,3.123,z],[x,2.181,z],.012,0x553327,5);
+          for(let n=0;n<3;n++)lantern(x,2.888-n*.356,z,.399,n?0xc92a1a:null);
+        }
       }else{
         const awning=j%3===0?0x99452e:teal;
         for(const s of [-1,1]){
@@ -160,7 +173,8 @@ export function build(THREE,{low=false}={}) {
       if(j%3===1){
         pot(-W*.38,front+.69,1.19);block(-W*.38,front+.69,.6,.6,.78);
       }
-      roof(0,H+.2,0,bodyW+.34,D+1.13,1.16+j%2*.31,false);
+      const kiln=[0xf9f3e8,0xead1cc,0xdad7ce,0xccbfb3,null,0xfff1ec];
+      roof(0,H+.2,0,bodyW+.34,D+1.13,1.16+j%2*.31,false,kiln[j%kiln.length]);
       // Stepped gables cap both ends of each row house.
       for(const s of [-1,1]){
         const xx=s*(bodyW*.5-.099);
@@ -186,6 +200,8 @@ export function build(THREE,{low=false}={}) {
   shop(0,3,0,7.92,6,6,'非遗工坊','xinghua-workshop',6,8.98);
   shop(0,-3,Math.PI,7.92,6,4,'木雕','xinghua-woodwork',6,8.98);
   for(const s of [-1,1])local(s*4.50,0,0,s*Math.PI/2,()=>{
+    lane.sideWall(s);
+    silks.court(s);
     box(0,.34,.06,11.81,.61,.15,stone);
     panel('granite',0,.33,.15,11.78,.63,6.35,.33);
     panel('brick',0,2.17,.017,11.91,3.1,7.44,1.94,s>0?0xfff3e7:0xe6c6bd);
@@ -228,9 +244,9 @@ export function build(THREE,{low=false}={}) {
       // Keep trunk, blocker and released random stream in their old places.
       rod([0,0,0],[-.103,4.14,.11],.254,0x6e4c39,7,.108);
       const crown=[
-        [-.99,4.06,.08,.91,1.07,.88],[-.67,4.42,-.79,.93,.91,.89],
+        [-.811,4.06,.24,.874,.86,.76],[-.44,4.42,-.44,.81,.82,.69],
         [-.72,4.52,.83,.88,1.03,.86],[-.29,5.08,.06,1.04,.96,.96],
-        [.429,4.35,-.32,.70,.84,.83],[-1.45,3.8,.57,.69,.76,.76],
+        [.429,4.35,-.32,.70,.84,.83],[-1.17,3.8,.57,.69,.76,.76],
         [-.98,5.31,-.34,.66,.79,.72],[.221,5.34,.50,.78,.74,.72]
       ];
       const green=[0x476c47,0x6b8c47,0x7d9952,0x91aa58];
@@ -363,6 +379,15 @@ export function build(THREE,{low=false}={}) {
     local(x,0,z,rot,()=>{
       const h=3+3*rnd(),w=6.9,d=5.7;
       box(0,h/2,0,w,h,d,walls[Math.floor(rnd()*walls.length)]);
+      // The gable wall faces the avenue at the ends of the side streets.
+      for(const s of [-1,1]){
+        const x=s*(w*.5+.016);
+        for(const dz of [-1.23,1.23]){
+          const y=h*.65;
+          quad([x,y-.51,dz-.53],[x,y+.51,dz-.53],[x,y+.51,dz+.53],[x,y-.51,dz+.53],0x645649);
+          if(!low)box(x,y-.56,dz,.21,.096,1.24,0xba9c7a);
+        }
+      }
       for(const s of [-1,1]){
         const l=-w*.54,r=w*.54,t=h+1.6,e=s*d*.57;
         quad([l,t,0],[r,t,0],[r,h,e],[l,h,e],s<0?0x525856:0x666860);
@@ -372,18 +397,21 @@ export function build(THREE,{low=false}={}) {
     });
   }
   for(const s of [-1,1]){
-    for(let i=0;i<10;i++)for(let r=0;r<2;r++)distantHouse((27+r*7.7)*s,-32.4+i*7.27,s*Math.PI/2);
+    for(let skip=0;skip<40;skip++)rnd(); // old silhouette consumed two draws for each of twenty houses
     for(let i=0;i<5;i++)distantHouse(-14.53+i*7.29,s<0?-43:i>=1&&i<=3?68.81:58.3,0);
   }
+  courtyardBlocks(k,low);
   roomZones.push(temple(k,low,lamps));
   const gallery=backCourt(k,low,opera);
   roomZones.push({id:'xinghua-back-court',title:'戏乐后院',bounds:[-11.42,11.42,-37.72,-25.97,-.1,.94]});
+  countyLane(k,THREE,low,lane);
   const actions=streetActions(k,THREE,low);
+  const lightLane=lane.finish(),lightSilk=silks.finish();
   shade(-16,16,-37.76,21.4,0);
   shade(-11,10,41.87,64.28,.061);
   const spawn=[0,study.ground(0,48.66)+1.65,48.66],look=[0,6.6,26.72];
   lamps.finish();
-  const setNight=t=>{actions.setNight?.(t);ceilingNights.setNight(t);opera.setNight(t);study.setNight(t);lamps.setNight(t);};
+  const setNight=t=>{lightSilk(t);lightLane(t);actions.setNight?.(t);ceilingNights.setNight(t);opera.setNight(t);study.setNight(t);lamps.setNight(t);};
   const update=(dt,time,pos,mode)=>{actions.update(dt,time);fit.update(dt);craft.update(dt);lamps.update(dt,pos,mode);};
   const interactions=[...actions.interactions,...fit.interactions,...craft.interactions,...gallery,well];
   // Extend the modern street beyond the heritage block so the return aerial
@@ -403,6 +431,7 @@ export function build(THREE,{low=false}={}) {
         for(let i=-1;i<=1;i++)box(x+i*w*.25,yy,z-d/2-.012,1.04,.81,.025,0x6f7a77);
     }
   }
+  outerStreets(k,low);
   const model=finish(),seatAnchors=[...fit.seats,...study.seats.map(s=>({...s,activity:'scroll'}))];
   // coastKit is shared with the temple scene. Look up only the exact chair
   // footprint by centre and rise, without applying exemptions to other props.
@@ -446,7 +475,7 @@ export function build(THREE,{low=false}={}) {
       {position:[-.4925,1.711,47.912],title:'兴化府城隍庙',text:'看两侧石狮与圆窗之间的层次，从中间的山门穿过天井，便是正殿。'},
       {position:[0,1.65,36.71],title:'文献路 · 古谯楼',text:'坐北朝南的古谯楼是兴化古城的地标。石砌基台两端伸出，形成凹字形。上部木构楼阁面阔九间、进深五间，屋顶两重檐。进中间门洞可以继续沿街走。'},
       {position:[0,1.65,26.24],title:'古谯门',text:'从文献路抬头看「古谯门」门额。下面三块小石刻各有一组坎卦，中间一横相连，上下两横断开。'},
-      {position:[-.86,1.62,15.78],title:'兴化府街口',text:'莆田荔城的兴化府街区至今仍可读出宋代以来的里弄格局。进门后可直穿非遗工坊，也可以从小巷绕行，沿街木门都敞开着。'},
+      {position:[-.86,1.62,15.78],title:'兴化府街口',text:'莆田荔城的兴化府街区至今仍可读出宋代以来的里弄格局。县巷南端的石坊题为「文献名邦」，北端题为「壶兰雄邑」。这里把两坊之间的街巷缩短了，可以穿过非遗工坊，也可以从井边绕行。'},
       {position:[2.05,1.59,7.67],title:'巷里的手艺',text:'木雕、泥塑和玉雕等非遗项目在街区汇聚。沿着工坊侧墙走，看看砖格、木棂与瓦顶在不同光线下的层次。'},
       {position:[0,1.65,3.8],title:'工坊里的木船',text:'入口左侧摆着一艘小木船，船身和帆片分层雕出。试着转动展台，看看船头的形状，再从工坊后门穿过去。'},
       {position:[0,1.65,-3.6],title:'木雕间',text:'莆田木雕是街区展示的传统手艺之一。沿着通道走出木雕间，前面就是古乐铺和院落。'},
@@ -455,7 +484,7 @@ export function build(THREE,{low=false}={}) {
       {position:[-12.72,1.65,10.5],title:'荔枝铺',text:'门口竹篮装着连枝的荔枝。挑一颗，从果蒂往下剥开，比较粗糙的红色外皮、浅粉内侧和白色果肉。'},
       {position:[-7.45,1.64,-1.47],title:'一口老井',text:'古街修缮时，人们在查阅文献、走访居民后，于2022年找回了禄井。观察井栏上的辘轳结构，看看井绳如何收放。'},
       {position:[.28,1.58,-15.58],title:'戏曲与古乐',text:'兴化府不定期上演莆仙戏、十音八乐等节目。'},
-      {position:[0,1.65,-21.95],title:'穿堂听音',text:'南琶、云锣都是莆仙十音八乐用到的乐器。穿过这间铺子，就到了戏乐后院，正对院子的是莆仙戏台。'},
+      {position:[0,1.65,-21.95],title:'穿堂听音',text:'十音可用云锣，八乐不用云锣。穿过这间铺子，就到了戏乐后院，正对院子的是莆仙戏台。'},
       ...fit.guides,...study.guides,...craft.guides,
       {position:[0,1.65,-31.76],title:'古乐后院',text:'穿过门楼再回望，两边是廊，中间露出一方天井。看台上的三尊莆仙戏人偶，再到右廊试弹南琶、敲响云锣。'}
     ]};

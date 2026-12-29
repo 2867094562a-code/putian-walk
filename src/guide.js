@@ -98,5 +98,5 @@ export function initGuide({prepare,onClose}){
   const value=Math.round(d)+' m';
   if(dist.textContent!==value)dist.textContent=value;
  }
- return {setScene,clearScene,orient};
+ return {setScene,clearScene,orient,unpin(){pinned=null;track.hidden=true;}};
 }

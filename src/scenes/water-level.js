@@ -6,16 +6,21 @@ export const MULAN_LEVELS=Object.freeze({
  lower:Object.freeze({base:-2.16,min:-36,max:90})
 });
 const step=(x,low,high)=>Number.isFinite(x)?Math.max(low,Math.min(high,Math.round(x))):null;
+// The spillway meets the lower pool at a different stair as the tide rises.
+// Use the same contact line for the surface plume, rings and drifting foam.
+export function mulanImpact(offset){
+ const rise=(a,b)=>{const f=Math.min(1,Math.max(0,(offset-a)/(b-a)));return f*f*(3-2*f)};
+ return 13.52-3.23*rise(.35,.61)-2.74*rise(.72,.84);
+}
 export function mulanStage(T,upperMesh,lowerMesh,wakes,spill,turbulence){
  const current=new T.Vector2(),target=new T.Vector2(),visual=new T.Vector2();
  let marks=false,flowTime,sourceTime=-1;
  function paint(){
   upperMesh.setOffset(current.x);
   lowerMesh.setOffset(current.y);
-  wakes.position.y=current.y;
-  // Affects only the advancing white flecks and their expanding wake bands,
-  // not the downstream stair or any part of the monument.
-  if(turbulence)turbulence.position.y=current.y;
+  const dx=mulanImpact(current.y)-mulanImpact(0);
+  wakes.position.set(dx,current.y,0);
+  if(turbulence)turbulence.position.set(dx,current.y,0);
   visual.copy(current);
  }
  const api={

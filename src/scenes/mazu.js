@@ -1,8 +1,13 @@
+import {templeGrove} from './mazuGrove.js';
+import {seaPortico,westLanternTowers,upperLookout,courtLights} from './mazuPortico.js';
 import {portGates,berth,berthInterferes} from '../mazu-port-geometry.js';
 import {mazuCups} from './mazuCups.js';
 import {mazuLacquer} from './mazuLacquerV30.js';
-import {peninsula} from './mazuLandscapeV6.js';
+import {peninsula,offshoreRidge} from './mazuLandscapeV6.js';
+import {buildBeach} from './meizhou-beach.js';
+import {coastFloor,coastNotes} from './meizhou-shore.js';
 import {historicRoof} from './coastRoofV6.js';
+import {westDoors,westFloor} from './mazuWestRooms.js';
 import {hill,hillFloor} from './mazuHill.js';
 import {study} from './coastStudy.js';
 import {lanternNight} from './coastNight.js';
@@ -29,11 +34,13 @@ export function build(THREE,{low=false}={}) {
     // outline, not merely its distant centre, crosses the harbour pocket.
     const rx=8+rnd()*18,ry=3+rnd()*10,rz=8+rnd()*11,P=11+rnd()*12,Q=12+rnd()*10;
     const X=berthInterferes(x,z,rx,rz)||berthInterferes(x+1,z,P,Q)?berth[1]+3.88+Math.max(rx,P):x;
-    orb(X,sea-.5,z,rx,ry,rz,i%2?0x628b80:0x769684,8,5);
-    orb(X+1,sea-.34,z,P,1.35,Q,0x9ba692,7,4);
+    // The inhabited shore and ferry passage remain clear of the far ridge.
+    if(z+Math.max(rz,Q)>38&&X+Math.max(rx,P)>-86&&X-Math.max(rx,P)<55)continue;
+    offshoreRidge(base,X,z,sea,rx,rz,ry,i,low);
   }
   function update(_dt,time=0,camera,mode,feedback){
     cups.update(_dt,camera,mode,feedback);
+    beach.update(_dt,time,camera,mode);
     visits.update(_dt,camera,time);tide(time);exhibit.update(_dt,time); animateCourts(Math.min(_dt,.135),time);
     for(const {sail,x,z} of boats) {
       sail.position.y=sea+.072*Math.sin(time*1.35+x);
@@ -64,7 +71,7 @@ export function build(THREE,{low=false}={}) {
   // Boat silhouettes are independent rigid groups: gentle rocking and drift
   // are rendered live and have no impact on the walkable contact surfaces.
   const boats=[];
-  const anchorage=[[-64,11,.4],[7,43,-.45],[-19,53,.7],[36,-10,1.7],
+  const anchorage=[[-64,11,.4],[7,102,-.45],[-19,106,.7],[36,-10,1.7],
     [80,17,1.14],[44,-8,.8],[-94,3,.23],[68,-8,-.94]];
   const accepted=[];
   for(const [x,z,r] of anchorage){
@@ -153,6 +160,24 @@ export function build(THREE,{low=false}={}) {
         }
         orb(X,Y+.02,Z+.01,.044,.042,.042,0xffd683,5,3);
         if(!low)for(const b of [a,a+2.16])tri([X,Y-.047,Z],petalEdge(b-.37,.227,.004),petalEdge(b+.57,.116,.053),0x709846);
+      }
+    }
+    // Narrow evergreens grow in the existing beds beside the white
+    // balustrade. Their crown remains outside the stair and central view.
+    for(const [x,z,h] of [[5.13,4.91,2.64],[5.92,2.49,3.23],[7.06,.96,3.84]]){
+      const X=s*x,H=h*(1+.036*Math.sin(x*9.3+s)),baseY=2.41;
+      rod([X,baseY,z],[X,baseY+H*.9,z],.092,0x544035,6,.042);
+      const n=low?5:8;
+      for(let j=0;j<n;j++){
+        const u=j/n,y=baseY+H*(.24+.731*u);
+        const a=j*2.399+x+s*.48,r=(.65-.43*u)*(H/3);
+        const dx=r*Math.sin(a),dz=r*Math.cos(a);
+        const tone=[0x2a553b,0x396041,0x325e3b,0x456945][j%4];
+        orb(X+dx*.19,y,z+dz*.19,r,.42+u*.18,r*.89,tone,low?5:7,4);
+        if(!low)for(const t of [-1,1]){
+          rod([X,y-.19,z],[X+dx*t*.92,y+.032,z+dz*t*.92],.037,0x5d4835,4,.021,false);
+          orb(X+dx*t*.77,y+.071,z+dz*t*.77,r*.42,.36-u*.17,r*.42,t>0?0x4c7340:0x396439,5,4);
+        }
       }
     }
     block(s*12.75,3,18.5,6.1);
@@ -332,7 +357,8 @@ export function build(THREE,{low=false}={}) {
     for(const x of [-1.34,1.34])for(const z of [-1.3,1.3])column(x,.45,z,3.25,.162);
     box(0,3.68,0,3.48,.21,3.48,red);
     panel('cloud',0,3.68,1.755,3.41,.2,6,1);
-    roof(0,3.99,0,4.69,4.41,1.44,true);
+    roof(0,3.99,0,4.69,4.41,1.27,true);
+    upperLookout(base,low);
     if(s<0){
       const bronze=0x9b743b;
       rod([0,2.83,0],[0,3.71,0],.083,deep,7);
@@ -423,7 +449,7 @@ export function build(THREE,{low=false}={}) {
   shade(-22,22,6,27,0);shade(-22,22,-42,0,2.4);shade(-15,15,-24,-6,3);
   const spawn=[0,1.65,24.1],look=[0,5.35,-7.2];
   function ground(x,z){
-    if(x<-22)return hillFloor(z);
+    if(x<-22)return westFloor(x,z,hillFloor(z));
     if(z>=6)return 0;
     if(Math.abs(x)<11.2&&z>=-36.375&&z<=-30.625)return 2.473;
     if(Math.abs(x)>=17.075&&Math.abs(x)<=21.045&&z>=-40.34&&z<=-.09)return 2.421;
@@ -434,11 +460,19 @@ export function build(THREE,{low=false}={}) {
     return 2.4;
   }
   const hillSpots=hill(base,low,fence,land,THREE);
+  templeGrove(base,THREE,land,low);seaPortico(base,low);westLanternTowers(base,low);courtLights(base);
   const visits=mazuVisitsV9(base,THREE,low,ground);
   interactions.push(...visits.interactions);
   const dayLampCount=mazuAlwaysOn(base,THREE,ground,{low});
-  const setNight=lanternNight(THREE,base,ground);
-  const model=finish();
+  const ritualLights=lanternNight(THREE,base,ground);
+  const model=finish({coastal:true});
+  const beach=buildBeach(THREE,model,low,seats);
+  const setNight=v=>{ritualLights(v);beach.night(v)};
+  interactions.push(...beach.interactions);
+  function walkGround(x,z){
+   if(z>26.36)return coastFloor(x,z);
+   return x>=-53.65&&x<=21.42&&z>=-62.37?ground(x,z):NaN;
+  }
   const close=(a,b)=>Math.abs(a-b)<.00001;
   for(const seat of seats){
     const [x,y,z]=seat.position;
@@ -448,15 +482,18 @@ export function build(THREE,{low=false}={}) {
     if(body)body.seatId=seat.id;
   }
   const publicDoors=[[-7.44,'天后殿西翼门'],[0,'天后殿中门'],[7.44,'天后殿东翼门']].map(([x,title],i)=>({id:'mazu-main-hall-'+i,title,outside:[x,-7.855],inside:[x,-12.1]}));
+  publicDoors.push(...westDoors());
  const locations=[[0,-3.3,'南轴殿前庭'],[-38,-3.12,'西轴高台岔口'],[0,-32,'海上长廊'],[-38,-49.2,'山顶观景台']].map(([x,z,title])=>({title,position:[x,ground(x,z)+1.55,z]}));
- return {...model,setNight,update,interactions,seats,cushions,spawn,look,publicDoors,locations,landmarkStations:mazuLandmarkStations,roomZones:mazuRoomZones,dayLampCount,mazuVisitAudit:visits.snapshot,bounds:[-53.65,21.42,-62.37,26.36],ground,
+ return {...model,setNight,update,interactions,seats,cushions,spawn,look,publicDoors,locations,landmarkStations:mazuLandmarkStations,roomZones:[...mazuRoomZones,...coastNotes],dayLampCount,mazuVisitAudit:visits.snapshot,bounds:[-53.65,21.42,-62.37,89],ground:walkGround,
+    photoPockets:{mazu:{x:4.801,z:21.647,yaw:-.523}},
+    coastStops:beach.stops,beachState:beach.snapshot,
     sky:0xb5dce3,fog:{color:0xc2dedc,near:47,far:147},
     tour:[
-      {position:[-17,31,43],look:[-17,4,-8]},
+      {position:[-12.6,31.3,37.4],look:[-11.9,5.9,-6]},
       {position:[-41,19,17],look:[-38,4,-6]},
       {position:[-38,19,-13],look:[-38,13,-46]},
-      {position:[-35.28,23.48,-43.1],look:[-38,19.65,-55.72]},
-      {position:[-17,26,-38],look:[-34,11,-38]},
+      {position:[-35.03,23.36,-39.1],look:[-38,18.73,-55.72]},
+      {position:[-16.94,25.96,-37.41],look:[-35.59,17.38,-44.45]},
       {position:[9,25,-4],look:[0,11,-16]},
       {position:[2,12.41,12],look:[0,7,-11]},
       {position:[0,5.2,23.1],look:[0,6.2,-8]},{position:spawn,look}],

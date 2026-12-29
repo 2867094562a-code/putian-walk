@@ -90,6 +90,29 @@ function roofCode(rows){
  }`;
 }
 
+// The street has multiple local downlights and shop lights. Keep the
+// lighting equation in a loop instead of expanding an entire PBR evaluation
+// per lamp in every surface program. Shadow/cookie samplers still need
+// constant indices, so retain Three's original loops for those variants.
+export function streetLightLoops(chunk){
+ return chunk.replace(/#pragma unroll_loop_start\s+for\s*\(\s*int i = 0; i < NUM_(POINT|SPOT)_LIGHTS;[\s\S]*?#pragma unroll_loop_end/g,(original,type)=>{
+  const spot=type==='SPOT',light=spot?'spotLight':'pointLight';
+  const guarded=spot?'NUM_SPOT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_MAPS > 0':'NUM_POINT_LIGHT_SHADOWS > 0';
+  return [
+   '#if '+guarded,
+   original,
+   '#else',
+   'for (int lamp = 0; lamp < NUM_'+type+'_LIGHTS; ++lamp) {',
+   '  '+light+' = '+light+'s[lamp];',
+   '  get'+(spot?'Spot':'Point')+'LightInfo('+light+', geometryPosition, directLight);',
+   '  if (!directLight.visible) continue;',
+   '  RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);',
+   '}',
+   '#endif'
+  ].join('\n');
+ });
+}
+
 // Occlude the directional key and sky separately, then apply a gentle
 // highlight shoulder to the reflected layers. Emissives and water remain separate.
 function shelterMaterials(T,group,id,code,roofLightDir,site,contact){
@@ -105,7 +128,8 @@ function shelterMaterials(T,group,id,code,roofLightDir,site,contact){
  }`:'';
  const wash=lightWash(id),lanternLevel={value:0};
  const tracked=new Set(),restore=[];
- const chunk=T.ShaderChunk.lights_fragment_begin.replace(
+ const lights=T.ShaderChunk.lights_fragment_begin;
+ const chunk=(id==='xinghua'?streetLightLoops(lights):lights).replace(
   'getDirectionalLightInfo( directionalLight, directLight );',
   'getDirectionalLightInfo( directionalLight, directLight );\n'+
   'directLight.color *= (1.0-0.88*roofOcclusion.y)*(1.0-0.23*roofOcclusion.x);'
@@ -451,9 +475,9 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    waterDay:new T.Color(0xffffff),waterGold:new T.Color(0xffefe3),waterNight:new T.Color(site.water).multiplyScalar(.57),grade:new T.Color()
  };
  const ray=sky.u.ray.value,azimuth=new T.Vector3(0,1,0);
- function update(cam){
+ function update(cam,storySecond){
    if(ended)return;
-   seconds=sample();
+   seconds=Number.isFinite(storySecond)?wrap(storySecond):sample();
    const a=seconds*Math.PI/360,h=Math.sin(a),cos=Math.cos(a);
    // Crossing the local horizon is exactly 6:00 and 12:00. Light transitions
    // straddle the crossing, so no frame switches a binary day/night material.
@@ -465,6 +489,17 @@ export function createLighting(T,world,avatar,{id,low=false,reduced=false}={}){
    // dusk passed its halfway point. Fade each celestial key at the horizon
    // before taking the opposite direction, with hemisphere bounce continuous.
    const moonUp=h<0,comeUp=smooth(0,.35,Math.abs(h));
+   // Switch between two fixed shadow projections with a small overlap.
+   // The court projection ends before the sand. Moving the light and target
+   // together preserves sun direction and keeps the texels stationary.
+   if(id==='mazu'&&D.castShadow&&cam){
+     const south=cam.position.z>42||(D.target.position.z>0&&cam.position.z>37);
+     const z=south?53:courts.mazu[2];
+     if(D.target.position.z!==z){
+       D.target.position.set(-14,south?3:7,z);D.target.updateMatrixWorld();
+       D.shadow.needsUpdate=true;
+     }
+   }
    D.position.copy(ray).multiplyScalar((moonUp?-1:1)*(courts[id]?.[3]??60)*1.8).add(D.target.position);
    if(D.castShadow){
      // Lock the light grid to the site. Keep the moving banners and dynamic

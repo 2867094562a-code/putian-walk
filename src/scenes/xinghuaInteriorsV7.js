@@ -480,6 +480,15 @@ export function rooms(k,T,low){
      });
      interactions.at(-1).workbench=['lane','lamp'];stand=[0,.44];lens=[1.792,-1.18];
    }
+   // The peel workbench already occupies the middle of the lychee shop.
+   // Keep the riddle at the side baskets so both activities remain reachable.
+   const reading={米粉:'整理米粉干',荔枝:'猜荔枝灯谜',书铺:'翻阅实景图册'}[caption];
+   if(reading){
+    const spot=caption==='荔枝'?[-1.14,-.82]:caption==='书铺'?[-.68,.41]:stand;
+    line(reading,spot,spot,{
+     label:reading,hint:caption==='荔枝'?'走到荔枝铺左后方的竹篮旁。':'走进'+caption+'铺，在陈列前互动。',radius:1.16
+    },()=>({journal:caption}));
+   }
    if(!notes[caption])throw Error('Missing shop layout '+caption);
    const id=caption;
    hand=notes[caption];guides.push({title:caption+' · 工坊布置',text:hand,position:toY(stand[0],1.65,stand[1])});

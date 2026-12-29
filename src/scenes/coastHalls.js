@@ -1,20 +1,22 @@
 import {historicRoof} from './coastRoofV6.js';
 import {mazuShaftAssembly} from './coastBakedArchitectureV18.js';
+import {shrineBack,altarVessels} from './mazuHallShrine.js';
+import {hallPortraits,headdress} from './mazuHallFigures.js';
 import {regalia} from './coastCarving.js';
 // Meizhou's South-axis hall, reinterpreted at a reduced scale for this walk.
 // The interior is OPEN geometry, not an image pasted onto the outside of a solid.
-// Attribution and deliberate simplifications: docs/coast-v4.md.
+// Reference observations and simplifications are kept with the six-site review.
 const red=0xad3022,gold=0xe6a447,deep=0x5d2924,marble=0xddd5bb,slate=0x4d635e,viridian=0x27625e;
 
 // A small original, seated, clothed court sculpture. Elliptical sections form the
 // hems and shoulders, with separate crown, hanging bead strands, collar and sash.
-function sculpture(k,x,y,z,scale,main,robe) {
+function sculpture(k,x,y,z,scale,main,robe,portraits) {
  const {local,orb,rod,quad,box,low}=k;
  local(x,y,z,0,()=>{
   const s=scale,p=(u,h,v)=>[u*s,h*s,v*s],ball=(u,h,v,a,b,c,col,n=8,m=5)=>orb(...p(u,h,v),a*s,b*s,c*s,col,n,m);
   const bar=(a,b,r,c,q=r,n=6)=>rod(p(...a),p(...b),s*r,c,n,s*q,false);
   const slab=(u,h,v,a,b,c,col)=>box(...p(u,h,v),a*s,b*s,c*s,col);
-  const skin=0xf5c684,hair=0x362622,shade=0x7d2c22,accent=0xf7cf70;
+  const skin=0xffe4b9,shade=0x7d2c22,accent=0xf7cf70;
   function garment(bands,n=low?14:22){
    const at=([Y,U,V,A],i)=>{const a=i*Math.PI*2/n;return p(U*Math.cos(a),Y,A+V*Math.sin(a))};
    for(let j=1;j<bands.length;j++)for(let i=0;i<n;i++){
@@ -23,24 +25,24 @@ function sculpture(k,x,y,z,scale,main,robe) {
    }
   }
   slab(0,.29,-.16,2.4,.51,1.34,shade);
-  slab(0,1.42,-.75,2,.28+2.25,.25,shade);
+  slab(0,1.36,-.75,2,2.236,.25,shade);
   for(const t of [-1,1]){
-   slab(t*.977,1.44,-.667,.144,2.53,.145,accent);
-   ball(t*.977,2.795,-.666,.126,.184,.123,gold);
+   slab(t*.977,1.343,-.667,.144,2.304,.145,accent);
+   ball(t*.977,2.481,-.666,.126,.109,.123,gold);
    slab(t*1.11,1.16,-.064,.194,.176,1.39,gold);
    slab(t*1.09,.812,.532,.147,.805,.15,shade);
   }
   // Layered hem folds forward over the knees, with a central brocade band.
-  garment([[.06,1.04,.84,.27],[.14,1.074,.89,.26,gold],[.23,1.06,.87,.27,accent],[.94,.979,.806,.222,robe],[1.12,.87,.748,.179,robe],[1.29,.697,.488,-.01,robe],[1.86,.751,.505,-.016,robe],[2.16,.862,.479,-.036,robe],[2.325,.435,.387,-.024,gold],[2.4,.27,.25,-.011,accent]]);
-  garment([[2.29,.23,.23,0],[2.53,.224,.24,.016,skin]]);
+  garment([[.06,1.04,.84,.27],[.14,1.074,.89,.26,gold],[.23,1.06,.87,.27,accent],[.94,.979,.806,.222,robe],[1.12,.87,.748,.179,robe],[1.29,.697,.488,-.01,robe],[1.86,.751,.505,-.016,robe],[2.16,.736,.479,-.036,main?0x408b71:robe],[2.307,.424,.358,-.009,main?0x4a9578:robe],[2.367,.305,.268,-.003,gold],[2.415,.208,.229,0,accent]]);
+  garment([[2.29,.215,.209,0],[2.423,.227,.228,.005,0xe2b480],[2.436,.223,.212,.006,0xfbe3aa],[2.453,.203,.189,.012,0xe5c09d],[2.499,.189,.184,.017,0xf8d3b6],[2.608,.181,.179,.026,0xe7b592]]);
   for(const t of [-1,1]){
-   bar([t*.68,2.04,-.006],[t*.753,1.371,.296],.293,robe,.365,10);
-   ball(t*.73,1.412,.258,.36,.33,.396,robe);
-   bar([t*.75,1.396,.38],[t*.303,1.485,.669],.355,robe,.256,10);
-   bar([t*.393,1.468,.628],[t*.281,1.498,.693],.268,gold,.24,10);
-   ball(t*.149,1.48,.736,.245,.102,.127,skin);
-   bar([t*.537,2.23,.312],[0,1.824,.556],.066,gold);
-   bar([t*.43,2.27,.361],[0,1.957,.52],.026,accent);
+   bar([t*.539,2.099,-.052],[t*.686,1.414,.283],.285,main?0x408b71:robe,.35,14);
+   ball(t*.546,2.088,-.046,.284,.185,.291,main?0x408b71:robe,14,9);
+   ball(t*.695,1.409,.289,.357,.32,.389,robe,15,10);
+   bar([t*.697,1.41,.332],[t*.376,1.798,.566],.361,robe,.271,14);
+   bar([t*.415,1.75,.53],[t*.318,1.858,.626],.281,main?0x3c7b67:gold,.251,14);
+   bar([t*.495,2.245,.34],[0,1.984,.527],.057,gold);
+   bar([t*.369,2.291,.376],[0,2.105,.472],.026,accent);
    for(let j=0;j<4;j++){
     const X=t*(.22+j*.201);
     bar([X,.176,.262+.895*Math.sqrt(1-X*X/1.125)],[X*.887,.939,.221+.81*Math.sqrt(1-X*X*.82)],.018,gold);
@@ -48,51 +50,25 @@ function sculpture(k,x,y,z,scale,main,robe) {
    bar([t*.313,.155,1.124],[t*.194,1.058,.998],.043,accent);
   }
   if(main){
-   bar([0,1.345,.821],[0,1.986,.69],.094,0xffdb94,.102,5);
-   ball(0,2.00,.69,.106,.08,.105,accent);
+   // Tilt the upper edge toward the collar, clear of the chin when
+   // looking up from the edge of the offering table.
+   const top=2.153;
+   for(const facing of [-1,1]){
+    const a=.699+facing*.028,b=.578+facing*.028;
+    quad(p(-.082,1.68,a),p(.082,1.68,a),p(.082,top,b),p(-.082,top,b),0xf6df94);
+    const x=.082*facing;
+    quad(p(x,1.68,.671),p(x,1.68,.727),p(x,top,.606),p(x,top,.55),gold);
+   }
+   slab(0,top,.578,.166,.032,.062,gold);
+   ball(0,top+.021,.578,.08,.04,.031,0xfce6b6);
   }
   for(const [h,v,r] of [[.59,1.105,.195],[1.005,1.028,.116],[1.74,.511,.094]]){
    ball(0,h,v,r,r,.048,gold);
    ball(0,h,v+.04,r*.68,r*.68,.03,viridian);
    ball(0,h,v+.062,r*.33,r*.33,.018,accent);
   }
-  ball(0,2.933,-.141,.522,.588,.437,hair,16,10);
-  ball(0,2.817,.063,.462,.538,.401,skin,low?18:26,low?12:17);
-  for(const t of [-1,1]){
-   ball(t*.442,2.775,.021,.061,.126,.067,skin);
-   ball(t*.462,2.993,-.056,.058,.228,.072,hair);
-   bar([t*.465,2.71,.045],[t*.486,2.46,.06],.018,accent);
-   ball(t*.488,2.44,.061,.049,.093,.042,gold);
-   for(const [h,d,r] of [[2.924,.061,.017],[2.83,-.016,.013]]){
-    bar([t*.084,h,.46],[t*.199,h+d,.43],r,hair);
-    bar([t*.199,h+d,.43],[t*.29,h+d+.015,.378],r,hair,.008);
-   }
-  }
-  ball(0,2.75,.452,.047,.093,.051,0xeab776);
-  ball(0,2.608,.44,.093,.024,.016,shade);
-  ball(0,2.953,.461,.019,.027,.014,red);
-  // Raised headdress. The compressed seated silhouette is intentionally non-photoreal.
-  for(const [h,r,c] of [[3.197,.511,gold],[3.29,.476,red],[3.387,.461,accent],[3.489,.407,gold]])
-   rod(p(0,h-.049,-.03),p(0,h+.062,-.03),r*s,c,14,(r-.02)*s);
-  for(let i=-3;i<=3;i++){
-   const h=3.463+.07*(3-Math.abs(i)),v=.417-i*i*.026;
-   bar([i*.137,3.282,v],[i*.168,h,v],.049,accent);
-   ball(i*.168,h,v,.083,.101,.07,accent);
-   ball(i*.168,h,v+.064,.048,.057,.032,i%2?0xa82b23:0x266b59);
-  }
-  if(main){
-   slab(0,3.783,.041,1.41,.1,1.11,gold);
-   slab(0,3.844,.041,1.454,.06,1.15,0x972d20);
-   slab(0,3.88,.041,1.472,.03,1.17,accent);
-  }
-  for(const t of [-1,1]){
-   for(let i=0;i<(main?4:2);i++){
-    const v=.241-i*.169,u=t*(main?.637:.515),top=main?3.762:3.328,end=2.363+i*.083;
-    bar([u,top,v],[u,end,v],.012,accent);
-    for(let j=0;j<6;j++)ball(u,end+(top-end)*j/6,v,.029,.041,.028,j%2?accent:0xb53e26,5,3);
-   }
-   if(!main)ball(t*.51,3.28,-.141,.216,.135,.186,gold);
-  }
+  portraits.figure(s,main);
+  headdress({ball,bar,slab,skin,main,low});
   regalia({ball,bar,slab,main,low});
  });
 }
@@ -319,7 +295,7 @@ export function assemblyHall(k) {
    }
  }
  // The annexed altar arch is a decorated surround only. No added doors,
- // walls or floor; the model figures and ritual stations remain V7 assets.
+ // walls or floor. The ritual stations retain their original extents.
  for(const side of [-1,1]){
    const x=side*2.756,z=-3.375;
    box(x,5.436,z,.448,.789,.276,walnut);
@@ -351,32 +327,28 @@ export function assemblyHall(k) {
    if(!low||j%2===0)orb(x,y,-6.412,.118,.14,.074,j%2?0xf9df93:0xffae4d,5,3);
   }
  }
+ const portraits=hallPortraits(k);
  for(let j=-1;j<=1;j++){
   const main=!j,x=j*4.82,z=main?-4.21:-4.7,a=main?1.19:.837;
   local(x,0,z,0,()=>{
    for(const [y,w,h,d,c] of [[.21,4.52,.42,3.54,deep],[.486,4.68,.161,3.61,gold],[.74,4.3,.38,3.28,red],[.98,4.37,.135,3.34,gold]])box(0,y,0,w,h,d,c);
    block(0,0,4.65,3.62,6);
    panel('cloud',0,.746,1.659,4.23,.346,6,1);
-   const h=main?3.88:3.11,r=main?2.16:1.75;
-   rod([0,h,-1.33],[0,h,-1.25],r,0xad6d32,36);
-   rod([0,h,-1.24],[0,h,-1.21],r*.95,0x80362a,36);
-   for(let i=0;i<32;i++){
-    const t=i*Math.PI/16,u=Math.sin(t),v=Math.cos(t);
-    rod([u*r*.64,h+v*r*.64,-1.2],[u*r*.912,h+v*r*.912,-1.2],.051,gold,4,.026,false);
-   }
-   sculpture(k,0,1.056,.016,a,main,main?0xc13623:j<0?0x497769:0xb44a2c);
+   shrineBack(k,main);
+   sculpture(k,0,1.056,.016,a,main,main?0xe4a238:j<0?0x497769:0xb44a2c,portraits);
    if(!main)plaque(j<0?'陈靖姑':'钱四娘',0,1.042,1.81,1.19,.37);
   });
  }
+ portraits.finish();
  box(0,.99,-1.63,5.83,.24,1.216,deep);block(0,-1.63,5.88,1.34,2);
  panel('cloud',0,.912,-1.012,5.71,.186,6,1);
  for(const t of [-1,1]){
   for(const n of [-1,1])box(t*2.55,.47,-1.661+n*.411,.145,.94,.145,deep);
-  rod([t*2.36,1.111,-1.644],[t*2.36,1.618,-1.644],.208,gold,10,.149);
-  rod([t*2.36,1.612,-1.644],[t*2.36,2.223,-1.644],.125,0xd83722,10);
-  orb(t*2.36,2.308,-1.644,.049,.13,.049,0xffdc77);
-  for(let i=0;i<4;i++)orb(t*1.38+.211*(i%2),1.229+Math.floor(i/3)*.131,-1.54+.161*(i%3),.121,.122,.121,0xd27628);
+  rod([t*2.009,1.111,-1.496],[t*2.009,1.618,-1.496],.173,gold,12,.134);
+  rod([t*2.009,1.612,-1.496],[t*2.009,2.176,-1.496],.099,0xd83722,12);
+  orb(t*2.009,2.261,-1.496,.049,.118,.049,0xffdc77);
  }
+ altarVessels(k);
  orb(0,1.36,-1.674,.44,.287,.346,0x99753f,13,6);
  rod([0,1.568,-1.674],[0,1.623,-1.674],.417,gold,14);
  for(const t of [-1,0,1])rod([t*.04,1.616,-1.677],[t*.104,2.016,-1.677],.019,red,4);

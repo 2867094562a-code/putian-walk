@@ -6,7 +6,10 @@ test=sys.argv[1] if len(sys.argv)>1 else 'walk'
 assert test in ('walk','seat','notice','ride')
 qa=test in ('seat','ride')
 root=d.parent
-out=root/'quality/v31/rtc'/test
+field_build=os.getenv('PT_FIELD')=='1'
+coast_build=os.getenv('PT_COAST')=='1'
+next_build=os.getenv('PT_NEXT')=='1'
+out=root/('quality/field/rtc' if field_build else 'quality/coast/rtc' if coast_build else 'quality/next/rtc' if next_build else 'quality/v31/rtc')/test
 out.mkdir(exist_ok=True,parents=True)
 tmp=out/'profiles';tmp.mkdir(exist_ok=True)
 for name in ['TEMP','TMP','TMPDIR']:os.environ[name]=str(tmp)
@@ -16,14 +19,15 @@ chrome=os.getenv('CHROMIUM',r'C:\Program Files\Google\Chrome\Application\chrome.
 args=['--disable-background-networking','--disable-component-update','--disable-default-apps','--disable-sync','--disable-extensions','--disable-search-engine-choice-screen','--no-first-run','--no-default-browser-check','--disable-domain-reliability','--disable-client-side-phishing-detection','--disable-features=WebRtcHideLocalIpsWithMdns,MediaRouter,OptimizationHints,AutofillServerCommunication,DnsOverHttps,Translate,AutofillEnableAccountWalletStorage,OptimizationGuideModelDownloading,BackgroundFetch,BackgroundSync','--disable-breakpad','--disable-webrtc-hw-decoding','--disable-webrtc-hw-encoding','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-proxy-server','--disable-quic','--no-pings','--allow-loopback-in-peer-connection','--mute-audio','--enable-webgl','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
 def launch(pw):return pw.chromium.launch(executable_path=chrome if Path(chrome).is_file() else None,headless=True,args=args,env=env)
 from urllib.parse import urlsplit
-report={'copySha256':hashlib.sha256((root/('quality/anchor-proof/index.html' if qa else 'dist/index.html')).read_bytes()).hexdigest(),'events':[],'blocked':0,'issues':[],'requests':{}}
+build=('quality/field-proof/index.html' if qa else 'dist/field/index.html') if field_build else ('quality/anchor-proof/index.html' if qa else 'dist/coast/index.html' if coast_build else 'dist/next/index.html' if next_build else 'dist/index.html')
+report={'copySha256':hashlib.sha256((root/build).read_bytes()).hexdigest(),'events':[],'blocked':0,'issues':[],'requests':{}}
 def log(*a):print(*a,flush=True)
 def save():
  (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 def scenario(event,**fields):
  report['events'].append(dict(event=event,**fields))
  save();log(event)
-svc=subprocess.Popen([shutil.which('node'),'v31-room.mjs']+(['--qa'] if qa else []),env=env,cwd=d,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+svc=subprocess.Popen([shutil.which('node'),'v31-room.mjs']+(['--field','--qa'] if field_build and qa else ['--field'] if field_build else ['--qa'] if qa else ['--coast'] if coast_build else ['--next'] if next_build else []),env=env,cwd=d,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 try:
  port=int(svc.stdout.readline())
  origin='http://127.0.0.1:'+str(port)
@@ -75,6 +79,8 @@ try:
     guard=(d/'v31-loopback.js').read_text(encoding='utf8')
     mode='economy' if phone else 'fine'
     ctx.add_init_script(script=guard+f"\nlocalStorage.setItem('putian-render-profile','{mode}')")
+    if next_build and test=='ride':
+     ctx.add_init_script(script="""localStorage.setItem('putian.walk-options.v1',JSON.stringify({quickSeat:true}))""")
     p=ctx.new_page();pages.append(p);p.set_default_timeout(26000)
     p.on('pageerror',lambda e:report['issues'].append(type(e).__name__))
     def record_issue(m):
@@ -270,6 +276,7 @@ try:
     for p in pages:do(p,'#interact')
     for p in pages:
      wait(p,"__putianTransitProof().phase==='cabin'&&__putianTransitProof().seatTargets.length>0&&__putianTransitProof().rideGroup?.members.length===2",45000)
+    assert all(not transit(p)['seated'] for p in pages),'auto-seating must not reserve multiplayer seats'
     common=sorted(set(aims(h))&set(aims(g)))
     assert common
     chosen=common[0]

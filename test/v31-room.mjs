@@ -1,6 +1,7 @@
 import {createRoomServer} from '../room-server.mjs';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL(process.argv.includes('--qa')?'../quality/anchor-proof/index.html':'../dist/index.html',import.meta.url));
+const field=process.argv.includes('--field'),qa=process.argv.includes('--qa');
+const html=readFileSync(new URL(field?(qa?'../quality/field-proof/index.html':'../dist/field/index.html'):qa?'../quality/anchor-proof/index.html':process.argv.includes('--coast')?'../dist/coast/index.html':process.argv.includes('--next')?'../dist/next/index.html':'../dist/index.html',import.meta.url));
 const server=createRoomServer({turnUrls:[],stunUrl:undefined});
 const [route]=server.listeners('request');
 server.removeListener('request',route);

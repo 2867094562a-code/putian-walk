@@ -3,12 +3,8 @@ import {brookW,brookX,brookY} from './jiuli-aerial-terrain.js';
 import {cascade,impact} from './jiuli-flow-material.js';
 import {batchSurface} from './water-form.js';
 
-// World-space guide geometry. These anchors express the relative order and
-// recognisable profiles in the compared photographs, not measured locations.
-export const CANYON_FALLS=Object.freeze({
-  main:{x:-3.18,z:-16.53,h:20.81,w:3.47,dx:.97,run:2.13},
-  side:{x:8.61,z:-31.89,h:24.83,w:2.18,dx:-.86,run:4.29},
-});
+import {falls as CANYON_FALLS,landing} from './jiuli-anchors.js';
+export {CANYON_FALLS};
 const floor=-1.24,lerp=(a,b,t)=>a+(b-a)*t;
 const ease=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 function roller(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);}
@@ -29,7 +25,7 @@ export function canyonRelief(T,k,low){
   ];
   // The rainy reference shows dark damp cleavages under the lighter dry
   // rock. Colour transitions follow separate wet traces rather than panel edges.
-  const colors=['#67665c','#716a5d','#5f6058','#726a5c','#5b6157','#62675d','#6d6c5e','#555b53'];
+  const colors=['#827566','#91806e','#766b62','#897769','#686960','#716960','#857969','#67635a'];
   function shelf(x,z,h,i,t){
     const faceA=Math.sin(i*1.78)*.42+Math.sin(i*.68)*.56, line=t*h;
     let offset=(1-t)*.18+Math.sin(t*8.15+i*.74)*.34+faceA;
@@ -90,8 +86,8 @@ export function canyonRelief(T,k,low){
       const moreWet=Math.max(Math.exp(-((xs+3.89+.65*h)**2)/7.6),.89*Math.exp(-((xs-8.05-.35*h)**2)/2.75));
       const thinSeeps=Math.max(0,Math.sin(i*.51+Math.sin(j*.29+i*.21)*.28))**5;
       const tone=new T.Color(colors[(Math.floor(i*.42)*3+(j%7===1?2:0)+side)%colors.length]);
-      tone.lerp(new T.Color('#3e4b46'),(.23+.16*Math.cos(j*.46))*moreWet);
-      const shade=.94+.09*Math.sin(i*.51+j*.23)-.2*moreWet*(h*.62+.4)-.14*thinSeeps;
+      tone.lerp(new T.Color('#3e4b46'),(.41+.17*Math.cos(j*.46))*moreWet);
+      const shade=.94+.09*Math.sin(i*.51+j*.23)-.2*moreWet*(h*.62+.4)-.28*thinSeeps;
       tone.multiplyScalar(shade);
       faces.push([a,b,c,d,tone.getHex(),(i+j)%2===0]);
       const besideWater=!((a[0]>-6.6&&a[0]<-.66)||(a[0]>6.45&&a[0]<9.85));
@@ -161,7 +157,7 @@ export function canyonWater(T,k,low){
   const drops=[],mains=[],sides=[],banks=[],rand=roller(57913);
   function plume(d,side) {
     // Side fall retains two visible threads after it bends across the ledges.
-    const C=low?12:22,R=low?23:43;
+    const C=low?14:26,R=low?28:52;
     const part=side?sides:mains;
     const shape=(i,j,branch=0)=>{
       const u=i/C,v=j/R;
@@ -177,19 +173,27 @@ export function canyonWater(T,k,low){
           lerp(y,side?25.81:21.03,t)+.052*Math.sin(Math.PI*t),
           lerp(z,side?-42.5:-21.07,t),u,-t*(side?2.35:1.26)];
       }
-      const fan=side?.98-.15*ease(.17,.45,v)+.31*ease(.66,1,v):1.08-.16*ease(.10,.30,v)+.72*ease(.30,1,v);
-      const bend=side?ease(.24,.51,v)*.44+ease(.64,.83,v)*.37:0;
-      const w=d.w*fan*(1-.116*Math.sin(Math.PI*v));
+      const fan=side?1.02-.31*ease(.05,.29,v)+.14*ease(.63,1,v)
+        :1.11-.24*ease(.015,.29,v)+.62*ease(.32,.98,v);
+      const w=d.w*fan*(1-.052*Math.sin(Math.PI*v));
+      // A small initial downward velocity and a strong horizontal component
+      // give the near plume a visible arc. Its silhouette broadens into spray.
+      const g=side?.02:.0031;
+      const flight=(Math.sqrt(v+g)-Math.sqrt(g))/(Math.sqrt(1+g)-Math.sqrt(g));
+      const wetStep=branch<0?ease(.32,.44,v):ease(.49,.58,v);
+      const bend=d.step*(.25*ease(.09,.25,v)+.75*wetStep);
       const edge=Math.pow(Math.abs(u-.5)*2,2);
       const bendX=edge*(.159*Math.sin(v*24.4+u*16.4)+.097*Math.sin(v*67.3+u*10.4))*(.36+.64*v);
       const rim=.16*Math.sin(u*22.6)-.2*Math.sin(u*6.3+1.94);
       const flutes=Math.sin(u*(side?35.6:29.4)+v*5.1)*(.13+.12*v)+.056*Math.sin(u*43.9+v*24.2);
       // Two threads peel apart continuously below the lip. The shared
       // centre vertex forks into distinct edges and reaches two wet feet.
-      const fork=branch*ease(.06,.34,v)*(.31+.132*Math.sin(5.3*v)+.24*v);
-      return [d.x+(u-.5)*w+d.dx*(.39*v+.61*v*v)+bendX+fork,
+      const fork=branch*ease(.044,.205,v)*(.35+.24*Math.sin(5.3*v)+.58*wetStep);
+      const kick=branch<0?-.57*ease(.374,.518,v)*(1-ease(.52,.93,v)):0;
+      const arc=d.dx*flight+(side?0:.51*Math.sin(Math.PI*flight));
+      return [d.x+(u-.5)*w+arc+bendX+fork+kick,
        d.h-(d.h-floor+.12)*v+rim*Math.pow(1-v,5)+.043*Math.sin(v*14.1+u*26.),
-       d.z+d.run*(.24*v+.76*v*v)+bend+flutes,u,v];
+       d.z+d.run*flight+bend+flutes,u,v];
     };
     for(let j=side?-29:-9;j<0;j++){
       for(let i=0;i<C;i++)part.push([shape(i,j),shape(i+1,j),shape(i,j+1),shape(i+1,j+1),'#76b5b1']);
@@ -223,7 +227,15 @@ export function canyonWater(T,k,low){
         drops.push([p,q,(side?.023:.037)*(rand()+.53),.24+.25*rand()]);
       }
     }
-    const [footX,,footZ]=shape(C/2,R);
+    const [footX,footZ]=landing(d);
+    if(side){
+      // A projecting shelf under the left thread and a smaller one just
+      // below the right thread interrupt the long fall at different heights.
+      for(const [x,y,z,w,h,l] of [[7.03,14.08,-31.71,1.52,1.26,2.17],[6.74,11.49,-31.11,1.388,.896,2.097],[9.35,10.48,-31.8,1.16,1.381,2.855]]){
+        k.add('bedrock',x,y,z,w,h,l,'#373d39',.104,-.194,-.13);
+        k.add('rough',x+.14,y+h*.45,z-.025,w*.97,h*.473,l*.928,'#525545',.064,.141,-.041);
+      }
+    }
     // Keep the historic placement seed stream while taking the blocky
     // static white disks and spheres out of the impact footprint.
     const n=low?10:21;

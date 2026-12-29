@@ -58,12 +58,25 @@ function groundWear(material,mode,low){
  vec2 run=clayPoint.xz;
  float vertical=.55*sin(run.x*17.81+run.y*13.9+.38*sin(clayPoint.y*.873))+.34*sin(run.x*35.4+run.y*19.7);
  chroma*=1.-.19*smoothstep(.48,.82,vertical)+.055*vertical;
+ // Fissures cross polygon boundaries. Wet seams taper off as the wall
+ // dries at the rim. Ferns visibly emerge from the moss-bearing ledges.
+ float strata=run.x+.58*run.y+.096*clayPoint.y+.14*sin(clayPoint.y*.59+run.y*.46);
+ float rib=sin(strata*1.71+.76*sin(strata*.93))+.42*sin(strata*4.11+.18*fiber);
+ float fracture=smoothstep(.54,1.19,rib+.22*vertical+.23*flake);
+ float ledge=.44*sin(run.x*1.63+.28*clayPoint.y)+.29*sin(run.y*1.21+.88*clayPoint.y)
+        +.24*cos(run.x*.74-.52*clayPoint.y)+.18*sin(2.86*run.x+clayPoint.y*.61);
+ float lichen=smoothstep(.17,.79,ledge+.24*(flake-.51)+.14*fracture)
+    *smoothstep(-.3,1.25,clayPoint.y);
+ float trace=fracture*(1.-smoothstep(16.,26.,clayPoint.y))*(.63+.37*flake);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.048,.044),.49*trace);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.084,.132,.04)*(.7+.67*flake),.74*lichen);
  `:''}
  float seep=sin(clayPoint.x*1.41+clayPoint.z*.81+.66*sin(clayPoint.y*.62));
  float moss=smoothstep(.55,1.,seep)*smoothstep(.0,.83,sin(clayPoint.y*.36+sin(clayPoint.z*.25)));
  float moisture=${cliff?'1.-smoothstep(-.8,5.51,clayPoint.y)':'1.-smoothstep(-2.51,-.08,clayPoint.y)'};
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.145,.081),.237*moss*moisture);
  diffuseColor.rgb*=chroma*(1.-.24*moisture);
+ ${ravine?'moisture=max(moisture,trace*.89);':''}
     `).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.49,moisture);');
  };
 }

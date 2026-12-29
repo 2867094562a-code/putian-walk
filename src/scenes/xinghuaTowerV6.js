@@ -1,4 +1,5 @@
 import {vault} from './xinghuaVaultV7.js';
+import {towerLights} from './xinghuaEvening.js';
 import {wenxianStreet} from './xinghuaStreetV7.js';
 import {historicRoof} from './coastRoofV6.js';
 import {steppedEndWing,wenxianSkyline} from './xinghuaFacadeV15.js';
@@ -21,7 +22,7 @@ export function drumTower(k,T,low){
  }
  const TIMBER=0x5c3127,RED=0x923c31;
  const z0=26.72,b=18.41,a=2.24,leg=2.12,depth=4.18,f=5.59;
- const edgeLights=[];let tunnelLights=()=>{};
+ const windows=[];let tunnelLights=()=>{};
  // A passage in the authored east study bay. x≈7.03 after the south-side flip.
  const entryBay=2,doorHalf=1.174;
  local(0,0,z0,0,()=>{
@@ -176,6 +177,7 @@ export function drumTower(k,T,low){
        block(x,0,div,.172,4.04);
        panel('wood',x,1.691,.081,div*.917,3.135,2.53,1.93,0xbd9070);
        panel('lattice',x,2.691,.116,div*.875,1.341,2.31,1.63,0xe3b486);
+       windows.push([x*l,f+2.691,z0+l*(len*.335+.121),div*.848,1.294,l,j]);
        box(x,.661,.143,div*.90,.253,.092,0x724537);
        box(x,1.747,.149,.055,2.827,.054,0xbc8b5e);
      }
@@ -236,10 +238,16 @@ export function drumTower(k,T,low){
          // Each lantern consumes the existing reserved random draw.
          if(l>0){
            rod([x,3.55,.11],[x,4.04,.11],.023,0x684638,5,.023,false);
-           k.lantern(x,2.948,.11,1.028);
+           // Broad red globes behind the gallery edge. Keep the same random
+           // draw as before and mark this fixture for the lit-silk batch.
+           rnd();
+           k.fixtures.push([x,8.598,z0+4.21,1.028,1.394,.869]);
+           orb(x,2.948,.11,.365,.286,.365,0xcf251e,low?10:14,6);
+           for(const s of [-1,1])rod([x,2.948+s*.249,.11],[x,2.948+s*.316,.11],.178,0xe8aa52,10);
+           rod([x,2.631,.11],[x,2.389,.11],.02,0xbd3523,6,.067);
+           rod([x,3.243,.11],[x,3.582,.11],.016,0x845d39,5);
          }else rnd();
        }
-       edgeLights.push([x,9.662,l*4.084+z0,div*.761]);
      }
    });
   }
@@ -256,8 +264,26 @@ export function drumTower(k,T,low){
       panel('wood',x,1.023,.008,2.98,1.774,2.69,1.45,0xdcaf8e);
       panel('lattice',x,1.165,.046,2.57,1.128,2.52,1.31,0xb99c79);
       box(x-1.42,1.02,.083,.177,1.913,.207,RED);
-      edgeLights.push([x,13.269,s*3.126+z0,2.69]);
+      windows.push([x*s,12.125,z0+s*2.621,2.492,1.084,s,i+3]);
     }
+    // A shallow upper balcony throws a narrow shadow on the lower slope.
+    // Keep the lower study view below the eave unobstructed.
+    box(0,-.052,.342,28.116,.236,.804,0xa18260);
+    box(0,.013,.788,28.181,.146,.112,0xe6d2aa);
+    for(const y of [.163,.556])box(0,y,.726,28.052,.073,.09,0x653a25);
+    for(let m=0;m<=9;m++){
+      const u=(m-4.5)*3.11;
+      box(u,.863,.723,.142,2.24,.16,0x81402a);
+      box(u,1.932,.713,.392,.202,.217,0xa45e39);
+      if(m<9){
+        const count=low?7:11;
+        for(let j=0;j<count;j++){
+          const a=u+.151+2.821*(j+.5)/count;
+          box(a,.361,.727,.047,.374,.072,0x966744);
+        }
+      }
+    }
+    box(0,2.088,.684,28.418,.14,.35,0x683920);
     plaque('壶兰雄镇',0,1.77,.237,2.14,.495,'#ecd6a6','#563a29');
   });
   roof({y:13.33,w:30.48,d:8.42,h:2.63,gray:true,stoneRidge:true,tower:true});
@@ -283,13 +309,8 @@ export function drumTower(k,T,low){
   }
  }
  const street=wenxianStreet(k,low);
- // Shared day cycle controls the facade's LED-style edge trace. Set by caller.
- const lamps=new T.InstancedMesh(new T.BoxGeometry(1,.044,.038),
-    new T.MeshBasicMaterial({color:0xffcb82,transparent:true,opacity:0,depthWrite:false}),edgeLights.length);
- const temp=new T.Matrix4();
- edgeLights.forEach(([x,y,z,w],i)=>lamps.setMatrixAt(i,temp.makeScale(w,1,1).setPosition(x,y,z)));
- lamps.name='古谯楼 · 檐口暖光';lamps.visible=false;k.group.add(lamps);
- const setNight=t=>{lamps.material.opacity=t*.82;lamps.visible=t>.001;tunnelLights(t);};
+ const glow=towerLights(T,k.group,windows,z0,low);
+ const setNight=t=>{glow(t);tunnelLights(t);};
  return {setNight,street,z0};
 
 }

@@ -1,7 +1,7 @@
 import {buildSurfaces} from '../materials/surfaces.js';
 import {craftSurface} from '../materials/craft-surfaces.js';
 // Small, deterministic architectural primitives. All solid faces are baked into
-// one vertex-colour mesh per scene; only local, typeset shop signs need textures.
+// vertex-colour batches. Large sites use local batches for frustum culling.
 export function kit(T,low,seed) {
   const group = new T.Group(), fixtures=[], colliders=[], pos=[], rgb=[], colors=new Map();
   const tau=Math.PI*2;
@@ -89,9 +89,9 @@ export function kit(T,low,seed) {
         }
       }
       grain(red?22:34);
-    }else if(kind==='redTile'||kind==='greyTile'){
+    }else if(kind==='redTile'||kind==='greyTile'||kind==='clayTile'){
       const red=kind==='redTile';
-      const pal=red?['#8f381d','#f69b4c','#ca5626','#9b351d','#d66733','#b54a22']:['#2b3639','#848d8a','#626760','#3a4141','#6b736d','#495049'];
+      const pal=kind==='clayTile'?['#482e24','#d3ae84','#a08063','#6d4e42','#b48465','#845847']:red?['#8f381d','#f69b4c','#ca5626','#9b351d','#d66733','#b54a22']:['#2b3639','#848d8a','#626760','#3a4141','#6b736d','#495049'];
       for(let i=0;i<8;i++){
         const a=i*64,t=g.createLinearGradient(a,0,a+64,0);
         for(const [j,k] of [0,.16,.29,.42,.76,1].entries())t.addColorStop(k,pal[j]);
@@ -100,7 +100,13 @@ export function kit(T,low,seed) {
           const b=j*512/6;
           rect('rgba(35,31,20,.23)',a,b,64,3);
           rect('rgba(255,246,207,.18)',a,b-2,64,2);
-          rect(rand()>.5?'rgba(75,35,19,.07)':'rgba(248,215,172,.06)',a,b,64,512/6);
+          if(kind==='clayTile'){
+            // Separate bands of aged clay keep the eight pan courses aligned
+            // to the existing roof normal texture. A few pieces have been replaced.
+            const shade=rand();
+            rect(shade<.48?'rgba(48,41,37,'+(.07+shade*.74)+')':'rgba(235,211,178,'+((shade-.48)*.39)+')',a,b,64,512/6);
+            for(let m=0;m<13;m++)rect('rgba(57,43,34,.13)',a+rand()*61,b+rand()*83,3+rand()*5,1+rand()*6);
+          }else rect(rand()>.5?'rgba(75,35,19,.07)':'rgba(248,215,172,.06)',a,b,64,512/6);
         }
       }
       grain(13);
@@ -161,7 +167,7 @@ export function kit(T,low,seed) {
     const arr=finishes.get(kind),C=new T.Color(tint).toArray();
     // Roof pitches are mirrored about the ridge. Keep the same A–C diagonal
     // and the same texture at each corner when facing both pitches up.
-    const flip=(kind==='greyTile'||kind==='redTile')&&
+    const flip=(kind==='greyTile'||kind==='redTile'||kind==='clayTile')&&
       (b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])< -1e-9;
     for(const f of flip?[a,c,b,a,d,c]:[a,b,c,a,c,d]){arr.p.push(...pt(...f));arr.rgb.push(...C)}
     const U=u+repeatX,V=v+repeatY;
@@ -227,17 +233,17 @@ export function kit(T,low,seed) {
       geo.setAttribute('uv',new T.Float32BufferAttribute(batch.uv,2));
       geo.setAttribute('color',new T.Float32BufferAttribute(batch.rgb,3));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const mesh=new T.Mesh(geo,surface(kind,{map:texture(kind),vertexColors:true,side:T.DoubleSide}));
+      const mesh=new T.Mesh(geo,surface(kind==='clayTile'?'greyTile':kind,{map:texture(kind),vertexColors:true,side:T.DoubleSide}));
       mesh.name='细部 · '+kind;group.add(mesh);
     }
     finishes.clear();
   }
-  function lantern(x,y,z,s=1) {
+  function lantern(x,y,z,s=1,silk=null) {
     fixtures.push([...pt(x,y,z),s]);
     local(x,y,z,0,()=>{
       const gold=0xeab047;
       rod([0,.27*s,0],[0,.60*s,0],.017*s,0x684638,4);
-      orb(0,0,0,.255*s,.33*s,.255*s,rnd()>.45?0xcd3d27:0xe75627,low?7:10,5);
+      orb(0,0,0,.255*s,.33*s,.255*s,silk??(rnd()>.45?0xcd3d27:0xe75627),low?7:10,5);
       for(const sign of [-1,1])rod([0,sign*.285*s,0],[0,sign*.343*s,0],.15*s,gold,8);
       rod([0,-.34*s,0],[0,-.61*s,0],.022*s,0xc33620,5,.048*s);
       if(!low)for(let k=0;k<5;k++){
@@ -278,7 +284,7 @@ export function kit(T,low,seed) {
     });
   }
   // Two bowed roof sheets with rising tips and a separate ridge cap.
-  function roof(x,y,z,w,d,h,temple=true) {
+  function roof(x,y,z,w,d,h,temple=true,clay=null) {
     local(x,y,z,0,()=>{
       const lift=h*(temple?.4:.115),edge=temple?0x943625:0x393e3d,trim=temple?0xeeae53:0x8e8477;
 
@@ -292,8 +298,8 @@ export function kit(T,low,seed) {
           for(let j=0;j<rows;j++){
             const l=j/rows,r=(j+1)/rows;
             const rx=w/1.82,ry=d/3.5;
-            finishQuad(temple?'redTile':'greyTile',at(a,l,sign),at(b,l,sign),at(b,r,sign),at(a,r,sign),
-              rx/n,ry/rows,rx*i/n,ry*j/rows);
+            finishQuad(temple?'redTile':clay?'clayTile':'greyTile',at(a,l,sign),at(b,l,sign),at(b,r,sign),at(a,r,sign),
+              rx/n,ry/rows,rx*i/n,ry*j/rows,clay??0xffffff);
             if(temple&&!low)rod(at(a,l,sign,.02),at(a,r,sign,.02),.044,0xe68c47,4,.044,false);
             if(!i||i===n-1){
               const e=i?b:a;
@@ -352,17 +358,42 @@ export function kit(T,low,seed) {
     const plane=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tx,transparent:true,opacity:.235,depthWrite:false}));
     plane.name='日影';plane.rotation.x=-Math.PI*.5;plane.position.set((x0+x1)/2,base+.012,(z0+z1)/2);group.add(plane);
   }
-  function finish() {
+  function finish({coastal=false}={}) {
     addFinishes();addCraftDetails();
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geo.computeVertexNormals();geo.computeBoundingSphere();
-    const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-    mesh.name='建筑与地景';mesh.receiveShadow=true;group.add(mesh);
+    // A single sphere around both the distant rocks and the whole temple
+    // intersects the camera even from a beach chair facing out to sea.
+    // Split only this large, non-indexed triangle soup. Every face stays
+    // intact with its original winding and colours, sharing one material.
+    const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+    function chunk(points,tints){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.BufferAttribute(points,3));
+      geo.setAttribute('color',new T.BufferAttribute(tints,3));
+      geo.computeVertexNormals();geo.computeBoundingSphere();
+      const mesh=new T.Mesh(geo,paint);
+      mesh.name='建筑与地景';mesh.receiveShadow=true;group.add(mesh);
+    }
+    if(!coastal)chunk(new Float32Array(pos),new Float32Array(rgb));
+    else{
+      const groups=Array.from({length:7},()=>({size:0})),tags=new Uint8Array(pos.length/9);
+      for(let i=0,t=0;i<pos.length;i+=9,t++){
+        const x=(pos[i]+pos[i+3]+pos[i+6])/3,z=(pos[i+2]+pos[i+5]+pos[i+8])/3;
+        const id=x< -56||x>26||z< -66||z>28?6:(x< -22?0:3)+(z< -28?0:z<5?1:2);
+        tags[t]=id;groups[id].size+=9;
+      }
+      for(const g of groups){
+        g.points=new Float32Array(g.size);g.tints=new Float32Array(g.size);g.start=0;
+      }
+      for(let i=0,t=0;i<pos.length;i+=9,t++){
+        const g=groups[tags[t]],d=g.start;
+        for(let j=0;j<9;j++){g.points[d+j]=pos[i+j];g.tints[d+j]=rgb[i+j]}
+        g.start+=9;
+      }
+      for(const g of groups)if(g.size)chunk(g.points,g.tints);
+    }
     // Keep collider and GPU buffers, not JS backing arrays.
     pos.length=rgb.length=0;colors.clear();
     return {group,colliders};
   }
-  return {group,fixtures,local,box,panel,paving,finishQuad,flat,tri,quad,block,rod,orb,tree,lantern,plaque,roof,rnd,shade,finish,detail,detailShadow,detailLow:low};
+  return {group,fixtures,local,toWorld:pt,box,panel,paving,finishQuad,flat,tri,quad,block,rod,orb,tree,lantern,plaque,roof,rnd,shade,finish,detail,detailShadow,detailLow:low};
 }

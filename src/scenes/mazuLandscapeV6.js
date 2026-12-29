@@ -1,4 +1,35 @@
 import {portCuts,berthInterferes,berthSilt} from '../mazu-port-geometry.js';
+
+// Distant ridges sit inside the same waterline envelopes used to clear
+// the pier. The rock ledge narrows upwards into an asymmetric wooded crest.
+export function offshoreRidge(k,x,z,sea,w,d,h,seed,low){
+ const segments=low?16:23;
+ const tints=[0x827f70,0x999282,0x6a8761,0x4b7856,0x3d6950,0x527458];
+ const profile=[[1,-.69],[.922,.078],[.815,h*.13],[.62,h*.41],[.431,h*.68],[.215,h*.86],[0,h]];
+ let outer;
+ for(let i=0;i<profile.length;i++){
+  const [scale,rise]=profile[i],row=[];
+  for(let j=0;j<segments;j++){
+   const a=Math.PI*2*j/segments;
+   const band=.866+.063*Math.cos(3*a+seed)+.043*Math.cos(5*a-.38*seed)+.026*Math.sin(a*9+seed);
+   const radius=scale*band;
+   const bump=1+scale*(.28*Math.cos(a*2+.47*seed)+.17*Math.sin(a*5+.36*seed));
+   const px=x+w*(Math.cos(a)*radius+.19*(1-scale)*Math.cos(seed));
+   const pz=z+d*(Math.sin(a)*radius+.16*(1-scale)*Math.sin(seed));
+   const y=sea+rise*bump;
+   row.push([px,y,pz]);
+   if(i===1&&(j+seed)%3===0)k.orb(px,y-.13,pz,.062*w,.44+.17*(j%5),.084*d,j%2?0x9f9686:0x807d6c,5,3);
+   if(i===4&&(j+seed)%3===1)k.orb(px,y-.12,pz,.114*w,h*.13,.133*d,j%2?0x43725a:0x57835f,6,3);
+  }
+  if(outer)for(let j=0;j<segments;j++){
+   const u=(j+1)%segments;
+   if(i===profile.length-1)k.tri(outer[j],row[j],outer[u],tints[i-1]);
+   else k.quad(outer[j],row[j],row[u],outer[u],tints[i-1]);
+  }
+  outer=row;
+ }
+}
+
 // North is negative Z within the compressed model. The outline is guided by
 // the public folded precinct map/overviews (not a geographic polygon or DEM):
 // broad west headland, wooded rear hill, urban foreground and rocky east edge.
@@ -8,7 +39,8 @@ export function peninsula(k,low,sea,T){
  const sections=[
    [-109,-58,-19,8],[-95,-65,-9,16],[-78,-72,9,16],[-63,-72,24,11.6],
    [-46,-77,28,8],[-24,-83,24,5.6],[-4,-89,28,2.4],[14,-89,27,1.3],
-   [33,-96,30,.76],[51,-110,28,.46],[70,-119,35,.18],[92,-131,39,.2]
+   [33,-96,30,.76],[37.48,-98,30,.4],[40.18,-100,30,.28],
+   [45.53,-106,28,.16],[50.5,-110,28,.13],[53.6,-112,26,.07],[57,-112,25,.03]
  ];
  // Clip the actual coarse triangles, not merely the vertices that happen
  // to fall in the precinct. An outside high vertex must never pull a slope
@@ -73,7 +105,9 @@ export function peninsula(k,low,sea,T){
  }
  function clippedFace(poly,c,grade=false) {
    if(poly.length<3)return;
-   const face=grade?poly.map(redress):poly;
+   // Keep the coarse grass below the south plaza and the service lane.
+   const face=grade?poly.map(redress):poly.map(p=>p[2]>=27.47&&p[0]>=-58&&p[0]<27
+     ?[p[0],Math.min(p[1],-.138),p[2]]:p);
    portCuts(face,slice,faces=>{
      for(let j=2;j<faces.length;j++)surface(faces[0],faces[j-1],faces[j],c);
      for(let j=0;j<faces.length;j++)recordRim(faces[j],faces[(j+1)%faces.length],[...clip,...sectionsEnds]);
@@ -116,7 +150,10 @@ export function peninsula(k,low,sea,T){
      const x=x1+(x2-x1)*v,gap=Math.max(0,Math.min(1,(Math.min(x+22,21-x)+7)/7)),t=Math.sin(Math.PI*v);
      let y=h*t**.66 + (Math.sin(x*.313)+Math.sin(z*.318+x*.16))*.67;
      if(x>21&&z>-30&&z<5)y=Math.min(y,-1.12-.78 * Math.sin(gap+.12)+.14*x%1);
-     if(v===0||v===1)y=W;
+     // Tuck the old bank under the lane and the new continuous beach.
+     if(z>=37.48)y=Math.min(y,-.164);
+     if(z>=50.5)y=Math.min(y,-.236-(z-50.5)*.425);
+     if(v===0||v===1)y=Math.min(z>=50.5?y:W,W);
      return [x,y,z];
    }
    const A=p(z0,left,right,a,h0),B=p(z0,left,right,b,h0),C=p(z1,L,R,b,h1),D=p(z1,L,R,a,h1);
@@ -170,11 +207,17 @@ export function peninsula(k,low,sea,T){
  const N=low?64:128,heights=new Float32Array(N*N);
  const albedo=new Uint8Array(4*N*N),normals=new Uint8Array(4*N*N),uv=[];
  const gray=(i,j)=>{const n=Math.sin((i%N)*12.9898+(j%N)*78.233)*43758.5453;return n-Math.floor(n)};
+ // Wrap the interpolation lattice itself, including the shared seam.
+ function soil(u,v,n){
+   const x=u*n,z=v*n,i=Math.floor(x),j=Math.floor(z),s=smooth(x-i),t=smooth(z-j);
+   const row=y=>gray(i%n,y%n)*(1-s)+gray((i+1)%n,y%n)*s;
+   return row(j)*(1-t)+row(j+1)*t;
+ }
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-   const u=i/N*2*Math.PI,v=j/N*2*Math.PI,d=j*N+i,g=gray(i,j);
-   const stripe=.5+.5*Math.sin(5*u+3*v+.75*Math.cos(2*v)+.5*Math.sin(4*u));
-   const tint=.5+.5*Math.sin(3*u-5*v+Math.cos(3*u+v));
-   heights[d]=.39*tint+.18*stripe+.23*g+.2*Math.pow(g,6);
+   const u=i/N,v=j/N,d=j*N+i,g=gray(i,j);
+   const lichen=soil(u,v,4),grit=soil(u,v,21),patch=soil(u,v,9);
+   const tint=.46*lichen+.33*patch+.21*grit;
+   heights[d]=.34*tint+.23*grit+.23*g+.2*Math.pow(g,6);
    albedo[d*4]=215+22*tint+12*g;
    albedo[d*4+1]=213+28*tint+9*g;
    albedo[d*4+2]=209+23*tint+14*g;albedo[d*4+3]=255;
@@ -301,6 +344,18 @@ export function peninsula(k,low,sea,T){
        daub[(f+i*3)%daub.length],low?6:7,4);
    }
  }
+ // Clumps spill down the upper headland. Independent samples leave the
+ // precinct's seeded vegetation sequence and all walking surfaces intact.
+ for(let i=0;i<(low?56:105);i++){
+   const x=-56+65*gray(i,23),z=cut[2]-4-32*gray(i,39);
+   const r=1.06+1.67*gray(i,17);
+   for(let j=0;j<(low?2:3);j++){
+     const a=i*2.41+j*2.09,u=x+.69*r*Math.cos(a),v=z+.64*r*Math.sin(a),y=anchorY(u,v);
+     if(!(y>sea+1.04)||v+r>cut[2]-.6)continue;
+     const size=r*(.63+.29*gray(i,27+j));
+     orb(u,y-.16*size,v,size,.67*size,.89*size,daub[(i*5+j)%daub.length],low?6:7,4);
+   }
+ }
  // Pale weathered intrusions in the wooded rear hill in 01-020. They
  // are decorative silhouettes, not surveyed rocks or added trail obstacles.
  for(let i=0;i<8;i++){
@@ -319,7 +374,7 @@ export function peninsula(k,low,sea,T){
    return Math.max(east(x,z)+.081,riverDeck);
  }
  let px=61.841,pz=-88;
- for(let i=1;i<=53;i++){
+ for(let i=1;i<=43;i++){
   const z=-88+i*2.445,x=61.7+2.69*Math.sin(i*.22)+2.29*Math.sin(i*.093);
   const a=[px-.81,coastRoad(px-.81,pz),pz],b=[px+.81,coastRoad(px+.81,pz),pz],
         c=[x+.81,coastRoad(x+.81,z),z],d=[x-.81,coastRoad(x-.81,z),z];
@@ -334,6 +389,25 @@ export function peninsula(k,low,sea,T){
    }
   px=x;pz=z;
  }
+ // Finish the hill trail on dry ground instead of sending a thin strip
+ // down the steep slope into the berth. Recess the buttress into the hill.
+ const top=coastRoad(px,pz)+.083;
+ rod([px,top-2.18,pz],[px,top,pz],1.77,0x858273,14,1.62);
+ for(let j=0;j<=8;j++){
+  const a=-2.05+j*.5125;
+  const at=(b,h)=>[px+1.524*Math.sin(b),top+h,pz+1.524*Math.cos(b)];
+  rod(at(a,0),at(a,.91),.077,0x736c5a,6);
+  if(j>0)for(const h of [.4,.8])rod(at(a,h),at(a-.5125,h),.048,0xbbaa87,5);
+ }
+ for(let i=0;i<28;i++){
+   const x=34+i*1.266,z=24.476+1.41*Math.sin(i*.79)+.67*Math.cos(i*3.25),y=anchorY(x,z);
+   if(!Number.isFinite(y))continue;
+   const s=.79+.361*Math.sin(i*2.977)+.201*Math.cos(i*1.87);
+   orb(x,y-.29,z,s*1.84,s*(.83+.17*Math.cos(i)),1.5*s,levels[(i+2)%5],7,4);
+   const u=x-.61,v=z-1.24,h=anchorY(u,v);
+   if(Number.isFinite(h)&&h>sea+.93&&i%4!==1)
+    orb(u,h-.31,v,s*(1.31+.143*(i%4)),s*(.91+.224*Math.sin(i)),1.03*s,daub[i%7],7,4);
+ }
  // Faceted granite at the east waterline. Leave the live mast and boat
  // demonstration in open water; no invented boulders through its hull.
  for(let i=0;i<67;i++){
@@ -345,11 +419,12 @@ export function peninsula(k,low,sea,T){
  }
  // The broad paved area outside the courts and the west-side settlement
  // replace the V5 sheer south and west sea boundaries.
+ box(-15.89,-.675,33.58,82.11,1.215,12.91,0x8e836d);
  for(let j=0;j<6;j++)for(let i=0;i<26;i++){
   const x=-55.4+3.16*i,z=28.21+j*2.15;
   paving(x,-.041,z,3.126,2.119,(i+j)%3?0xb5ab96:0xbdb4a2);
  }
- flat(-14.8,-.012,42.84,84.32,5.55,0x767572);
+ // The lane surface and supporting wall are one solid run in meizhou-beach.
  for(let i=-16;i<=15;i++)flat(i*2.5-15,.016,42.94,.974,.074,0xbfb8ab);
  for(const [x,z,r] of [[-60.16,7.3,1.24],[-60.19,21.7,1.18],[-54.14,36.4,.99],[-47.7,46.6,.68],[-38.8,47,.65],[-29.6,45,.65],[-20,47,.78],[-10,47,.78],[.1,47.8,.88]]){
    local(x,0,z,(-.2+rnd()*.21),()=>{
@@ -358,10 +433,11 @@ export function peninsula(k,low,sea,T){
      panel('brick',0,h*.652,d/2+.011,w,h*.66,w/2.5,2,0xb08a7a);
      for(const s of [-1,1]){
        finishQuad('greyTile',[-w*.53,h+.19,s*d*.56],[w*.53,h+.19,s*d*.56],[w*.53,h+1.26*r,0],[-w*.53,h+1.26*r,0],w/1.53,d/4,0,0,0x9c9387);
-       rod([-w*.54,h+1.28*r,0],[w*.54,h+1.28*r,0],.09*r,0x6b615b,6);
+       if(s>0)rod([-w*.54,h+1.28*r,0],[w*.54,h+1.28*r,0],.09*r,0x6b615b,6);
        tri([s*w*.498,h,d*.5],[s*w*.498,h,-d*.5],[s*w*.498,h+1.28*r,0],0xcdbaa4);
      }
-     for(const t of [-1,0,1])box(t*w*.249,h*.65,d/2+.03,.87*r,1.123*r,.08,0x626963);
+     if(z>=45)laneHouse(k,w,h,d,r);
+     else for(const t of [-1,0,1])box(t*w*.249,h*.65,d/2+.03,.87*r,1.123*r,.08,0x626963);
    });
  }
  // Optional diagnostics in the isolated QA build only; no runtime
@@ -369,4 +445,57 @@ export function peninsula(k,low,sea,T){
  if(typeof __ANCHOR_PROOF__!=='undefined'&&__ANCHOR_PROOF__)
   k.group.userData.maZuTerrainQA={roots,sink,capSamples,topFaces:topFaces.length,shore:[anchorY(29.42,-7.65),sea]};
  return {anchorY,makeTree};
+}
+
+// The rear faces the temple and the deep porch opens to the boardwalk.
+// Both elevations follow the lot's local axes and the same roof width.
+function laneHouse(k,w,h,d,r){
+ const {box,local,rod,panel,lantern,finishQuad,detailLow:low}=k;
+ const wood=0x76402e,oak=0x96684a,trim=0xd5bd91;
+ box(0,-.135,0,w+.22,.29,d+.28,0x9d9382);
+ box(0,.173*r,0,w+.096,.352*r,d+.077,0x887e72);
+ for(const s of [-1,1]){
+   const front=s>0;
+   local(0,0,d*.5*s,front?0:Math.PI,()=>{
+     if(!front)panel('brick',0,h*.538,.012,w-.079,h*.668,w/2.5,1.96,0xb58978);
+     box(0,h-.082,.079,w+.33,.17,.167,wood);
+     box(0,.515*r,.084,w,.087,.162,trim);
+     box(0,.05,.31,w+.32,.102,front?1.73:.96,0xafa08b);
+     box(0,1.38*r,.067,1.423*r,2.74*r,.096,trim);
+     for(const a of [-1,1]){
+       box(a*.302*r,1.34*r,.133,.598*r,2.57*r,.077,wood);
+       box(a*.302*r,1.83*r,.18,.478*r,.98*r,.024,0x314a45);
+       box(a*.078*r,1.21*r,.186,.065,.055,.065,0xc6934c);
+       const x=w*a*.304;
+       box(x,h*.478,.052,w*.223,r*1.716,.102,trim);
+       box(x,h*.478,.111,w*.192,r*1.52,.065,front?0x244040:0x38484b);
+       box(x,h*.478,.172,w*.205,r*.097,.073,wood);
+       for(const j of [-1,0,1])box(x+j*w*.049,h*.478,.169,.043,r*1.54,.055,wood);
+       box(x,h*.231,.116,w*.246,.097,.26,0xd3bca1);
+       box(a*w*.47,h*.495,.072,.133,h,.17,oak);
+     }
+     if(!front)return;
+     const e=h-.219,extent=.936;
+     finishQuad('greyTile',[-w*.537,e-.256,extent],[w*.537,e-.256,extent],
+       [w*.537,e,.042],[-w*.537,e,.042],w/1.38,.52,0,0,0x7a8885);
+     box(0,e-.281,extent-.04,w*1.073,.137,.136,wood);
+     for(let i=-3;i<=3;i++){
+       const x=w*i*.15;
+       rod([x,e-.358,extent+.05],[x,e-.078,.026],.072,oak,low?4:6,.072,false);
+     }
+     for(const a of [-1,1]){
+       box(a*w*.465,(e-.25)*.5,extent-.088,.134,e-.25,.138,wood);
+       box(a*w*.465,.194,extent-.088,.23,.264,.226,0x938c80);
+       lantern(a*w*.262,e-.571,extent-.076,.49,0xca3319);
+     }
+   });
+   local(s*w*.5,0,0,s*Math.PI*.5,()=>{
+     panel('brick',0,h*.501,.015,d-.02,h*.67,d/2.5,1.88,0xb69278);
+     box(0,h-.02,.033,d+.18,.161,.13,trim);
+     box(0,h*.531,.07,d*.29,h*.38,.098,trim);
+     box(0,h*.531,.135,d*.25,h*.31,.052,0x364540);
+     for(const j of [-1,0,1])box(j*.32*r,h*.531,.169,.05,h*.31,.038,wood);
+     for(const t of [-1,1])rod([0,h+1.248*r,.063],[t*d*.53,h+.096,.063],.096,oak,6);
+   });
+ }
 }

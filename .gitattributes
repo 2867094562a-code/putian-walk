@@ -1,3 +1,9 @@
 # Keep the archived HTML and the signaling backend byte-for-byte portable.
-dist/** -text
+dist/** -text -diff
+V31.1_山海行记核对.html -text -diff
 room-server.mjs text eol=lf
+
+# Keep HTML, inline CSS and the esbuild inputs identical on Windows and Linux.
+src/**/*.html text eol=lf
+src/**/*.css text eol=lf
+src/**/*.js text eol=lf

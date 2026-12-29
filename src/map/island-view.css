@@ -1,0 +1,76 @@
+body.island-tour :is(#play,#p2p-mount,#note,#tc-entry){display:none!important}
+#islandTour,#islandTour::backdrop{background:transparent;backdrop-filter:none}
+#islandTour{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;overflow:hidden;color:#173e3a;touch-action:none;--iv-inset:max(3.6vw,env(safe-area-inset-right));--iv-edge:max(20px,env(safe-area-inset-top));font:500 14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+#islandTour [hidden]{display:none!important}
+#islandTour button{color:inherit;min-height:39px;padding:8px 14px;font-size:14px;letter-spacing:.03em;line-height:1.35;border:1px solid #245b552e;border-radius:50px;background:#fff9ed;box-shadow:none}
+#islandTour button:focus-visible{outline:3px solid #e99c4b;outline-offset:2px}
+#islandTour button[aria-pressed=true],#islandTour button:hover{background:#a83e22;color:#fff9ed}
+#islandTour .ivMap{position:absolute;inset:0;touch-action:none;outline:0;cursor:grab;background:radial-gradient(ellipse at 40% 52%,transparent 40%,#0831374d)}
+#islandTour .ivMap:active{cursor:grabbing}
+#islandTour .ivPin,#islandTour .ivDot{position:absolute;top:0;left:0}
+#islandTour .ivPin{display:block;min-height:34px;font:700 15px/1.35 var(--font);padding:5px 11px;border-radius:7px;box-shadow:0 3px 9px #0c383c42;border-color:#fffad799;transition:background .18s,color .18s}
+#islandTour .ivDot{pointer-events:none;border-radius:50%;width:8px;height:8px;border:2px solid #fff4d4;background:#b64725;box-shadow:0 0 0 3px #fff9d744}
+.ivLines{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.ivLines polyline{fill:none;stroke:#fff9d9;stroke-width:1.35;filter:drop-shadow(0 0 2px #386560)}
+#islandTour .ivTop,#islandTour .ivTools{display:flex;gap:11px;align-items:center;position:absolute;left:var(--iv-inset);top:var(--iv-edge)}
+#islandTour .ivTop span{color:#fff9ed;font:700 17px/1.3 var(--font);text-shadow:0 1px 3px #082d30;letter-spacing:.1em}
+#islandTour .ivTools{top:auto;bottom:max(26px,env(safe-area-inset-bottom));gap:5px}
+#islandTour .ivTools button{background:#103f42c4;color:white;font-weight:600;font-size:15px;border:1px solid #fff6dc66;min-width:42px}
+#islandTour .ivTools button:hover{background:#153d36}
+#islandTour .ivCompass{position:absolute;left:calc(var(--iv-inset) + 8px);top:calc(var(--iv-edge) + 85px);color:#fff7da;font:600 14px var(--font);width:32px;height:32px;text-align:center;border:1px solid #fff5d299;border-radius:100%;pointer-events:none}
+.ivCompass span{position:absolute;top:-22px;left:8px}
+.ivCompass i{position:absolute;left:9px;top:-3px;width:12px;height:36px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(#ffdb98 0 50%,#fff7de99 50%)}
+#islandTour .ivCard{position:absolute;right:var(--iv-inset);width:clamp(290px,28vw,395px);top:50%;max-height:90vh;transform:translateY(-50%);padding:clamp(19px,2.42vw,34px);background:#fff8e8f5;border:1px solid #ffffee94;box-shadow:0 16px 50px #0f394632;border-radius:20px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#islandTour .ivIndex{display:flex;justify-content:space-between;align-items:center;color:#8b4225;font-size:13px;font-weight:600;letter-spacing:.09em}
+#islandTour [data-island=credits]{padding:3px 1px;background:transparent;border:0;border-bottom:1px solid #345b4e47;border-radius:0;font-size:12px;min-height:28px;color:#345b4e}
+#islandTour h2{font:700 clamp(35px,3.4vw,54px)/1.27 var(--font);margin:19px 0 13px}
+#islandTour p{margin:0;font-size:15px;line-height:1.86;letter-spacing:.045em;color:#435d50}
+#islandTour nav,#islandTour .ivFoot{display:flex;flex-wrap:wrap;gap:7px}
+#islandTour nav{margin:19px 0;padding:18px 0;border-block:1px solid #385d4c35}
+#islandTour nav button{padding:6px 10px;font-size:13px;min-height:35px}
+#islandTour [data-island=travel],#islandTour [data-island=seaward],#islandTour [data-island=dismiss]{background:#114541;color:#fff9e7;font-weight:600;min-height:44px}
+#islandTour .ivSource{padding:24px;width:min(470px,94vw);max-height:90dvh;touch-action:pan-y;overscroll-behavior:contain;background:#fff9e9;color:#163f39}
+#islandTour .ivSource p{font-size:13px;margin:12px 0;line-height:1.6;letter-spacing:0}
+#islandTour .ivSource a{color:#a03c21}
+@media(orientation:portrait),(max-aspect-ratio:11/10){
+ #islandTour .ivCard{top:auto;right:3.5vw;bottom:max(12px,env(safe-area-inset-bottom));width:93vw;max-height:43dvh;transform:none;border-radius:16px;padding:14px 18px}
+ #islandTour .ivTop span{display:none}
+ #islandTour .ivIndex{font-size:12px;letter-spacing:.03em}
+ #islandTour .ivTools{top:var(--iv-edge);bottom:auto;left:auto;right:var(--iv-inset)}
+ #islandTour .ivTools button{min-width:38px;padding:7px 11px}
+ #islandTour .ivCompass{top:calc(var(--iv-edge) + 76px);left:6vw}
+ #islandTour h2{font-size:27px;margin:3px 0}
+ #islandTour p{font-size:13px;line-height:1.55;letter-spacing:.02em}
+ #islandTour nav{margin:9px 0;padding:6px 0;gap:4px}
+ #islandTour nav button{font-size:12px;min-height:31px;padding:5px 8px}
+ #islandTour .ivFoot button{min-height:37px;font-size:13px}
+ #islandTour .ivPin{min-height:30px;padding:4px 8px;font-size:13px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #islandTour{--iv-edge:max(10px,env(safe-area-inset-top))}
+ #islandTour .ivCard{padding:8px 12px;max-height:43dvh}
+ #islandTour nav{margin:5px 0;padding:5px 0}
+ #islandTour nav button{font-size:11px;padding:4px 6px}
+ #islandTour h2{font-size:23px}
+ #islandTour .ivPin{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #islandTour{--iv-inset:max(12px,env(safe-area-inset-right));--iv-edge:max(10px,env(safe-area-inset-top))}
+ #islandTour .ivCard{padding:13px 16px;width:min(39vw,300px);max-height:94dvh}
+ #islandTour h2{font-size:24px;margin:1px 0 5px}
+ #islandTour .ivTools{gap:3px;bottom:10px}
+ #islandTour .ivTools button,#islandTour button{min-height:33px;min-width:32px;padding:6px 9px;font-size:12px}
+ #islandTour .ivPin{min-height:27px;font-size:12px;padding:4px 7px}
+ #islandTour .ivIndex{font-size:11px}
+ #islandTour p{font-size:12px;line-height:1.49}
+ #islandTour nav{margin:7px 0;padding:7px 0;gap:3px}
+ #islandTour nav button{font-size:11px;min-height:30px;padding:3px 6px}
+ #islandTour [data-island=travel]{min-height:35px}
+ #islandTour .ivTop span{display:none}
+}
+@media(orientation:portrait) and (max-width:375px){
+ #islandTour .ivCard{max-height:46dvh;padding:9px 12px}
+ #islandTour nav{flex-wrap:nowrap;gap:3px;justify-content:space-between}
+ #islandTour nav button{padding:6px 5px;white-space:nowrap;font-size:11px;letter-spacing:0}
+ #islandTour p{font-size:12px}
+}

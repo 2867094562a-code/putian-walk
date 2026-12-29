@@ -6,7 +6,7 @@ vec3 courtWash(vec3 p,vec3 albedo){
   float x=abs(p.x), dz=abs(p.z-26.72), h=p.y;
   if(x>21.||dz>13.||h>17.||h<-.3)return vec3(0.);
   vec3 incandescent=vec3(1.,.51,.18);
-  vec3 paper=vec3(1.,.255,.051);
+  vec3 paper=vec3(1.,.121,.023);
   vec3 L=vec3(0.);
   float bay=x-3.51556*clamp(floor(x/3.51556+.5),1.,4.);
   if(h>5.46 && x<18.8 && dz>1.8){
@@ -18,7 +18,7 @@ vec3 courtWash(vec3 p,vec3 albedo){
     float windows=smoothstep(2.13,2.45,dz)*(1.-smoothstep(3.,3.57,dz));
     float frame=exp(-1.34*sq(h-12.16))*(1.-smoothstep(13.52,16.,x))+.39*exp(-.87*sq(h-8.11));
     float light=windows*frame*(.66+1.52*max(0.,albedo.r));
-    L+=incandescent*(fascia*(.34+albedo*2.5)+light*(.051+albedo*2.25));
+    L+=incandescent*(fascia*(.29+albedo*2.14)+light*(.038+albedo*1.53));
     L+=paper*paperGlow*(albedo*2.46+.079);
     L+=incandescent*albedo*(.42*exp(-.81*sq(h-6.03))+.25*exp(-1.4*sq(h-11.26)));
     float cap=1.-smoothstep(14.15,16.42,x);
@@ -32,7 +32,7 @@ vec3 courtWash(vec3 p,vec3 albedo){
     wall=max(wall,.69*exp(-.93*abs(dz-6.64))*smoothstep(13.4,14.28,x));
     float uplight=exp(-.53*max(0.,h-.32))*exp(-sq(bay)/(.76+.63*h));
     float red=wall*(.32+.154*exp(-.86*abs(h-5.55))+1.57*uplight);
-    L+=(albedo*vec3(1.,.75,.36)+vec3(.046,.02,.003))*red*(p.z>26.72?1.:.52)*(1.-smoothstep(5.29,5.83,h));
+    L+=(albedo*vec3(.91,.52,.26)+vec3(.045,.013,.006))*red*(p.z>26.72?1.:.52)*(1.-smoothstep(5.29,5.83,h));
     vec2 toArch=vec2(max(0.,x-1.72),h-4.53);
     L+=incandescent*(.12+albedo)*exp(-.79*dot(toArch,toArch)-.78*abs(dz-4.14))*(1.-smoothstep(5.3,5.83,h));
     if(p.z>30.&&h<1.6){

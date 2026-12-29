@@ -15,7 +15,14 @@ body.touch #tc-guide-entry{
  font-size:14px;font-weight:650;border-radius:11px;color:#24564e;border:1px solid #adc7bb;background:#e6ede1;
 }
 @media (orientation:landscape) and (max-height:550px){
- body.touch[data-phase="walk"]:not(.bowing):not(.seated) #tc-entry{bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px))}
+ body.touch.tc-custom[data-phase="walk"]:not(.bowing):not(.seated) #tc-entry{bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px))}
+}
+@media (orientation:landscape) and (max-height:580px){
+ body.touch:not(.tc-custom)[data-phase="walk"]:not(.bowing):not(.seated) #tc-entry{
+  left:auto;right:calc(var(--hud-right) + 83px);transform:none;
+  bottom:calc(var(--safe) + 11px);width:44px;height:44px;padding:0;gap:0;
+ }
+ body.touch:not(.tc-custom) #tc-entry span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 body.touch.tc-custom #walkInfo{display:none}
 body.touch.tc-custom #tc-live :is(#stick,#jump,#interact){

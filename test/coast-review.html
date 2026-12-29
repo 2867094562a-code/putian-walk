@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>走进莆田 · 地图与六景核对</title>
+<style>
+:root{--ink:#143f39;--paper:#fbf7ed;--brick:#a44026;--muted:#4b665d;--edge:#16433630;--serif:"Songti SC","Source Han Serif SC","Noto Serif CJK SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.66 system-ui,"Microsoft Yahei",sans-serif;background:linear-gradient(178deg,#fdfaf1 15%,#f5f1e6 100%);min-height:100vh}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3,.name{font-family:var(--serif);line-height:1.3;text-wrap:pretty}
+h1{font-weight:650;font-size:clamp(32px,3.7vw,59px);letter-spacing:.04em}
+h2{font-size:clamp(21px,1.74vw,29px)}
+h3{font-size:19px}
+button,a,select{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button,select{border:1px solid var(--edge);min-height:40px;background:transparent;padding:8px 15px;border-radius:24px;line-height:1.4;font-size:14px}
+button,button *,select,.split input{-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){filter:brightness(.91)}
+button:disabled{opacity:.44;cursor:auto}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d17d23;outline-offset:3px}
+button[aria-pressed=true],a.start{color:var(--paper);border-color:var(--ink);background:var(--ink)}
+button:not(:disabled):hover,a.start:hover{background:#24594e;color:white}
+a{text-underline-offset:4px}
+a.start{display:inline-flex;align-items:center;gap:14px;white-space:nowrap;text-decoration:none;border-radius:32px;padding:10px 21px;font-weight:600;font-size:14px}
+.outer{width:min(92%,1536px);margin:auto}
+header{border-bottom:1px solid var(--edge)}
+header .outer,nav,.name,.bar,.row,.titleline,.tools,.read,.choices,footer{display:flex;align-items:center;gap:10px}
+header .outer{min-height:73px;justify-content:space-between}
+.name{font-weight:700;font-size:21px;letter-spacing:.08em;white-space:nowrap}
+.name svg{width:34px;height:34px}
+nav{gap:clamp(14px,2.8vw,51px);flex-wrap:nowrap;justify-content:center}
+nav button{position:relative;white-space:nowrap;border:0;border-radius:0;font-weight:600;padding:12px 0;min-height:48px}
+nav button:hover:not(:disabled),nav button[aria-pressed=true]{color:var(--brick);background:none}
+nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:2px;left:10%;width:80%;height:2px;background:currentColor}
+main{padding:32px 0 60px;min-height:80vh}
+.titleline{align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;color:var(--brick);font-weight:680;margin-bottom:7px}
+.kicker:before{content:"";width:27px;height:1px;background:currentColor}
+.sub{color:var(--muted);margin-top:7px;max-width:56em}
+.small,figcaption,.read,footer{font-size:13px;color:var(--muted)}
+.strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:19px 0}
+.strip button{flex:0 0 auto}
+.strip b{font:600 italic 13px Georgia;color:#af4b2b;margin-right:7px}
+.strip button[aria-pressed=true] b,.strip button:hover b{color:#f6d391}
+.read,.row,.bar,.tools,.choices{flex-wrap:wrap}
+.bar{justify-content:space-between;align-items:center;min-height:43px}
+.bar,.row{margin:13px 0}
+.tools{gap:5px}
+.tools button,.choices button{padding:6px 13px;min-height:36px;font-size:13px}
+.choices .view[aria-pressed=true]{background:#ac4429;border-color:#ac4429}
+.pair,.cardrow{display:grid;gap:clamp(17px,2.6vw,44px);align-items:start}
+.pair{grid-template-columns:minmax(0,2.45fr) minmax(268px,1fr)}
+.cardrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.frame{border-radius:15px;border:1px solid #1e503232;background:#dae1d8;overflow:hidden}
+.dash{border-top:1px solid var(--edge);padding-top:20px}
+.split{position:relative;isolation:isolate;aspect-ratio:8/5;overflow:hidden;background:#103632;--line:50%}
+.split.airFrame{aspect-ratio:20/9}
+.split img,.split svg{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}
+.split .past{clip-path:inset(0 calc(100% - var(--line)) 0 0)}
+.split .rule{position:absolute;left:var(--line);top:0;bottom:0;transform:translateX(-50%);width:3px;background:white;box-shadow:0 2px 6px #07262466;pointer-events:none}
+.split .rule:before{content:"◀  ▶";white-space:pre;display:grid;place-items:center;background:#fff9ee;color:#103a36;border:1px solid #fff9;border-radius:100%;width:45px;height:45px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:13px/1 system-ui;box-shadow:0 2px 12px #08291c57}
+.split input{appearance:none;position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:.001;cursor:ew-resize;touch-action:pan-y}
+.split:focus-within{outline:4px solid #e4972e;outline-offset:-4px}
+.split input::-webkit-slider-thumb{appearance:none;width:2px;height:100%;cursor:ew-resize}
+.split b{position:absolute;top:12px;background:#192f2cde;letter-spacing:.04em;color:white;font-size:12px;font-weight:500;padding:5px 12px;border-radius:19px;pointer-events:none}
+.split .old{left:13px}
+.split .now{right:13px;background:#943e29e8}
+[hidden]{display:none!important}
+figcaption,.read{margin-top:10px;line-height:1.6}
+.read{justify-content:space-between}
+.read button,.link{border-radius:0;border:none;border-bottom:1px solid currentColor;background:none;padding:2px 0;min-height:28px;color:var(--brick);white-space:nowrap}
+.read button:hover:not(:disabled){background:none;color:var(--ink)}
+.side{padding-top:6px}
+.side h2{margin:9px 0 11px}
+.side p{margin:10px 0}
+.side ul{padding:0 0 0 1.25em;margin:13px 0 19px}
+.side li{margin:.42em 0}
+.side .small{margin:10px 0;line-height:1.74}
+.side a{color:#8e371f}
+.number{font:italic 21px Georgia;display:inline-block;color:var(--brick);margin-right:11px}
+.media{display:block;position:relative;width:100%;background:#173631;border-radius:14px;border:0;overflow:hidden;padding:0}
+.media img{display:block;width:100%;height:100%;object-fit:contain}
+.media:after{content:"放大";position:absolute;right:11px;bottom:10px;padding:3px 11px;background:#0d2925cf;border:1px solid #fff5;color:#fff9e9;border-radius:22px;font-size:12px}
+.photo .media{max-height:315px;aspect-ratio:1.56;background:#e7e5d8}
+.photo{margin-top:19px;min-width:0}
+.photo label{display:block;margin:0 0 9px;font-size:13px;font-weight:600}
+.photo select{display:block;max-width:100%;width:100%;margin-top:5px;font-size:13px;border-radius:8px;padding-inline:9px}
+.photo strong{display:block;margin:7px 0 1px}
+.screens{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.screens[data-portrait="right"]{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.screens[data-portrait="left"]{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr)}
+.screen{min-width:0}
+.screen select{max-width:100%;width:100%;border-radius:9px;background:#fffcf5;margin-bottom:12px}
+.screen .media{height:clamp(340px,54vh,780px)}
+.screen .small{margin:7px 0}
+.metrics{display:flex;gap:12px 30px;flex-wrap:wrap;margin-bottom:13px;color:var(--muted);font-size:13px}
+.metrics b{color:var(--ink);font-weight:700;font-size:17px}
+.details{margin-top:27px}
+details{border-block:1px solid var(--edge);padding:14px 0;margin:19px 0}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:18px}
+.gallery button{background:#fffcf4;text-align:left;color:var(--ink);display:block;border-radius:12px;overflow:hidden;padding:0 0 10px}
+.gallery button[aria-pressed=true]{color:var(--ink);border-color:var(--brick);outline:1px solid var(--brick)}
+.gallery button img{width:100%;display:block;height:clamp(98px,10vw,168px);margin-bottom:10px;object-fit:cover;object-position:center;background:#173631}
+.gallery button span{display:block;padding:0 13px;font-size:13px;font-weight:600}
+.gallery button.portrait img{object-fit:contain}
+.live .media{height:auto;aspect-ratio:8/5}
+.live .media.tall{height:clamp(390px,57vh,640px);aspect-ratio:auto}
+.kbd{border:1px solid var(--edge);padding:1px 5px;border-radius:3px}
+footer{justify-content:space-between;flex-wrap:wrap;padding:19px 0 32px;border-top:1px solid var(--edge)}
+dialog{background:#092322;color:#fff8e8;border:none;max-width:100%;max-height:100%;width:100%;height:100%;padding:18px;margin:0}
+dialog[open]{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:space-between}
+dialog .bar{margin:0;flex-shrink:0;align-self:stretch}
+dialog .bar button{background:#faf6e8;color:var(--ink)}
+#viewer{min-height:0;min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;width:100%}
+#viewer img:only-child{object-fit:contain;max-height:100%;max-width:100%;width:auto;height:auto}
+#viewer.detail{display:flex;overflow:auto;align-items:flex-start;justify-content:flex-start;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+#viewer.detail img:only-child{max-height:none;max-width:none;flex:none;margin:auto}
+#zoomName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zoom button{flex-shrink:0}
+#zoom button[aria-pressed=true]{background:#e3af59;color:#1b382e}
+@media(max-width:480px){#zoom{padding:12px}#zoom .bar{gap:6px}#zoom button{font-size:13px;padding:6px 11px}}
+#viewer .split{width:min(100%,calc((100dvh - 106px)*1.6))}
+#viewer .split.airFrame{width:min(100%,calc((100dvh - 106px)*20/9))}
+.jump{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.jump .index{min-width:66px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.jump button{padding:5px 10px;font-size:13px;min-height:38px}
+@media(max-width:980px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .side{display:grid;grid-template-columns:1.1fr 1fr;column-gap:22px;align-items:start}
+ .side>*{min-width:0}
+ .side .photo{margin-top:0}
+ .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .screen .media{height:40vw;min-height:310px}
+}
+@media(max-width:748px){
+ .outer{width:92%}
+ header .outer{padding:12px 0 7px;flex-wrap:wrap;gap:6px}
+ nav{order:3;width:100%;justify-content:space-between;gap:5px}
+ nav button{font-size:14px;padding:7px 0;min-height:40px}
+ a.start{font-size:13px;padding:7px 15px}
+ main{padding:19px 0 31px}
+ .titleline{align-items:start;gap:0}
+ h1{font-size:32px}
+ .sub{font-size:14px}
+ .strip{gap:5px;margin:14px 0 8px}
+ .strip button{font-size:13px;padding:7px 11px;min-height:35px}
+ .bar{margin:9px 0;gap:8px}
+ .side{display:block;padding-top:0}
+ .side .photo{margin-top:14px}
+ .screens,.screens[data-portrait]{grid-template-columns:1fr;gap:9px}
+ .screen .media{height:auto;min-height:0;aspect-ratio:auto}
+ .screen img{height:auto;max-height:64dvh}
+ .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .live .media.tall{height:53vh}
+ .split b{font-size:11px;top:8px;padding:3px 7px}
+ .split .old{left:7px}
+ .split .now{right:7px}
+ .split .rule:before{width:34px;height:34px;font-size:10px}
+ .choices{gap:5px}
+ .choices button,.tools button{padding:5px 10px}
+ .read{gap:5px}
+ .metrics{gap:4px 13px}
+}
+@media(max-width:370px){
+ h1{font-size:26px;text-wrap:balance}
+ .strip button,.tools button,nav button{font-size:12px}
+ .strip b{display:none}
+ .name{font-size:17px}
+ body{font-size:14px}
+ .tools{gap:4px}
+}
+</style>
+</head>
+<body>
+<header><div class="outer">
+ <div class="name"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#a34026"/><path d="M6 24 14 10l9 12 5-8 6 9M5 29q7-4 14 0t15 0M7 33q6-3 13 0t13 0" stroke="#fff7da" stroke-linecap="round" fill="none" stroke-width="1.6"/><circle cx="28" cy="8" r="3" fill="#ffe4a6"/></svg>走进莆田</div>
+ <nav aria-label="核对内容">
+  <button data-page="map">地图轮廓</button><button data-page="compare">六景对照</button>
+  <button data-page="screens">屏幕对照</button><button data-page="coast">海岛与轮渡</button>
+ </nav>
+ <a class="start" href="/*GAME*/" target="_blank" rel="noopener">进入漫游 <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main" class="outer"></main>
+<footer class="outer"><span>走进莆田　·　V31.2 本地预览</span><span>浏览与游玩均可离线。查看外部参考链接需要联网。</span></footer>
+<dialog id="zoom" aria-labelledby="zoomName"><div class="bar" style="flex-wrap:nowrap"><strong id="zoomName"></strong><button id="natural" hidden aria-pressed="false">原尺寸</button><button id="hide">关闭　×</button></div><div id="viewer"></div></dialog>
+<!--PICTURES-->
+<script>
+const data=/*DATA*/
+
+const $=(s,root=document)=>root.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=$('#main'),zoom=$('#zoom'),viewer=$('#viewer');
+const state={page:'map',index:0,view:0,reference:0,split:50,section:0,picture:0,outline:false,time:'day',left:0,right:data.mobile};
+const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const img=(id,alt)=>'<img data-file="'+id+'" alt="'+safe(alt)+'" draggable="false">';
+function fill(r){
+ for(const e of all('img[data-file]',r)){
+  const i=e.dataset.file;
+  const entry=document.getElementById('img'+i);
+  if(entry)e.src='data:image/'+entry.dataset.format+';base64,'+entry.textContent;
+  else if(data.files[i])e.src=data.files[i];
+ }
+}
+function press(cmd,word,active,cls=''){
+ return '<button type="button" class="'+cls+'" data-go="'+cmd+'"'+(active===undefined?'':' aria-pressed="'+active+'"')+'>'+word+'</button>';
+}
+const link=(url,word)=>'<a href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(word)+' ↗</a>';
+const padded=n=>String(n).padStart(2,'0');
+const title=(no,text,desc)=>'<div class="titleline"><div><div class="kicker">V31.2　/　'+no+'</div><h1>'+text+'</h1><p class="sub">'+desc+'</p></div></div>';
+const photo=(id,alt,tall=false)=>'<button class="media'+(tall?' tall':'')+'" data-zoom="'+id+'" aria-label="放大，'+safe(alt)+'">'+img(id,alt)+'</button>';
+const tabs=()=>'<div class="strip" aria-label="选择景区">'+data.scenes.map((s,i)=>press('site-'+i,'<b>'+padded(i+1)+'</b>'+s.name,state.index===i)).join('')+'</div>';
+function radio(write){
+ const water=current().water;
+ const options=[[100,water?'低水位':'改前'],[50,'拖动对照'],[0,water?'高水位':'改后']];
+ return '<div class="tools">'+options.map(([n,label])=>press('line-'+n,label,n===50?write>0&&write<100:write===n)).join('')+'</div>';
+}
+function trace(mark){
+ if(!mark)return '';
+ return '<svg viewBox="0 0 1280 800" aria-hidden="true" class="shapes" '+(state.outline?'':'hidden')+'><g transform="translate(858.176 410.4) scale(.6857971) translate(-614 -529)"><path d="'+data.path+'" fill="none" stroke="#fffaf0" stroke-width="8" stroke-linejoin="round"/><path d="'+data.path+'" fill="none" stroke="#9f331e" stroke-width="3.6" stroke-linejoin="round"/></g></svg>';
+}
+function split(pair,map=false){
+ const x=state.split,left=pair.water?'低水位':'改前　31.1',right=pair.water?'高水位':'改后　31.2';
+ return '<div class="split frame'+(pair.air?' airFrame':'')+'" style="--line:'+x+'%">'+img(pair.after,right+' · '+pair.label)+img(pair.before,left+' · '+pair.label).replace('<img ','<img class="past" ')+trace(map)+
+ '<div class="rule"></div><b class="old">'+left+'</b><b class="now">'+right+'</b><input aria-label="'+left+'画面占比" type="range" min="0" max="100" value="'+x+'"></div>';
+}
+function setLine(n){
+ state.split=Number(n);
+ for(const item of all('.split')){
+  item.style.setProperty('--line',n+'%');
+  $('input',item).value=n;
+  $('.rule',item).hidden=n==0||n==100;
+  $('.old',item).hidden=n<19;
+  $('.now',item).hidden=n>81;
+ }
+ for(const btn of all('[data-go^="line-"]')){
+   const v=Number(btn.dataset.go.slice(5));btn.setAttribute('aria-pressed',v===50?n>0&&n<100:v===Number(n));
+ }
+}
+function current(){return state.page==='map'?data.map:data.scenes[state.index].views[state.view]}
+function handle(){
+ return '<div class="read"><span>拖动白线分隔画面，或用左右方向键调整。</span>'+press('expand','放大对照 ↗')+'</div>';
+}
+function mapPage(){
+ const m=data.map;
+ return title('01　莆田地图','沿海岸看莆田','按第一张参考图的白边整理陆地和海岛，再用第二张图的分区配色区分五个县区。')+
+ '<div class="pair"><section><div class="bar">'+radio(state.split)+'<div class="tools">'+press('outline',state.outline?'隐藏参考轮廓':'叠加参考轮廓',state.outline)+'</div></div>'+
+ split(m,true)+handle()+
+ '<p class="small" id="tracenote" '+(state.outline?'':'hidden')+'>红线是由参考图提取、简化并分开水道后的矢量。线条按改后地图的机位投影，用来查看轮廓落在哪里。</p></section>'+
+ '<aside class="side"><div><p class="kicker">读图</p><h2>海湾与离岸岛屿</h2><p>沿大陆南缘找到湄洲湾，再向东看湄洲岛、平海湾一带和南日岛。北边的内湾为兴化湾。</p>'+
+ '<p>为保留文甲到宫下的渡船水道，湄洲岛与大陆间留出窄缝。小圆点标示景区的大致区域，连线把相邻地标让开，方便点选。</p>'+
+ '<p class="small">行政分色和县区交界为示意。游戏中只开放六个景区，图上其余地名用来辨认方位。</p></div>'+
+ '<figure class="photo">'+photo(m.cover,'新封面 · 走进莆田')+'<figcaption>进入六景选单前的封面</figcaption></figure></aside></div>'+
+ '<details><summary>参考轮廓和图形核对</summary><p>主图有十条闭合线。首次提取时，大陆与湄洲岛合计轮廓同参考区域的交并比为 99.40%，南日岛为 98.16%。交并比用重合面积除以两图形的并集面积，只衡量本次描边的贴合度，无法衡量实际地理精度。</p>'+
+ '<p>两张微信参考图未随包收录。分区参考 '+link('https://geo.datav.aliyun.com/areas_v3/bound/350300_full.json','DataV 莆田区县资料')+' 和用户提供的分区示意。为在小屏辨认，河道和边界均有取舍，部分地名会隐藏。</p></details>'+
+ '<h2 class="details">不同屏幕上的地图</h2><div class="gallery">'+data.map.strip.map(p=>'<button class="'+(p.tall?'portrait':'')+'" data-zoom="'+p.img+'">'+img(p.img,p.label)+'<span>'+p.label+'　↗</span></button>').join('')+'</div>';
+}
+const airReading={
+ mazu:'从海上看两条轴线，沿山坡上行到石像。留意石像后方的灌木和东西两侧的海岸。',
+ xinghua:'从古谯楼上空沿街看屋脊、店铺和挑檐。宽屏上可以看到文献路两端和戏台后方。',
+ guanghua:'从塔顶向外看，依次是院墙、树冠和山脊。向下飞时还能看见各层檐口的石椽。',
+ jiulihu:'沿峡谷看山脊、岩壁和溪流的衔接，再靠近看瀑布落进潭水的位置。',
+ mulan:'沿堰闸看 29 孔水流和两岸的树木。选「水位变化」可比较新版的两种水位。',
+ shaolin:'从近处的山门看向后方的殿宇和山林，转过去能看到寺院外的层叠山脊。'
+};
+function comparison(){
+ const site=data.scenes[state.index],pair=current(),p=site.photos[state.reference];
+ const viewGroup=(name,start,end)=>start>=end?'':'<optgroup label="'+name+'">'+site.views.slice(start,end).map((e,k)=>{
+   const i=start+k;
+   return '<option value="'+i+'" '+(i===state.view?'selected':'')+'>'+padded(i+1)+'　'+safe(e.label)+'</option>';
+ }).join('')+'</optgroup>';
+ const choices=viewGroup('固定机位',0,site.base)+viewGroup('空中导览进度',site.base,site.base+13)+viewGroup('新版水位模拟',site.base+13,site.views.length);
+ const controls='<div class="bar"><div class="jump">'+press('viewBack','上一个')+'<span class="index">'+padded(state.view+1)+' / '+site.views.length+'</span>'+press('viewNext','下一个')+'</div><div class="jump">'+press('viewGroup',pair.air?'回到固定机位':'看空中导览')+(site.id==='mulan'&&!pair.water?press('water','看水位变化'):'')+'</div></div>';
+ const caption=pair.water?'两侧都是 V31.2。将上下游的水位标尺分别拉到两端，等水面稳定后拍摄。百分比表示导览进度。':'截图关闭了操作界面。动态帧中的水波、车辆和树叶会有细小差别。';
+ const pick=site.photos.length<2?'':'<label>实景与资料照片<select id="choose-photo">'+site.photos.map((e,i)=>'<option value="'+i+'" '+(i===state.reference?'selected':'')+'>'+safe(e.title)+'</option>').join('')+'</select></label>';
+ return title('02　六景对照',site.name,'同一机位、朝向和游戏时间，查看这一轮修改。每处另附工程中的照片和现场资料。')+
+ tabs()+'<div class="pair"><section><div class="bar">'+radio(state.split)+'<div class="tools"><select aria-label="选择机位" id="choose-view">'+choices+'</select></div></div>'+
+ split(pair)+handle()+controls+'<p class="small">'+caption+'</p></section>'+
+ '<aside class="side"><div><h2>'+(pair.water?'在同一位置观察涨落':pair.air?'从空中看'+site.name:site.heading)+'</h2><p>'+(pair.water?'从侧面看石墩露出水面的高度和水花落点，切换到 55% 航点可以近看每孔溢流。':pair.air?airReading[site.id]:site.story)+'</p>'+
+ '<p class="small">'+site.limit+'</p><p class="small">'+link(site.ref[1],site.ref[0])+'</p></div>'+
+ '<figure class="photo">'+pick+photo(p.image,p.title)+'<figcaption><strong>'+safe(p.title)+'</strong>'+safe(p.author)+' · '+link(p.source,'原始出处')+' · '+link(p.licenseUrl,p.license)+'<br>'+safe(p.changes)+'</figcaption></figure></aside></div>'+
+ '<div class="bar dash details"><p class="small">本景 '+site.base+' 个固定机位、13 个航点'+(site.id==='mulan'?'和 9 组水位模拟':'')+'。六景共 '+data.count+' 个固定机位、'+data.airCount+' 个航点。</p>'+press('screen','看这处的屏幕对照 →')+'</div>';
+}
+const lighting={day:'白天',night:'夜景',air:'空中导览'};
+function screenPage(){
+ const scene=data.scenes[state.index],left=data.screens[state.left],right=data.screens[state.right];
+ const can=key=>[left,right].every(s=>s.views[scene.id][key]!=null);
+ if(!can(state.time))state.time='day';
+ const tall=s=>s.h>s.w;
+ function pane(id){
+  const entry=data.screens[state[id]],view=entry.views[scene.id];
+  const label=scene.name+' · '+entry.name+' · '+lighting[state.time];
+  const options=data.screens.map((s,i)=>'<option value="'+i+'" '+(state[id]===i?'selected':'')+'>'+safe(s.name)+'</option>').join('');
+  return '<section class="screen"><select id="'+id+'" aria-label="'+(id==='left'?'第一':'第二')+'个显示环境">'+options+'</select>'+
+    photo(view[state.time],label,tall(entry))+'<p class="small">'+safe(entry.reading)+'<br>'+safe(view.reading)+'</p></section>';
+ }
+ const buttons=Object.entries(lighting).map(([key,word])=>can(key)?press('time-'+key,word,state.time===key,'view'):'<button disabled>'+word+'</button>').join('');
+ const t=data.stats;
+ return title('03　屏幕对照',scene.name,'选择两种显示环境，比较同一景区的起点构图和操作界面。点击画面可单独放大，再选「原尺寸」查看小字。')+
+ tabs()+'<div class="bar"><div class="choices">'+buttons+'</div>'+press('resetScreens','本机与手机竖屏')+'</div>'+
+ '<div class="screens" data-portrait="'+(tall(left)===tall(right)?'none':tall(right)?'right':'left')+'">'+pane('left')+pane('right')+'</div>'+
+ '<div class="dash details metrics"><span><b>'+t.configs+'</b> 组显示配置</span><span><b>'+t.day+'</b> 次白天步行检查</span><span><b>'+t.night+'</b> 次夜景检查</span><span><b>'+t.air+'</b> 次空中导览检查</span></div>'+
+ '<p class="small">每个景区都有 '+data.screens.length+' 组显示配置，均可在白天、夜景和空中导览之间切换。导览画面在行程约 15% 处暂停，截图时刻略有差异。</p>'+
+ '<details><summary>测试范围和读图方法</summary><p>本机采用 Windows 实际屏幕下的最大化 Chrome 窗口。浏览器边框、工具栏和任务栏会占用一部分高度。其余画面通过本机 Chrome 或 Edge 设置窗口大小和像素比，手机、平板使用触控模拟，未在相应实体设备上测试。</p>'+
+ '<p>每组都从地图依次进入六个景区，核对画面尺寸、景点标题、可点击按钮和 WebGL 状态。读数取白天步行画面。画布是内部渲染的像素数，会随清晰度和实时负载改变。截图按窗口比例展示，深色区域用于留边。</p>'+
+ '<p>白天与夜景统一设置游戏时间。小屏会把部分工具收进菜单，竖屏会调整视野。小屏导览默认收起解说，点「展开解说」可查看全文。空中图是六处景区各自的导览镜头，湄洲岛整体地形请看「海岛与轮渡」。</p></details>';
+}
+function coastPage(){
+ const a=data.sections[state.section],pic=a.pics[state.picture];
+ return title('04　海岛与轮渡',a.heading,a.story)+
+ '<div class="strip" aria-label="选择体验">'+data.sections.map((e,i)=>press('section-'+i,'<b>'+padded(i+1)+'</b>'+e.name,i===state.section)).join('')+'</div>'+
+ '<div class="pair"><section class="live">'+photo(pic.img,pic.label,pic.tall)+
+ '<div class="read"><span>'+padded(state.picture+1)+' / '+padded(a.pics.length)+'　'+safe(pic.label)+'</span><div class="tools">'+press('prev','上一张')+press('next','下一张')+'</div></div></section>'+
+ '<aside class="side"><div><h2>游玩方法</h2><ul>'+a.notes.map(l=>'<li>'+l+'</li>').join('')+'</ul></div>'+
+ '<div><p class="small">'+a.limit+'</p><p class="small">'+a.refs.map(([label,url])=>link(url,label)).join('　')+'</p></div></aside></div>'+
+ '<div class="gallery" aria-label="切换画面">'+a.pics.map((p,i)=>'<button data-go="pic-'+i+'" aria-pressed="'+(i===state.picture)+'" class="'+(p.tall?'portrait':'')+'">'+img(p.img,p.label)+'<span>'+safe(p.label)+'</span></button>').join('')+'</div>';
+}
+const pages={map:mapPage,compare:comparison,screens:screenPage,coast:coastPage};
+function render(focus){
+ root.innerHTML=pages[state.page]();
+ fill(root);setLine(state.split);
+ for(const e of all('[data-page]'))e.setAttribute('aria-pressed',e.dataset.page===state.page);
+ if(focus)$(focus)?.focus({preventScroll:true});
+}
+function goTo(name){
+ if(!Object.hasOwn(pages,name))name='map';
+ if(zoom.open)zoom.close();
+ state.page=name;
+ if(name==='compare')state.outline=false;
+ render();
+ if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);
+ window.scrollTo(0,0);
+}
+const natural=$('#natural');
+function detail(active){
+ viewer.classList.toggle('detail',active);
+ natural.setAttribute('aria-pressed',String(active));
+ natural.textContent=active?'适应窗口':'原尺寸';
+ viewer.scrollTo(0,0);
+}
+function toggleZoom(html,label){
+ $('#zoomName').textContent=label;viewer.innerHTML=html;fill(viewer);setLine(state.split);
+ detail(false);
+ const image=viewer.querySelector(':scope > img:only-child');
+ natural.hidden=!image;
+ zoom.showModal();
+ if(image)image.decode().then(()=>{
+   if(image.parentNode===viewer)natural.hidden=image.naturalWidth<=viewer.clientWidth&&image.naturalHeight<=viewer.clientHeight;
+ }).catch(()=>{});
+}
+natural.onclick=()=>detail(!viewer.classList.contains('detail'));
+$('#hide').onclick=()=>zoom.close();
+zoom.onclose=()=>{viewer.replaceChildren();detail(false)};
+document.addEventListener('input',e=>{
+ if(e.target.matches('.split input'))setLine(e.target.value);
+});
+root.addEventListener('change',e=>{
+ const id=e.target.id,index=Number(e.target.value);
+ if(id==='choose-view')state.view=index;
+ else if(id==='choose-photo')state.reference=index;
+ else if(id==='left'||id==='right')state[id]=index;
+ else return;
+ render('#'+id);
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ if(b.dataset.page)return goTo(b.dataset.page);
+ if(b.dataset.zoom!==undefined){
+  const name=$('img',b).alt;
+  return toggleZoom(img(b.dataset.zoom,name),name);
+ }
+ if(!b.dataset.go)return;
+ const [cmd,arg]=b.dataset.go.split('-'),i=Number(arg);
+ switch(cmd){
+  case 'line':return setLine(i);
+  case 'expand':return toggleZoom(split(current(),state.page==='map'),(state.page==='map'?'地图':data.scenes[state.index].name)+' · '+current().label);
+  case 'outline':
+   state.outline=!state.outline;
+   if(state.outline)setLine(0);
+   break;
+  case 'screen':return goTo('screens');
+  case 'site':{
+   const point=state.view-data.scenes[state.index].base;
+   state.index=i;
+   state.view=point>=0&&point<13?data.scenes[i].base+point:0;
+   state.reference=0;break;
+  }
+  case 'viewBack':
+  case 'viewNext':{
+   const count=data.scenes[state.index].views.length;
+   state.view=(state.view+count+(cmd==='viewNext'?1:-1))%count;break;
+  }
+  case 'viewGroup':state.view=current().air?0:data.scenes[state.index].base;break;
+  case 'water':state.view=data.scenes[state.index].views.findIndex(v=>v.water&&v.label.includes('55%'));break;
+  case 'time':state.time=arg;break;
+  case 'resetScreens':state.left=0;state.right=data.mobile;break;
+  case 'section':state.section=i;state.picture=0;break;
+  case 'pic':state.picture=i;break;
+  case 'prev':
+  case 'next':{
+   const count=data.sections[state.section].pics.length;
+   state.picture=(state.picture+count+(cmd==='next'?1:-1))%count;break;
+  }
+  default:return;
+ }
+ const focus='[data-go="'+b.dataset.go+'"]';
+ render(focus);
+ if(cmd==='pic'&&$('.live').getBoundingClientRect().top<0)$('.live').scrollIntoView({block:'start'});
+ if(cmd==='section'&&$('.strip').getBoundingClientRect().top<0)$('.strip').scrollIntoView({block:'start'});
+});
+window.addEventListener('hashchange',()=>goTo(location.hash.slice(1)));
+goTo(location.hash.slice(1));
+</script>
+</body>
+</html>

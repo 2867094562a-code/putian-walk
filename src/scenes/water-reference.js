@@ -3,8 +3,8 @@ import {batchSurface} from './water-form.js';
 const mix=(a,b,t)=>a+(b-a)*t;
 const inks={
   rock:['#5b6356','#6d6c5a','#666451','#77735e','#535a4f','#82745e'],
-  pier:['#9a917e','#928673','#948c79','#a39986','#a39a88','#827f72'],
-  mud:['#7c7359','#776c52','#88785c','#84775e','#756e54'],
+  pier:['#897e68','#827967','#797666','#928771','#a19882','#6c6b61'],
+  mud:['#605942','#635e49','#685e48','#635940','#6e675a'],
   moss:['#465b40','#516a43','#537048','#6b754c']
 };
 function roller(seed){
@@ -12,7 +12,7 @@ function roller(seed){
 }
 const sample=(rand,arr)=>arr[Math.floor(rand()*arr.length)];
 
-function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false){
+function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false,cap=null){
   // A counterclockwise XZ ring points down in Three's Y-up world. Keep
   // both banks outward-facing so normalBias always moves toward daylight.
   const inward=ring.reduce((area,[x,z],i)=>{
@@ -26,7 +26,7 @@ function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false){
   const top=ring.map(([x,z],i)=>[mix(x,center[0],.085),yTop+.04*(rand()-.5),mix(z,center[1],.12)]);
   const lip=ring.map(([x,z])=>[x,yTop-crown,z]);
   const bottom=ring.map(([x,z])=>[mix(x,center[0],-.033),floor,mix(z,center[1],-.039)]);
-  const near=ring.map(([x,z],i)=>[mix(x,center[0],.16),yTop+.018*(i%3),mix(z,center[1],.15)]);
+  const near=ring.map(([x,z],i)=>[mix(x,center[0],.16),yTop+(cap?.027:.018*(i%3)),mix(z,center[1],.15)]);
   const mid=[center[0],yTop+.029,center[1]];
   for(let i=0;i<ring.length;i++){
     const j=(i+1)%ring.length, col=sample(rand,colors);
@@ -40,8 +40,9 @@ function wedge(tiles,ring,yTop,floor,crown,colors,rand,riven=false){
       face(a,b,lip[i],lip[j],col,i%2===0);
     }else face(bottom[i],bottom[j],lip[i],lip[j],col,j%2===0);
     face(lip[i],lip[j],top[i],top[j],col,i%2===0);
-    face(top[i],top[j],near[i],near[j],col);
-    face(near[i],near[j],mid,null,sample(rand,colors));
+    face(top[i],top[j],near[i],near[j],cap||col);
+    const base=sample(rand,colors);
+    face(near[i],near[j],mid,null,cap||base);
   }
 }
 function footprint(rand,x,z,rx,rz,a,kind=6){
@@ -165,20 +166,57 @@ function crestClearance(tiles){
 }
 
 export function mulanFieldApron(T,k,low,{near,far,span,n}){
-  const rand=roller(510583), all=[], braces=[];
+  const rand=roller(510583), all=[], braces=[],deck=[],joints=roller(901217);
+  const fresh=['#9f9787','#ada894','#b2ac99','#958f82','#b3b09e'];
+  const stained=['#676354','#757263','#595748','#85816e','#716959'];
   // On-site reporting corroborates the key reading of the footage: stone
   // nosings face the upstream side, and short columns secure the downstream pier tails.
   for(let i=0;i<=n;i++){
     const z=near-span*i,w=.435+rand()*.104;
     const age=.044*Math.sin(i*1.61)+.029*Math.sin(i*.52);
     const shoulder=.12*Math.sin(i*.8+.36)+.065*Math.cos(i*1.76);
+    // One header alternates with a pair of stretchers. The front faces
+    // step independently but overlap vertically, retaining a masonry core.
     for(let row=0;row<5;row++){
-      const crest=.191-row*.202+age+.019*Math.sin(i*.94+row*.79);
-      const front=1.51+(row*.52)+rand()*.17+shoulder;
-      const root=-.64-(row*.20);
-      const ring=[[root,z-w],[front-.71,z-w-.025*row],[front-.16,z-w*.35],[front+.27,z+w*.10],
-        [front-.41,z+w+.038*row],[root+.10,z+w*.91]];
-      wedge(all,ring,crest,crest-.264,.025+rand()*.041,inks.pier,rand,!low||row%2===0);
+      const crest=.144-row*.207+age+.017*Math.sin(i*.94+row*.79);
+      const front=1.66+row*.41+rand()*.207+shoulder+.158*Math.sin(i*3.79+row*6.8);
+      const root=-.64-row*.2;
+      const split=.257+.412*joints();
+      const offset=.057*Math.sin(i*2.52+row*3.45),width=w+.013*row;
+      const tone=row<2?inks.pier:stained;
+      const stone=(l,r,X,L,cap)=>{
+        const edge=l+(r-l)*(.42+.11*rand());
+        const dl=.06+.111*joints(),dr=.076+.194*joints();
+        const ring=[[L,z+l],[X-dl,z+l],[X+.017,z+l+.078],[X+cap,z+edge],
+          [X-.031,z+r-.059],[X-dr,z+r],[L,z+r]];
+        wedge(all,ring,crest,crest-.253,.021+rand()*.034,tone,rand,!low||row<2,tone[(row+3*i)%tone.length]);
+      };
+      if((row+i)%3===0){
+        const cut=offset+(split*2-1)*width;
+        stone(-width+offset,cut-.009,front,root,.063);
+        stone(cut+.009,width+offset,front-.263+rand()*.12,root,.079);
+      }else{
+        const seam=root+(front-root)*(.46+.109*Math.sin(i*1.8+row*2.82));
+        stone(-width+offset,width+offset,seam+.035,root,.031);
+        stone(-width+offset-.032,width+offset+.023,front,seam,.082+rand()*.14);
+      }
+    }
+    if(i<n){
+      // A smaller dry central slab with independently fitted edge stones.
+      // The full deck stays level throughout the walkable strip.
+      const end=z-span;
+      const left=-.52-.134*joints(),right=.52+.14*joints();
+      const corners=[[-.864,left],[left,right],[right,.864]];
+      for(let j=0;j<3;j++){
+        const [a,b]=corners[j];
+        const count=j===1?1:2+(i+j)%2;
+        for(let m=0;m<count;m++){
+          const l=a+.007,r=b-.007,f=end+m*span/count+.008,v=end+(m+1)*span/count-.008;
+          const n=.025+.043*joints();
+          const foot=[[l+n,f],[r-n,f],[r,f+n],[r,v-n],[r-n,v],[l+n,v],[l,v-n],[l,f+n]];
+          wedge(deck,foot,-.029-.007*joints(),-.242,n*.531,j===1?fresh:stained,joints,false,sample(joints,j===1?fresh:stained));
+        }
+      }
     }
     // Braced little posts are outside the narrow passage, biased toward
     // the downstream tail and kept below the player's sight line.
@@ -190,11 +228,16 @@ export function mulanFieldApron(T,k,low,{near,far,span,n}){
       wedge(braces,ends,.22-j*.078+age,-.192,.042,inks.pier,rand);
     }
     // Upstream pointed stone noses stay low so calm retained water reads clearly.
-    for(let row=0;row<3;row++){
-      const h=.057-row*.216,u=-3.34-row*.335, ring=[[-1.07,z-w],[u+.67,z-w*.92],[u+.29,z-w*.41],[u,z+.045],[u+.52,z+w*.81],[-1.03,z+w]];
-      wedge(all,ring,h,h-.234,.026+rand()*.019,inks.pier,rand,!low);
+    // Two deeper courses reach below the minimum selectable headwater.
+    for(let row=0;row<5;row++){
+      const h=.042-row*.254+age*.53;
+      const u=-2.412-row*.267-.214*rand()-.168*Math.cos(.8*i);
+      const tip=z+shoulder*.33+.044*(rand()-.5);
+      const ring=[[-.875,z-w],[u+.59,z-w*.95],[u+.267,z-w*.67],[u,tip],[u+.186,z+w*.51],[u+.574,z+w*.97],[-.89,z+w]];
+      wedge(all,ring,h,h-.29,.027+rand()*.022,row?stained:inks.pier,rand,!low,(row?stained:inks.pier)[(row+i)%5]);
     }
   }
+  batchSurface(T,k.group,'陂墩 · 长条面石与镶边',deck,{land:'bank',low});
   batchSurface(T,k.group,'陂墩 · 条石分层与圭头迎水',crestClearance(all),{land:'bank',low});
   batchSurface(T,k.group,'陂墩尾部 · 加固小石柱',braces,{land:'bank',low});
 
@@ -218,7 +261,7 @@ export function mulanFieldApron(T,k,low,{near,far,span,n}){
       const yLow=y-(raised?.257:.11);
       const ring=[grid[j][i+1],grid[j+1][i+1],grid[j+1][i],grid[j][i]];
       const wash=raised?(i%4===0?inks.mud:inks.pier):(i%5===1?inks.pier:inks.mud);
-      wedge(slabs,ring,y,yLow,raised?.052:.022,wash,rand,!!raised&&!low);
+      wedge(slabs,ring,y,yLow,raised?.052:.022,wash,rand,!!raised&&!low,wash[(i*5+j*3)%wash.length]);
       if(raised && (j===0||Math.abs(raised[0]-z)>raised[1]*.5-length*1.02)) {
         const c='#777763';
         tab(seams,[x+.06,y+.031,z-length*.36],[X-.05,y+.036,z-length*.36],.021,.031,c);

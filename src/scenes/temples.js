@@ -1,3 +1,4 @@
+import {templeBackdrop} from './templeBackdrop.js';
 import {buildSurfaces} from '../materials/surfaces.js';
 // Original low-poly construction kit, in metres. Only rigid repeated pieces are instanced.
 // No external font, textures, models, or network requests.
@@ -5,6 +6,10 @@ export function templeKit(T, low, seed) {
   const group = new T.Group(), colliders = [], batches = new Map(), skins = new Map();
   const shadePos=[],shadeRGBA=[];
   const random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  function withSeed(value,build){
+    const saved=seed;
+    try{seed=value;return build();}finally{seed=saved;}
+  }
   const pick = arr => arr[Math.floor(random()*arr.length)];
   const up = new T.Vector3(0,1,0), pivot = new T.Object3D();
   const color = new T.Color();
@@ -161,15 +166,8 @@ export function templeKit(T, low, seed) {
       quad([l,y,f],[l,y,b],[r,y,b],[r,y,f],pick(tones),'paving');
     }
   }
-  // Flat-sided overlapping silhouettes, kept off the navigable rectangle.
   function hills(palette,southRoadEdge=0) {
-    for(let layer=0;layer<2;layer++)for(let i=0;i<22;i++) {
-      const a=i/22*Math.PI*2+layer*.14,r=62+layer*42+random()*15;
-      const h=12+random()*18+layer*18;
-      const x=Math.sin(a)*r,z=Math.cos(a)*r*(Math.cos(a)<0?1.82:1),w=19+random()*10,d=18+random()*9,c=pick(palette);
-      const localClear=southRoadEdge&&z>0&&Math.abs(x)<59?Math.max(z,southRoadEdge+d*1.25):z;
-      stone(x,-6,localClear,w,h,d,c,a);
-    }
+    templeBackdrop(T,group,low,random,stone,palette,southRoadEdge);
   }
   function tree(x,y,z,h,conifer=false,solid=true) {
     if(solid)block(x,z,h*.116,h*.116);
@@ -243,18 +241,18 @@ export function templeKit(T, low, seed) {
     }
     if(!openCeiling)box(x,y-.065,z,w*.94,.16,d*.97,trim);
   }
-  function plaque(text,x,y,z,w,h) {
-    box(x,y,z,w+.14,h+.14,.12,0xdbad60);
-    box(x,y,z+.055,w,h,.07,0x272d2a);
+  function plaque(text,x,y,z,w,h,style={}) {
+    box(x,y,z,w+.14,h+.14,.12,style.frame??0xdbad60);
+    box(x,y,z+.055,w,h,.07,style.ground??0x272d2a);
     if(typeof document==='undefined')return;
     const c=document.createElement('canvas'); c.width=768; c.height=192;
     const ctx=c.getContext('2d'); if(!ctx)return;
-    ctx.fillStyle='#252d28'; ctx.fillRect(0,0,768,192);
-    ctx.font='bold 142px serif'; ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffd78c';ctx.fillText(text,384,100,730);
+    ctx.fillStyle=style.face??'#252d28'; ctx.fillRect(0,0,768,192);
+    ctx.font=style.font??'bold 142px serif'; ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=style.letters??'#ffd78c';ctx.fillText(text,384,100,730);
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
     m.position.set(x,y,z+.096); group.add(m);
   }
-  return {low,group,colliders,random,pick,box,ashlar,timber,pillar,shade,stone,cyl,beam,quad,block,finish,pavement,hills,tree,lantern,roof,plaque};
+  return {low,group,colliders,random,withSeed,pick,box,ashlar,timber,pillar,shade,stone,cyl,beam,quad,block,finish,pavement,hills,tree,lantern,roof,plaque};
 }

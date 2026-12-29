@@ -8,6 +8,9 @@ export const visitNotes=Object.freeze({
   N('meizhou-coast','廊下看海与屋架','沿临海长廊看柱、梁和瓦顶怎样叠在一起，再拆看展台上的缩尺屋架。',0,-32)
  ]),
  xinghua:Object.freeze([
+  N('xinghua-rice','米粉铺 · 筛箩和晾架','对照筛箩里的米粉干和窗边挂着的细丝，走到展台前，试着把三个步骤排好。','整理米粉干',null),
+  N('xinghua-riddle','荔枝铺 · 竹篮灯谜','沿店铺左侧走到里面的竹篮。先认一认红壳、果肉与果核，再来猜灯谜。','猜荔枝灯谜',null),
+  N('xinghua-books','书铺 · 实景图册','从书铺门口往里走，在陈列前翻看古谯楼夜景、莆仙戏剧照和城隍庙旧照。','翻阅实景图册',null),
   N('xinghua-clay-view','县巷泥塑','兴化府的县巷有非遗泥塑展示。在展台对照素坯、造型和衣纹，留意同一处转角抹平前后的明暗。','泥塑做样',null)
  ]),
  guanghua:Object.freeze([

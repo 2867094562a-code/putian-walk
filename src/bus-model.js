@@ -12,7 +12,7 @@ export function createBus(step, destination, {parked=false}={}) {
   // The walk view sees the outside of a parked vehicle. The cabin used for
   // actual boarding retains the high-frequency edge and body subdivisions.
   const parkedFinish={tints:parked};
-  const root=new T.Group(), seats=[];
+  const root=new T.Group(), seats=[],windows=[];
   const {b,r,bake,seatTag}=kit(root,parkedFinish);
   // 55: Foton body, paintwork and cabin reference supplied by owner.
   const family=String(step.line),foton=family==='55'||family==='155',coast=family==='361',
@@ -406,6 +406,11 @@ export function createBus(step, destination, {parked=false}={}) {
     for(let i=0;i<=n;i++){
       const pitch=(length-.05)/n;
       const z0=min+.025+pitch*i;
+      if(i<n&&!parked){
+        // Keep the sightline to the sea or street clear of posts and curtains.
+        const shade=foton&&pitch>.65&&z0<3.38;
+        windows.push({x:inset,lo:z0+(shade?.29:.055),hi:z0+pitch-.055});
+      }
       if((touchesTail&&i===0)||(touchesNose&&i===n))continue;
       b(navy,side*1.19,1.746,z0,.11,1.15,.05);
       if(mountain||shuttle)b(black,side*1.229,1.748,z0,.034,1.12,shuttle?.082:.062);
@@ -753,5 +758,5 @@ export function createBus(step, destination, {parked=false}={}) {
     }
   }
   setDoors(1,0);
-  return {root,seats,setDoors,lengthScale};
+  return {root,seats,windows,setDoors,lengthScale};
 }

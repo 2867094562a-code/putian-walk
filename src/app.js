@@ -15,6 +15,8 @@ import {modeKey,normProfile,newFrameBudget} from './render-profile.js';
 import './materials/assets.js';
 import {attachSiteRelief} from './materials/site-relief.js';
 import {initJourney} from './journey.js';
+import {postcardFrame} from './postcard-frame.js';
+import {walkPreferences,arrivalPose,createNarrator,towerWalk} from './visit-tools.js';
 import {initAudio} from './game-audio.js';
 import {createSoundPanel} from './sound-panel.js';
 import {initMultiplayer} from './multiplayer.js';
@@ -23,7 +25,7 @@ import photoStyles from './photo-mode.css';
 import {initTouchSettings} from './touch-settings.js';
 import {createLighting,chooseSun} from './lighting.js';
 import {addRitual} from './ritual.js';
-import {addPlaques, photoPanel} from './photo-plaques.js';
+import {addPlaques, photoPanel, scenePhotos} from './photo-plaques.js';
 import * as T from 'three';
 import {initGuide} from './guide.js';
 import {makeFieldNote,findRoom,lengthHan} from './field-notes.js';
@@ -31,7 +33,12 @@ import {AIR_NOTES} from './air-notes.js';
 import {makeAirDissolve, makeFlight, sampleFlight} from './shaolin-air.js';
 import {listSeats,seatDestination,seatExit,targetAvailable} from './walk-interactions.js';
 import {keyboardPanel,bound,held,label,moveKeys} from './keyboard.js';
+import {mountSeven} from './seven/index.js';
+import {mazuCloseup} from './mazu-closeup.js';
 import {buildAtlas} from './map.js';
+import {siteOf} from './map/atlas-art.js';
+import {islandViewer} from './map/island-view.js';
+import {coastSound} from './scenes/meizhou-shore.js';
 import {build as mazu} from './scenes/mazu.js';
 import {build as xinghua} from './scenes/xinghua.js';
 import {build as guanghua} from './scenes/guanghua.js';
@@ -41,13 +48,13 @@ import {build as shaolin} from './scenes/shaolin.js';
 
 const $=q=>document.querySelector(q);
 const meta=[
- {id:'mazu',build:mazu,title:'湄洲妈祖祖庙',short:'妈祖祖庙',site:[9.6,10.4],desc:'海岛庙宇',copy:['从海上望向湄洲岛','沿着屋脊，寻一对飞燕尾','从山门走上庙前石阶'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/zwgk/ztzl/fjswljjfzdh/xmdj/zdzsxm/pt/202404/t20240413_6428160.htm'},
- {id:'xinghua',build:xinghua,title:'兴化府历史文化街区',short:'兴化府街区',site:[7.15,5.25],desc:'府城街巷',copy:['灰瓦与红砖，铺开一座府城','从主街往里，是交错的里弄','走进街口，寻找非遗工坊'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/wldt/btdt/202503/t20250313_6778871.htm'},
- {id:'guanghua',build:guanghua,title:'广化寺 · 释迦文佛塔',short:'广化寺',site:[3.24,7.17],desc:'南山石塔',copy:['南山脚下，石塔出林','绕塔一周，看五层八角的轮廓','沿石径靠近，细看仿木石构'],ref:'福建省民宗厅',url:'https://mzzjt.fujian.gov.cn/ztbd/fjlt/ltzyhd/201806/t20180605_3586307.htm'},
- {id:'jiulihu',build:jiulihu,title:'仙游九鲤湖',short:'九鲤湖',site:[1.95,2.7],desc:'山林飞瀑',copy:['仙游山中，林深处藏着飞瀑','顺峡谷而下，水落成潭','沿木栈道走到瀑布前'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202106/t20210623_5632358.htm'},
- {id:'mulan',build:mulan,title:'木兰陂',short:'木兰陂',site:[5.55,10.1],desc:'溪上古陂',copy:['木兰溪上，一道古陂横跨两岸','穿过闸墩，水流跌下石坡','沿岸而行，看水面层层展开'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202608/t20260806_7196918.htm'},
- {id:'shaolin',build:shaolin,title:'莆田南少林寺',short:'南少林寺',site:[10.4,2.24],desc:'山门禅院',copy:['群山合抱，殿宇依坡而起','顺中轴看山门前后的院落','从石阶拾级而上'],ref:'寺院公开资料',url:'https://www.zgnsls.com/'}
-].map((m,i)=>({...m,n:String(i+1).padStart(2,'0')}));
+ {id:'mazu',build:mazu,title:'湄洲妈祖祖庙',short:'妈祖祖庙',desc:'祖庙与海滩',copy:['从海上望向湄洲岛','沿着屋脊，寻一对飞燕尾','从山门走上庙前石阶'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/zwgk/ztzl/fjswljjfzdh/xmdj/zdzsxm/pt/202404/t20240413_6428160.htm'},
+ {id:'xinghua',build:xinghua,title:'兴化府历史文化街区',short:'兴化府街区',desc:'府城街巷',copy:['灰瓦与红砖，铺开一座府城','从主街往里，是交错的里弄','走进街口，寻找非遗工坊'],ref:'福建省文旅厅',url:'https://wlt.fujian.gov.cn/wldt/btdt/202503/t20250313_6778871.htm'},
+ {id:'guanghua',build:guanghua,title:'广化寺 · 释迦文佛塔',short:'广化寺',desc:'南山石塔',copy:['南山脚下，石塔出林','绕塔一周，看五层八角的轮廓','沿石径靠近，细看仿木石构'],ref:'福建省民宗厅',url:'https://mzzjt.fujian.gov.cn/ztbd/fjlt/ltzyhd/201806/t20180605_3586307.htm'},
+ {id:'jiulihu',build:jiulihu,title:'仙游九鲤湖',short:'九鲤湖',desc:'山林飞瀑',copy:['仙游山中，林深处藏着飞瀑','顺峡谷而下，水落成潭','沿木栈道走到瀑布前'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202106/t20210623_5632358.htm'},
+ {id:'mulan',build:mulan,title:'木兰陂',short:'木兰陂',desc:'溪上古陂',copy:['木兰溪上，一道古陂横跨两岸','穿过闸墩，水流跌下石坡','沿岸而行，看水面层层展开'],ref:'福建省水利厅',url:'https://slt.fujian.gov.cn/wzsy/mtjj/202608/t20260806_7196918.htm'},
+ {id:'shaolin',build:shaolin,title:'莆田南少林寺',short:'南少林寺',desc:'山门禅院',copy:['群山合抱，殿宇依坡而起','顺中轴看山门前后的院落','从石阶拾级而上'],ref:'寺院公开资料',url:'https://www.zgnsls.com/'}
+].map((m,i)=>({...m,site:siteOf(m.id),n:String(i+1).padStart(2,'0')}));
 const V=a=>new T.Vector3().fromArray(a);
 const clamp=T.MathUtils.clamp;
 const ease=x=>{x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)};
@@ -67,13 +74,16 @@ let low=lowFor(profile);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const jumpButton=$('#jump');
 const guide=$('#guide'),loading=$('#loading'),play=$('#play'),stick=$('#stick'),back=$('#backMap'),air=$('#air'),airHTML=air.innerHTML;
-let lane,lighting,journey,photoUI,multiplayer,gamePhoto,touchSettings,soundPanel,craftWorkbench,musicWorkbench,riverStagePanel,umbrellaWorkbench,waterScope,jiuliPaperPanel,transitRide,bow=null,seat=null;
-const workbenchOpen=()=>lane?.isOpen()||craftWorkbench?.isOpen()||musicWorkbench?.isOpen()||umbrellaWorkbench?.isOpen()||transitRide?.isOpen();
+let seven,statues,lane,lighting,journey,islandTour,photoUI,multiplayer,gamePhoto,touchSettings,soundPanel,craftWorkbench,musicWorkbench,riverStagePanel,umbrellaWorkbench,waterScope,jiuliPaperPanel,transitRide,bow=null,seat=null;
+const workbenchOpen=()=>statues?.isOpen()||islandTour?.isOpen()||lane?.isOpen()||craftWorkbench?.isOpen()||musicWorkbench?.isOpen()||umbrellaWorkbench?.isOpen()||transitRide?.isOpen();
 const photoOpen=()=>gamePhoto?.isOpen()===true;
 const readSheet=$('#readSheet'),timeSheet=$('#timeSheet');
-const utilityOpen=()=>!!(readSheet.open||timeSheet.open||riverStagePanel?.isOpen()||waterScope?.isOpen()||jiuliPaperPanel?.isOpen()||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||photoOpen()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
+const utilityOpen=()=>!!(seven?.active||readSheet.open||timeSheet.open||riverStagePanel?.isOpen()||waterScope?.isOpen()||jiuliPaperPanel?.isOpen()||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||photoOpen()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
 const modalOtherThanPhoto=()=>!!(readSheet.open||timeSheet.open||workbenchOpen()||guide.open||journey?.isOpen()||photoUI?.open()||touchSettings?.isOpen()||soundPanel?.isOpen()||multiplayer?.dialogOpen());
+const preferences=walkPreferences();
+let narrator;
 const gameAudio=initAudio({onState:syncSoundState});
+narrator=createNarrator(gameAudio.muted);
 const sceneBgm=createSceneBgm({muted:gameAudio.muted});
 const mulanWaterAudio=initMulanWaterAudio();
 const sceneFeedback=Object.freeze({notice,audio:cue=>gameAudio.play(cue),refreshAction:syncEncounter});
@@ -99,8 +109,8 @@ const dots=[];
 let framing=null;
 const phase=next=>{mode=next;document.body.dataset.phase=mode;document.body.classList.toggle('busy',next==='loading'||next==='transition')};
 const paint=fn=>requestAnimationFrame(()=>requestAnimationFrame(fn));
-function notice(s){
- const el=$('#note');el.textContent=s;el.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.hidden=true,3200);
+function notice(s,context='walk'){
+ const el=$('#note');el.dataset.context=context;el.textContent=s;el.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.hidden=true,3200);
  const ticket=noteTimer;
  return ()=>{if(noteTimer===ticket){clearTimeout(ticket);el.hidden=true;}};
 }
@@ -144,6 +154,11 @@ function setupAtlas(){
   btn.innerHTML='<span class="num">'+info.n+'</span><span class="name">'+info.short+'</span><span class="desc">'+info.desc+'</span><span class="arrow" aria-hidden="true"><svg width=".78em" height=".78em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.4 13.6 13.3 2.7M3 2.7h10.3V13"/></svg></span>';
   btn.setAttribute('aria-label','进入'+info.title);choose(btn,info);$('#routeList').append(btn);
  }
+ for(const label of atlas.names){
+  const el=document.createElement('span');
+  el.textContent=label.name;el.className='atlasPlace'+(/[岛湾溪]$/.test(label.name)?' sea':'');
+  label.el=el;marker.append(el);
+ }
  for(const pin of atlas.pins){
   const btn=document.createElement(pin.pt||pin.id?'button':'span');btn.textContent=pin.name;
   if(pin.id){const info=meta.find(x=>x.id===pin.id);btn.className='pin';btn.innerHTML='<i>'+info.n+'</i>'+pin.name;choose(btn,info)}
@@ -152,24 +167,46 @@ function setupAtlas(){
   dots.push({...pin,btn});marker.append(btn);
  }
  $('#refs').innerHTML=meta.map(o=>'<a rel="noopener noreferrer" target="_blank" href="'+o.url+'">'+o.title+' · '+o.ref+' ↗</a>').join('');
- $('#provenance').textContent+=' 首页用剪纸铺出山与海，沿溪看古陂，过海到湄洲。';
+ $('#provenance').textContent+=' 首页为莆田山海漫游示意图。六景的小圆点标示大致方位，沿引线点选微缩景观。';
  $('#enter').onclick=()=>zoom(true);$('#backProvince').onclick=()=>zoom(false);
 }
 function positionPins(){
  if(!atlas||!['province','routes'].includes(mode))return;
+ const blocked=[];
+ marker.classList.toggle('smallSheet',atlas.px<.5);
+ marker.classList.toggle('tinySheet',atlas.px<.26);
  for(const {p,btn,id,name} of dots){
   btn.hidden=!!id!==(mode==='routes');if(btn.hidden)continue;
   vec.copy(p).project(atlas.camera);
   let x=(vec.x*.5+.5)*innerWidth,y=(.5-.5*vec.y)*innerHeight;
   if(id){
-   const unit=innerWidth/(atlas.camera.right-atlas.camera.left);
-   btn.style.setProperty('--disk-size',Math.round(unit*1.81)+'px');
-   btn.style.setProperty('--disk-y',Math.round(unit*.484*(p.y-.15)+6)+'px');
+   const rise=atlas.rise;
+   btn.style.setProperty('--disk-size',Math.round(atlas.disk)+'px');
+   btn.style.setProperty('--disk-y',Math.round(rise*(p.y-.15)+6)+'px');
   }
   // The bottom of the label arrow (six CSS pixels below its box)
   // is the projection of the SAME point the map camera flies toward.
   if(id||name==='莆田')y-=6;
   btn.style.left=clamp(x,btn.offsetWidth*.5+7,innerWidth-btn.offsetWidth*.5-7)+'px';btn.style.top=y+'px';
+  const r=btn.getBoundingClientRect();
+  blocked.push([r.left-3,r.top-3,r.right+3,r.bottom+4]);
+  if(id){
+   const radius=atlas.disk*.52+2;
+   const cy=y+parseFloat(btn.style.getPropertyValue('--disk-y'));
+   blocked.push([x-radius,cy-radius,x+radius,cy+radius]);
+  }
+ }
+ // Give every hit target priority on a short screen. Keep the district and
+ // island names in HTML, so they stay crisp at fractional device scales.
+ for(const {el,p,size} of atlas.names){
+  vec.copy(p).project(atlas.camera);
+  const x=(vec.x*.5+.5)*innerWidth,y=(.5-.5*vec.y)*innerHeight;
+  const fs=clamp(atlas.px*size,size<27?10:11,size*.83);
+  const rx=fs*(size<27?1.85:1.65),ry=fs*.61;
+  el.hidden=(size<27&&atlas.px<.45)||blocked.some(([l,t,r,b])=>x+rx>l&&x-rx<r&&y+ry>t&&y-ry<b);
+  if(el.hidden)continue;
+  el.style.cssText='font-size:'+fs+'px;left:'+x+'px;top:'+y+'px';
+  blocked.push([x-rx,y-ry,x+rx,y+ry]);
  }
 }
 function mapUV(point){
@@ -189,15 +226,24 @@ function setRenderSize(){
  renderer.setPixelRatio(base*(profile==='auto'?budget.scale():1));
  renderer.setSize(document.documentElement.clientWidth,document.documentElement.clientHeight,false);
 }
+// Preserve the standing point. Give wide street facades and gate wings
+// a little more horizontal coverage on narrow portrait displays.
+function walkLens(){
+ const aspect=cam.aspect=innerWidth/innerHeight;
+ const wide={xinghua:17,shaolin:13,mazu:8,mulan:5}[site?.id]||0;
+ cam.fov=aspect<.86?76+wide*T.MathUtils.smoothstep(.72-aspect,0,.27):65;
+ cam.updateProjectionMatrix();
+}
 function resize(){
  if(!renderer)return;
  // The canvas fills #stage via CSS. Inline pixel dimensions can leave a
  // landscape-width viewport scaled down after rotating a phone to portrait.
  setRenderSize();
- cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.86?76:65;cam.updateProjectionMatrix();
+ walkLens();
  if(atlas){atlasFrame();positionPins()}
  if(mixPass)mixPass.size();
  tour?.dissolve?.size();
+ statues?.invalidate();
 }
 function overview(route){
  pendingJump=entering=false;
@@ -223,11 +269,12 @@ function zoom(inward){
 function decorate(info,a,stageLow=low){
  if(info.id==='mazu')addRitual(T,a,{shop:[-9.38,2.4,-2.65],light:[-4.83,2.4,-2.1],urn:[-2.08,2.4,-3.25],cushions:a.cushions,yaw:0});
  const ready=addPlaques(T,a,info.id);
+ if(info.id==='guanghua')ready.circuit=towerWalk();
  ready.seats=listSeats(ready);
  ready.seatActions=ready.seats.map(s=>{
   const [x,z]=s.entry,feet=(ready.ground??(()=>0))(x,z);
   return {seat:s,position:[x,feet+1.65,z],target:[s.position[0],s.position[1]+.31,s.position[2]],
-   title:s.title,label:'坐下',radius:s.radius,hint:'看向座位并走到椅前，按互动键或点「坐下」。'};
+   title:s.title,label:s.label||'坐下',radius:s.radius,hint:'看向座位并走到椅前，按互动键或点「坐下」。'};
  });
  ready.locations=[...(ready.locations??[])];
  for(const d of ready.publicDoors??[]){
@@ -239,16 +286,26 @@ function decorate(info,a,stageLow=low){
  attachSiteRelief(T,ready.group,info.id,stageLow);
  return placeTransitStop(T,ready,info.id);
 }
+function loadStage(stage,site){
+ const names=['铺开景区','布置光影','准备画面'];
+ loading.querySelector('progress').value=stage;
+ loading.querySelector('span').textContent=site.short;
+ loading.querySelector('small').textContent=stage+' / 3　'+names[stage-1];
+}
 function loadScene(info){
  if(mode!=='routes')return;
  const point=dots.find(d=>d.id===info.id).p;
  const at=mapUV(point);
- phase('loading');site=info;jumpCount=0;entering=true;pendingJump=false;
- $('#loading span').textContent='正在铺开'+info.short;
+ phase('loading');site=info;walkLens();jumpCount=0;entering=true;pendingJump=false;
+ loadStage(1,info);
  loading.style.background='rgba(247,243,231,.73)';loading.hidden=false;
  paint(async()=>{
   try{
-   world=new T.Scene();avatar=decorate(info,info.build(T,{low}));world.add(avatar.group);
+   const preparing=world=new T.Scene();
+   avatar=decorate(info,info.build(T,{low}));world.add(avatar.group);
+   loadStage(2,info);
+   await new Promise(paint);
+   if(mode!=='loading'||world!==preparing)return;
    lighting=createLighting(T,world,avatar,{id:info.id,low,reduced});
    lighting.update(cam);
    if(!avatar.ground)avatar.ground=()=>0;
@@ -257,8 +314,9 @@ function loadScene(info){
    resetPlayer();
    // Compile for the on-screen target once. Keep the moving atlas visible
    // while KHR_parallel_shader_compile prepares the scene asynchronously.
-   $('#loading span').textContent='正在点亮'+info.short;
-   const preparing=world;
+   loadStage(3,info);
+   await new Promise(paint);
+   if(mode!=='loading'||world!==preparing)return;
    await renderer.compileAsync(preparing,cam);
    if(mode!=='loading'||world!==preparing)return;
    loading.hidden=true;
@@ -451,13 +509,25 @@ function returnMap(){
   mixPass.blend(1-ease(t*1.27));
  },()=>{endBlend();disposeWorld();overview(true)});
 }
+function goToEntry(id){
+ if(mode!=='walk'||!avatar||bow||seat?.motion)return false;
+ const pose=arrivalPose(avatar,id,cam.aspect);
+ if(!pose)return false;
+ const [x,,z]=pose.floor;
+ stopInput(true);clearSeat(true);clearEncounter();ui?.unpin();
+ cam.position.set(x,0,z);standAtCamera();cam.lookAt(...pose.look);
+ avatar.circuit?.reset();
+ action=closestAction();syncEncounter();
+ return true;
+}
 function resetPlayer(){
+ avatar?.circuit?.reset();
  finishBow();clearSeat(false);stopInput(false);cam.position.fromArray(avatar.spawn);cam.lookAt(V(avatar.look));standAtCamera();
  clearEncounter();
 }
 function walk(){
  tour?.dissolve?.dispose();tour=null;
- phase('walk');document.body.classList.add('inside');play.hidden=false;
+ phase('walk');walkLens();resetRef();document.body.classList.add('inside');play.hidden=false;
  $('#place span').textContent=site.n;$('#place strong').textContent=site.title;
  $('#airPresentation').hidden=true;$('#controls').hidden=false;air.innerHTML=airHTML;air.setAttribute('aria-label','空中导览');
  syncTouch();focusWalk();
@@ -600,7 +670,7 @@ function step(dt){
  const key=id=>Number(held(pressed,id));
  let x=movement.x+key('right')-key('left');
  let z=movement.y+key('backward')-key('forward');
- const k=(key('run')?5.8:3.3)/Math.max(1,Math.hypot(x,z));
+ const k=((key('run')||preferences.quickWalk)?5.8:3.3)/Math.max(1,Math.hypot(x,z));
  const c=Math.cos(cam.rotation.y),s=Math.sin(cam.rotation.y);
  velocity.x=T.MathUtils.damp(velocity.x,(c*x+s*z)*k,16,dt);
  velocity.y=T.MathUtils.damp(velocity.y,(-s*x+c*z)*k,16,dt);
@@ -611,8 +681,11 @@ function step(dt){
   if(canStand(p.x,p.z+dz))p.z+=dz;
   advanceHeight(dt/n);
  }
+ const laps=avatar.circuit?.step(p.x,p.z,grounded);
+ if(laps)notice('走完第 '+laps+' 圈 · 回头看看塔门和石龛的排列。');
  const offer=closestAction();
  if(offer!==action){usePress=null;action=offer;syncEncounter();}
+ else if(action?.dynamicLabel&&useText.textContent!==actionLabel(action))syncEncounter();
  ui?.orient(p,cam.rotation.y,action,false);
 }
 function fadeReference(){
@@ -625,15 +698,18 @@ function updateRef(pos){
  const id=zone?.id??site.id;
  if(fieldNote?.id!==id){
   fieldNote=makeFieldNote(site.id,zone);
+  $('#place strong').textContent=zone?.place??site.title;
   const title=fieldNote.title??site.title;
   const label=zone?title:highlights[site.id];
   $('#shortNote').textContent=label;
+  $('#readStatues').hidden=site.id!=='mazu';
   $('#openReading').setAttribute('aria-label','阅读看点，'+label);
   $('#refTitle').textContent=title;
   $('#refBlurb').textContent=fieldNote.text;
   refCaption.dataset.kind=zone?'room':'site';
-  refAnnouncement.textContent=title+'，介绍已更新。';
+  if(!preferences.hideCaption)refAnnouncement.textContent=title+'，介绍已更新。';
  }
+ if(preferences.hideCaption){fadeReference();return}
  if(refCaption.dataset.visible!=='true'){refCaption.dataset.visible='true';refCaption.setAttribute('aria-hidden','false');}
 }
 function resetRef(){
@@ -719,6 +795,10 @@ function use(item){
    if(transitRide.open(result.transitOrigin,{dock,lockFrom,sourceWorld:world})===false){notice('没有可乘的下一段。');return;}
    play.inert=true;actionCount++;syncEncounter();return;
   }
+  if(result?.sandFocus&&site.id==='mazu')cam.lookAt(...result.sandFocus);
+  if(result?.island&&site.id==='mazu'){
+   islandTour.open();visited.add(item);actionCount++;syncEncounter();return;
+  }
   if(result?.umbrella){
    if(!grounded){notice('站稳后再推拉伞套。');return;}
    fadeReference();stopInput(true);
@@ -750,17 +830,27 @@ function use(item){
    [{scale:.96},{scale:1.04},{scale:1}],{duration:280,easing:'ease-out'});
   const cue=result?.audio||item.audio||(item.title==='庭院鼓架'?'drum':null);
   const sound=cue&&gameAudio.play(cue),s=gameAudio.status();
+  if(result?.journal){journey.open(result.journal);return}
   if(result?.photo){fadeReference();stopInput(true);photoUI.show(result.photo)}
   else if(result?.gesture?.type==='bow')notice(beginBow(result.gesture.altar)?result.message:'请落地站稳，再在蒲团行礼。')
   else{
    const msg=typeof result==='string'&&result?result:result?.message??item.title+' · 已互动';
-   if(!cue||sound||s==='running')notice(msg);
+   if(!cue||sound||s==='running')notice(msg,result?.sandFocus?'sand':'walk');
    else if(s==='muted')notice(msg+'（音效已静音）');
    else if(s==='unavailable')notice(msg+'（本浏览器不支持音效）');
    else notice(msg+'（声音未开启，可点工具栏试听）');
   }
  }catch(e){console.error(e);notice('暂时无法互动，请重试。')}
  focusWalk();
+}
+const compactFlight=matchMedia('(orientation:landscape) and (max-height:520px), (max-width:520px) and (max-height:700px)');
+function syncAirCopy(){
+ if(!tour)return;
+ const show=tour.showCopy??!compactFlight.matches;
+ $('#airCopy').hidden=!show;
+ const button=$('#airToggle');
+ button.textContent=show?'收起解说':'展开解说';
+ button.setAttribute('aria-expanded',String(show));
 }
 function toggleTour(){
  if(mode==='tour'){
@@ -773,6 +863,7 @@ function toggleTour(){
  air.textContent='跳过导览';air.setAttribute('aria-label','跳过导览');phase('tour');
  $('#airPause').textContent='暂停导览';$('#airPause').setAttribute('aria-pressed','false');
  tour=makeFlight(T,avatar,cam,reduced);
+ syncAirCopy();
 }
 function restoreTour(){
  const saved=tour;
@@ -901,6 +992,12 @@ function setupControls(){
  }
  $('#reset').onclick=()=>{resetPlayer();walk()};
  back.onclick=returnMap;air.onclick=toggleTour;$('#lock').onclick=lock;
+ compactFlight.addEventListener('change',syncAirCopy);
+ $('#airToggle').onclick=()=>{
+  if(mode!=='tour'||!tour)return;
+  tour.showCopy=$('#airCopy').hidden;
+  syncAirCopy();
+ };
  $('#airPause').onclick=()=>{
   if(mode!=='tour'||!tour)return;
   tour.paused=!tour.paused;
@@ -1044,6 +1141,7 @@ function setupControls(){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();report(new Error('WebGL context lost'),'图形环境已中断')});
 }
 function syncSoundState(state){
+ if(['muted','unavailable','paused'].includes(state))narrator?.stop();
  const button=$('#sound');
  if(button){
   const lab={muted:'静音',running:'声音',waiting:'开声',opening:'开声',blocked:'开声',paused:'声音',unavailable:'无声'};
@@ -1060,6 +1158,7 @@ function groundSound(id,p){
  if(id==='jiulihu')return jiuliFootSurface(x,z);
  if(id==='mulan')return avatar?.footstepsAt?.([x,p.y,z])??'stone';
  if(id==='xinghua')return z<-24||Math.abs(x)>8.7?'wood':'brick';
+ if(id==='mazu'&&z>37.31)return coastSound(x,z);
  if(id==='mazu')return (Math.abs(x)>17&&x>-22&&z<0&&z>-41)||(Math.abs(x)<13&&z<-31&&z>-36)?'wood':(Math.abs(x)<12&&z<-10&&z>-22)?'brick':'stone';
  if(id==='guanghua')return z<-56?'earth':'stone';
  if(id==='shaolin')return (z<-50&&z>-59&&Math.abs(x)<7.8||x>=24.51&&x<=39.63&&z>=-15.46&&z<=-3.67)?'wood':'stone';
@@ -1068,6 +1167,7 @@ function groundSound(id,p){
 function frame(now){
  if(mode==='error')return;
  const gap=now-old,dt=clamp(gap*.001,0,.135);old=now;elapsed+=dt;
+ if(seven?.active){budget.pause();seven.frame(dt,now);requestAnimationFrame(frame);return}
  if(profile==='auto'&&mode==='walk'&&!document.hidden&&!utilityOpen()&&!(typeof __ANCHOR_PROOF__!=='undefined'&&__ANCHOR_PROOF__&&document.body.classList.contains('qa-hide-hud'))){
   if(budget.sample(gap,low))setRenderSize();
  }else budget.pause();
@@ -1078,7 +1178,7 @@ function frame(now){
  if(mode==='walk'&&(!(typeof __ANCHOR_PROOF__!=='undefined'&&__ANCHOR_PROOF__)||!document.body.classList.contains('qa-hide-hud')))step(dt);if(mode==='tour')fly(dt);
  updateRef(cam.position);
  if(world){
-  lighting?.update(cam);
+  if(!statues?.isOpen())lighting?.update(cam);
   const state=lighting?.snapshot();
   if(state){const clock=$('#dayClock'),label=clock.firstElementChild,minute=Math.floor((state.seconds%720)*24/720*60);
    const hours=String((6+Math.floor(minute/60))%24).padStart(2,'0'),mins=String(minute%60).padStart(2,'0');
@@ -1106,7 +1206,12 @@ function frame(now){
   blocked:!introducing&&(mode!=='walk'||(utilityOpen()&&!inspectingWater&&!soundPanel?.isOpen()&&!(site?.id==='mulan'&&riverStagePanel?.isOpen())&&!transitRide?.carryStreetMusic())||!!bow),
   ride:transitRide?.musicState(),warmSite:entering?site?.id:null,mixDuck:gameAudio.musicDuck()*(inspectingWater?.62:1),busMotorSpeed:gameAudio.motorSpeed()});
  gameAudio.update(dt,transitRide?.footsteps()??{pos:cam.position,grounded,mode,surface:groundSound(site?.id,cam.position),active:!utilityOpen()&&!bow&&!seat});
- if(workbenchOpen()){if(lane?.live())renderer.render(world,lane.view(cam));requestAnimationFrame(frame);return;}
+ if(workbenchOpen()){
+  if(statues?.isOpen())statues.frame(world,lighting,renderer);
+  else if(islandTour?.isOpen())islandTour.frame(dt);
+  else if(lane?.live())renderer.render(world,lane.view(cam));
+  requestAnimationFrame(frame);return;
+ }
  if(photoOpen())gamePhoto.render(now);
  else if(mode==='walk'||mode==='tour'){
   if(!(__ANCHOR_PROOF__&&mode==='tour'&&tour?.qaManual))drawFlight();
@@ -1130,11 +1235,24 @@ try{
   if(workbenchOpen())return;
   play.inert=false;document.body.classList.remove('workbench-active');syncEncounter();focusWalk();
  };
+ statues=mazuCloseup({
+  T,prepare(){
+   if(mode!=='walk'||site?.id!=='mazu'||!world||utilityOpen()||bow)return false;
+   stopInput(true);fadeReference();play.inert=true;return true;
+  },after:benchClosed
+ });
+ renderer.domElement.addEventListener('webglcontextrestored',statues.invalidate);
+ const seeStatues=()=>statues.open(fieldNote?.id?.startsWith('mazu-tianhou'));
+ $('#readStatues').onclick=()=>{readSheet.close();seeStatues()};
+ islandTour=islandViewer({
+  renderer,low,reduced,prepare:()=>{fadeReference();stopInput(true);play.inert=true;},
+  travel:goToEntry,after:benchClosed
+ });
  waterScope=mountWaterScope(T,benchClosed);
  jiuliPaperPanel=mountJiuliPaper(benchClosed);
  const benchProfile=()=>low?'economy':'standard';
  transitRide=mountTransit({
-  sharedRenderer:renderer,
+  sharedRenderer:renderer,narrator,autoSeat:()=>preferences.quickSeat,
   onArrive:transitArrival,prepareArrival:prepareTransitArrival,getRideLink:()=>multiplayer?.ride,
   setBusMotor:gameAudio.setBusMotor,setFerryAmbience:gameAudio.setFerryAmbience,openSound:anchor=>soundPanel?.open(anchor),unlockAudio:gameAudio.unlock,onMap:returnMap,
   onClose(info){benchClosed();if(info?.reason==='party-reset')notice('乘车连接已重置，请在站台重新上车。');}
@@ -1143,7 +1261,19 @@ try{
  umbrellaWorkbench=mountUmbrellaWorkbench({onClose:benchClosed,low:()=>low});
  craftWorkbench=mountCraftWorkbench({onClose:benchClosed,profile:benchProfile,audioEnabled:()=>!gameAudio.muted()});
  musicWorkbench=mountMusicWorkbench({onClose:benchClosed,profile:benchProfile,audioEnabled:()=>!gameAudio.muted()});
- journey=initJourney({getScene:()=>mode==='walk'&&avatar&&site?{id:site.id,ground:avatar.ground,stations:avatar.landmarkStations,interactions:avatar.interactions}:null,
+ journey=initJourney({
+  getScene:()=>mode==='walk'&&avatar&&site?{id:site.id,ground:avatar.ground,stations:avatar.landmarkStations,interactions:avatar.interactions,
+   stop:avatar.transitAccess?.step,doors:avatar.publicDoors,coast:avatar.coastStops,circuit:avatar.circuit}:null,
+  meta,narrator,goToEntry,showIsland:()=>islandTour.open(),seeStatues,getPhotos:scenePhotos,
+  getReading:()=>makeFieldNote(site.id,findRoom(avatar.roomZones,cam.position.x,cam.position.z,feetY)),
+  capture:()=>{
+   if(mode!=='walk'||!world||!avatar)return null;
+   try{return postcardFrame(T,renderer,world,cam)}
+   catch{
+    // Devices without an offscreen target can still export the walk viewport.
+    renderer.render(world,cam);return renderer.domElement;
+   }
+  },
   getPose:()=>({feet:[cam.position.x,feetY,cam.position.z],yaw:cam.rotation.y}),visible:()=>mode==='walk'&&!utilityOpen(),
   prepare:()=>stopInput(true),onClose:focusWalk});
  const photoSheet=document.createElement('style');photoSheet.textContent=photoStyles;document.head.append(photoSheet);
@@ -1173,6 +1303,11 @@ try{
   prepare:()=>stopInput(true),resized:resize});
  window.__putianScreenQA=()=>screenMode.snapshot();
  setupAtlas();setupControls();syncTouch();resize();overview(false);
+ seven=mountSeven({T,meta,renderer,disposeGroup,reduced,economy:()=>low,game:gameAudio,
+  enter(){
+   if(!['province','routes'].includes(mode)||utilityOpen()||transition||document.querySelector('dialog[open]'))return;
+   const from=mode;stopInput(true);phase('seven');return from;
+  },leave:overview});
  document.fonts?.ready.then(positionPins);
  window.__putianQA=()=>({mode,sceneMusic:sceneBgm.snapshot(),waterScope:waterScope?.snapshot(),input:touch?'touch':'desktop',grounded,jumpCount,verticalSpeed,riverStage:avatar?.riverStage?.snapshot()??null,mulanWaterSound:site?.id==='mulan'?mulanWaterAudio.state():null,groundY:mode==='walk'?avatar.ground(cam.position.x,cam.position.z):null,eyeHeight:avatar?.eye??null,sceneId:site?.id??null,lighting:lighting?.snapshot(),multiplayer:multiplayer?.snapshot(),audio:gameAudio.snapshot(),bowing:!!bow,pos:cam.position.toArray(),yaw:cam.rotation.y,pitch:cam.rotation.x,low,locked:isLocked(),seat:seat?.item.seat.id??null,seated:!!seat,motion:seat?.motion??null,photoAudit:avatar?.photoAudit??null,doors:avatar?.publicDoors??[],seats:(avatar?.seats??[]).map(s=>({id:s.id,title:s.title,position:[...s.position],entry:[...s.entry],yaw:s.yaw})),hotspot:fieldNote?.title??site?.title,fieldRoom:fieldNote?.id===site?.id?null:fieldNote?.id??null,guideTextLength:lengthHan(fieldNote?.text??''),tourStep:mode==='tour'?+$('#airPresentation').dataset.index:null,interaction:action?.title??null,actionCount,actions:[...(avatar?.interactions??[]),...(avatar?.seatActions??[])].map(i=>({title:i.title,label:actionLabel(i),position:[...i.position],radius:i.radius??4,visited:visited.has(i)})),geometry:renderer.info.memory.geometries,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
  window.__putianRenderQA=()=>({profile,low,scale:budget.scale(),ratio:renderer.getPixelRatio()});
@@ -1223,6 +1358,7 @@ try{
    cam.position.set(x,avatar.ground(x,z)+avatar.eye,z);
    standAtCamera();return true;
   };
+  window.__putianBeachProof=()=>avatar?.beachState?.();
   window.__putianTransitProof=()=>transitRide?.snapshot({seats:true});
   window.__putianTransitStreetProof=()=>{
    const get=x=>x&&({kind:x.kind,position:x.position,root:x.root,yaw:x.yaw,waiting:x.waiting,door:x.door,path:x.path});

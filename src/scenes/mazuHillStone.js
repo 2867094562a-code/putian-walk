@@ -1,102 +1,166 @@
-// A newly drawn, standing silhouette in pale granite. The crown, ru-yi and
-// shoulder stole refer to the temple's account, not to an imported replica.
-// https://www.mazuorigin.com/zh-cn/information/news-4533695
-export function hillStone(k,low,world){
- const {orb,rod,quad,box,block,local}=k;
- const snow=0xf1ead7,stone=0xd4d3c8,light=0xe4e1d3,dark=0x9ca5a5,shade=0xb6b9b3;
- const tau=Math.PI*2;
- block(0,0,6.98,6.83,18);
- for(const [y,b,r,c] of [[0,.22,3.98,dark],[.22,.39,3.87,light],[.39,.82,3.58,shade],[.82,1,3.71,stone]])
-   rod([0,y,0],[0,b,0],r,c,16,r-.04);
- for(let i=0;i<18;i++)local(0,0,0,i*tau/18,()=>{
-   orb(.05,1.09,2.77,.57,.45,.58,stone,8,4);
-   const p=h=>[Math.cos(h*.48)*(.41-.027*h),1.4+Math.sin(h*.48)*(.51-.037*h),3.12];
-   for(let j=0;j<9;j++)rod(p(j),p(j+1),.093,light,4,.076,false);
- });
- // Sculpted contours are sampled from vertical sections. Small alternating
- // pleats narrow progressively towards the waist and reappear at the cuffs.
- const profile=[[1.03,3.15,2.91,0,.03],[1.68,2.93,2.25,0,.076],[1.92,2.84,2.08,0,.071],[2.18,2.67,1.93,0,.064],[3.3,2.18,1.63,.02,.055],[5.3,1.68,1.31,0,.046],[6.58,1.41,1.11,0,.031],[6.79,1.53,1.2,.007,.024],[7.04,1.46,1.13,.01,.025],[8.46,1.62,1.31,0,.026],[9.44,2.06,1.25,-.11,.032],[9.71,1.84,1.06,-.07,.014],[10.07,.68,.65,-.04,.012],[10.54,.59,.63,.03,.013]];
- const hem=(j,a,r=0)=>{
-   const [y,rx,rz,z,f]=profile[j],m=1+f*Math.sin(a*16)+r;
-   return [rx*Math.sin(a)*m,y,z+rz*Math.cos(a)*m];
- };
- const n=low?40:64;
- if(world?.T){
-   const {T,x,y,z}=world,verts=[],index=[],colors=[],color=new T.Color();
-   // Shared normals across adjacent folds keep the chisel-work silhouette
-   // but avoid the old slab-wide specular jumps at each strip boundary.
-   for(let j=0;j<profile.length;j++)for(let i=0;i<n;i++){
-     const a=i*tau/n;
-     verts.push(...hem(j,a));
-     const pigment=.92+.036*Math.sin(a*9+j*1.36)+.021*Math.cos(a*17-j*.2);
-     color.setHex(0xdcd8c9).multiplyScalar(pigment);colors.push(color.r,color.g,color.b);
-     if(j+1<profile.length){
-       const p=j*n+i,b=j*n+(i+1)%n;index.push(p,b,b+n,p,b+n,p+n);
+import {distantGrid,stoneDistance} from './mazuStoneDistance.js';
+import {stoneWaves} from './mazuStoneWaves.js';
+import {stoneSleeves,stoneApron} from './mazuStoneRobe.js';
+import {stoneMantle} from './mazuStoneMantle.js';
+import {stoneCrown} from './mazuStoneCrown.js';
+import {locate,stoneFittings} from './mazuStoneFrame.js';
+import {sculptHands} from './mazuStoneHands.js';
+import {carvePortrait,granite,interpolate,closePortrait} from './mazuStonePortrait.js';
+
+// Original surfaces and ornaments drawn from the frontal and overhead sweeps:
+// https://www.vjshi.com/watch/29410609.html 00:30–00:55
+// https://www.vjshi.com/watch/4843161.html 02:43 and the visitor account at
+// https://www.ptu.edu.cn/mazuwh/info/1038/2543.htm . Local +Z faces the steps.
+export function hillStone(k,low,{T,x,y,z}){
+ const {rod}=stoneFittings(k);
+ const tau=Math.PI*2,stone=0xd8d4c8,pale=0xe2ded2,lit=0xede9dc,shadow=0xb8b6ac;
+ k.block(0,0,6.98,6.83,18);
+ // Continuous sections share normals around each loop. Interpolate outlines
+ // before adding carved recesses so a change in fold depth cannot break a seam.
+ const verts=[],colors=[],index=[],distant=[],pigment=new T.Color();
+ const bell=(x,c,r)=>Math.exp(-((x-c)**2)/(r*r));
+ const clamp=a=>Math.max(0,Math.min(1,a));
+ function patch(n,m,sample,c,wrap=false,closed=false){
+   const start=verts.length/3,w=wrap?n:n+1;
+   for(let j=0;j<=m;j++)for(let i=0;i<w;i++){
+     const [u,v,d,gain=1]=sample(i/n,j/m);
+     verts.push(...locate(u,v,d));
+     const vein=.967+.023*Math.sin(v*5.93+u*3.51+d*1.14)+.012*Math.sin(u*33.7+v*17.47);
+     pigment.setHex(c).multiplyScalar(vein*gain);colors.push(pigment.r,pigment.g,pigment.b);
+     if(j<m&&i<n){
+       const a=start+j*w+i,b=start+j*w+(i+1)%w;
+       index.push(a,b,b+w,a,b+w,a+w);
      }
    }
-   const mesh=new T.BufferGeometry();
-   mesh.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-   mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-   mesh.setIndex(index);mesh.computeVertexNormals();
-   const drape=new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}));
-   drape.position.set(x,y,z);drape.name='山顶石像 · 石袍';k.group.add(drape);
- }else for(let j=0;j<profile.length-1;j++){
-  for(let i=0;i<n;i++){
-   const a=i*tau/n,b=(i+1)*tau/n;
-   quad(hem(j,a),hem(j,b),hem(j+1,b),hem(j+1,a),[shade,light,dark,stone,stone,stone,shade,light,stone,stone,light,light,stone][j]);
+   if(closed)closePortrait(index,start,n,m);
+   distantGrid(distant,start,n,m,wrap,closed);
+ }
+ // y, half width, half depth, horizontal drift, depth drift
+ function section(rows,c,n,m,carve){
+   const at=(a,t)=>{
+     const [h,rx,rz,u,v]=interpolate(rows,t);
+     const p=[u+rx*Math.sin(a),h,v+rz*Math.cos(a),1];
+     return carve?carve(p,a,t):p;
+   };
+   patch(n,m,(u,t)=>at(u*tau,t),c,true);
+   return at;
+ }
+ function trail(nodes,r,tint,segments=10,end=r){
+   const at=t=>interpolate(nodes,t);
+   for(let i=0;i<segments;i++)rod(at(i/segments),at((i+1)/segments),r+(end-r)*i/segments,tint,low?4:6,r+(end-r)*(i+1)/segments,false);
+ }
+ // Keep each stone bead in the same indexed, smooth-shaded mesh as its
+ // backing, with a short dark return into the socket at the back.
+ function orb(x,y,z,w,h,d,c,a=9,b=6){
+  const n=low?Math.min(9,Math.max(7,a)):Math.max(8,a);
+  const m=low?Math.min(6,Math.max(5,b)):Math.max(6,b);
+  patch(n,m,(u,t)=>{
+    const lat=(t-.5)*(Math.PI-.086),r=Math.cos(lat),v=Math.sin(lat),f=Math.cos(tau*u)*r;
+    return [x+w*r*Math.sin(tau*u),y+h*v,z+d*f,.855+.147*f+.067*v];
+  },c,true,true);
+ }
+ const n=low?48:84;
+ stoneWaves({patch,low,stone,pale,shadow});
+ const dress=[
+  [1.077,3.02,2.69,.32,.03],[1.308,2.965,2.584,.417,.04],[1.591,2.866,2.352,.482,.023],
+  [1.951,2.521,2.034,.469,.017],[2.52,2.106,1.695,.353,.026],[3.38,1.791,1.433,.236,.021],
+  [4.66,1.545,1.281,.145,.027],[5.78,1.362,1.157,.065,.01],[6.53,1.293,1.082,0,0],
+  [6.82,1.391,1.143,0,0],[7.58,1.412,1.169,0,0],[8.62,1.591,1.192,0,0],
+  [9.271,1.847,1.111,0,-.032],[9.598,1.684,1.034,0,-.048],[9.948,1.034,.828,0,-.043],
+  [10.178,.625,.592,0,.053],[10.747,.532,.502,0,.089]
+ ];
+ const hem=section(dress,stone,n,low?24:48,([u,v,d],a)=>{
+   const w=clamp((7-v)/5),t=9*a-.273*v;
+   const pleat=(.031+.052*w)*(Math.sin(2*t)+.32*Math.sin(3*t))*clamp((10-v)/.6);
+   const mask=1-.63*Math.max(0,Math.cos(a))**8;
+   const sweep=Math.max(0,Math.sin(a))**3;
+   const flounce=bell(v,1.697,.35)*.095;
+   return [u+(pleat+flounce)*Math.sin(a),v+.12*sweep*w,d+(pleat*mask+flounce)*Math.cos(a),
+     .978+pleat*.34-.09*bell(v,6.66,.16)-.08*bell(v,1.295,.053)-.233*bell(v,10.31,.27)];
+ });
+ stoneApron({hem,patch,orb,low,pale,stone,lit});
+ stoneMantle({patch,section,orb,low,stone,pale,lit});
+ stoneSleeves({patch,section,orb,low,stone,pale,lit});
+ sculptHands({T,patch,interpolate,low,stone,pale,lit});
+ // A single pleated headcloth fans out into the mantle and rests on the
+ // shoulders. The narrow trims follow the full curve of the fabric.
+ const veil=[
+  [9.305,1.296,.838,1.637,.487],[9.599,1.103,.909,1.606,.314],[9.959,.863,.769,1.453,-.096],
+  [10.405,.651,.525,1.047,-.294],[10.822,.662,.515,.924,-.425],[11.28,.696,.508,.895,-.502],
+  [11.77,.652,.48,.911,-.413],[12.052,.751,.512,.962,-.421]
+ ];
+ section([[8.87,1.552,.796,0,-.294],[9.56,1.614,.905,0,-.33],[10.26,1.031,.784,0,-.242],
+  [11.26,.868,.79,0,-.168],[11.94,.865,.822,0,-.16],[12.693,.705,.671,0,-.109]],stone,n,24,
+  ([a,b,c],u)=>[a+.015*Math.sin(u*19),b,c+.013*Math.cos(u*19)]);
+ for(const s of [-1,1]){
+  const at=(u,t)=>{
+   const [y,inside,front,outside,back]=interpolate(veil,t);
+   const sin=Math.sin(u*Math.PI/2),cos=Math.cos(u*Math.PI/2);
+   const billow=.026*Math.sin(u*31.4-.9*t)+.014*Math.cos(u*55.9+.3*t);
+   const facing=(sin-.21)*1.3;
+   return [s*(inside+(outside-inside)*sin+billow*facing),y-.041*cos*(1-t),back+(front-back)*cos+billow,1+.32*billow];
+  };
+  patch(low?22:42,32,(u,t)=>at(s<0?1-u:u,t),pale);
+  patch(6,23,(u,t)=>{
+   const [x,y,z]=at(0,t),q=s<0?u:1-u;
+   // Return well into the collar, even from the far shoulder.
+   const inset=.125+.312*bell(y,10.014,.489);
+   return [x-s*inset*q,y-.077*q,z-(.227+inset*.36)*q,.886-.08*q];
+  },stone);
+  for(const u of [.013,.119]){
+   const curve=Array.from({length:15},(_,j)=>at(u,j/14).slice(0,3));
+   trail(curve,u>.03?.014:.029,lit,25,u>.03?.016:.025);
+  }
+  // Pendant and two strings of fine beads behind the temple.
+  const drop=[[s*.755,11.583,.494],[s*.834,11.419,.414],[s*.882,11.24,.342],[s*.918,11.131,.219],[s*.926,11.064,.093],[s*.936,10.917,-.063]];
+  trail(drop,.037,stone,17,.028);
+  orb(s*.856,11.28,.332,.15,.138,.127,stone,low?11:19,low?7:12);
+  blossom(s*.929,11.288,.386,.595,s*.846);
+  // A short double strand, draped over the temple and pinned to the veil.
+  for(let i=0;i<8;i++){
+   const a=i*tau/8;
+   orb(s*(.917+.051*Math.cos(a)),11.28+.112*Math.sin(a),.388-.105*Math.cos(a),.036,.039,.036,lit,low?5:7,4);
+  }
+  const festoon=[[.791,11.58,.493],[.872,11.507,.385],[.908,11.39,.242],[.933,11.373,.076],[.916,11.424,-.076],[.919,11.601,-.154]];
+  trail(festoon.map(([x,y,z])=>[s*x,y,z]),.029,shadow,16);
+  for(let j=0;j<=14;j++){
+   const [x,y,z]=interpolate(festoon,j/14);
+   orb(s*(x+.007),y,z,.034,.036,.037,pale,low?5:7,4);
+  }
+  for(let i=0;i<2;i++)for(let j=0;j<=13;j++){
+   const [x,y,z]=interpolate(drop,j/13);
+   orb(x+.011*s*i,y-.054*i,z-.028*i,.036,.039,.037,j%2?lit:pale,low?5:8,low?4:6);
   }
  }
- for(const s of [-1,1]){
-  // Layered sash, sweeping upwards over the robe, articulated sleeves and hands.
-  for(let j=2;j<8;j++){
-    const a=.31+.076*Math.sin(.63*j),b=.31+.076*Math.sin(.63*(j+1));
-    quad(hem(j,s*a,.029),hem(j,s*(a+.178),.029),hem(j+1,s*(b+.178),.029),hem(j+1,s*b,.029),light);
-    rod(hem(j,s*a,.038),hem(j+1,s*b,.038),.036,shade,5,.036,false);
-  }
-  rod([s*1.22,9.33,-.18],[s*1.88,6.87,.59],.887,stone,low?16:31,1.02);
-  orb(s*1.75,6.97,.59,1.122,1.04,1.014,stone,low?16:28,low?8:16);
-  rod([s*1.84,6.97,.72],[s*.847,7.88,1.61],1.018,stone,low?17:32,.873);
-  rod([s*.87,7.867,1.595],[s*.706,8.018,1.712],.919,light,low?18:32,.86);
-  rod([s*.71,8.023,1.719],[s*.65,8.063,1.758],.722,shade,low?18:32,.69);
-  orb(s*.379,8.099+.13*s,1.813,.577,.33,.442,light,low?14:25,low?9:14);
-  for(let i=0;i<4;i++)orb(s*.306,7.889+.128*i+.144*s,2.134,.361,.094,.127,light,9,4);
-  for(let i=0;i<4;i++)rod([s*(1.79+i*.143),6.31+i*.183,1.376],[s*(.781+i*.134),7.293+i*.167,2.00],.061,light,5,.082,false);
-  rod([s*1.49,9.75,.492],[0,8.42,1.318],.188,light,8,.146);
-  rod([s*1.217,9.858,.566],[0,8.776,1.371],.072,shade,6);
+ carvePortrait(patch,low,pale);
+ // A carved lotus boss, radial sections from the centre bead to the
+ // recessed petal tips. Its backing is set into the band or side pin.
+ function blossom(x,y,z,scale,angle=0){
+  const rows=[[.007,.138],[.043,.13],[.059,.103],[.062,.074],
+   [.072,.074],[.092,.093],[.098,.084],[.106,.069],[.134,.091],
+   [.16,.082],[.186,.061],[.198,.031],[.188,-.016],[.141,-.064],[.012,-.084]];
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const n=scale>.75?(low?48:72):(low?32:48),m=low?14:21;
+  patch(n,m,(u,t)=>{
+    const a=-tau*u,[rad,h]=interpolate(rows,t),petal=.5+.5*Math.cos(8*a);
+    const leaf=bell(t,.708,.177);
+    const r=scale*(rad+.042*leaf*(petal-.53));
+    const w=r*Math.cos(a),d=scale*(h+.042*leaf*(petal-.32));
+    return [x+w*c+d*s,y+r*Math.sin(a),z+d*c-w*s,
+     1-.23*bell(t,.219,.057)-.163*bell(t,.49,.075)+.093*leaf*(petal-.68)];
+  },pale,true,true);
  }
- // Ruyi head and handle. The three lobes remain visible from a low viewpoint.
- rod([-.91,7.4,2.23],[.59,8.99,2.25],.116,shade,10,.143);
- rod([.59,8.98,2.25],[.38,9.274,2.22],.14,light,10,.177);
- for(const [x,y,r] of [[.14,9.39,.233],[.45,9.57,.352],[.743,9.36,.239]])orb(x,y,2.278,r,r,.169,light,10,6);
- orb(.466,9.49,2.444,.152,.116,.049,shade);
- orb(0,11.67,-.292,1.343,1.51,1.184,shade,low?20:34,low?13:22);
- orb(0,11.36,.173,1.176,1.429,1.1,light,low?30:41,low?18:25);
- for(const s of [-1,1]){
-   orb(s*1.094,11.338,.12,.198,.336,.197,light,9,5);
-   orb(s*1.19,10.947,.171,.089,.286,.081,stone);
-   for(const [h,c] of [[11.674,dark],[11.43,0x899495]]){
-    const p=j=>[s*(.18+.115*j),h+(h>11.5?.14:-.087)*Math.sin(j*.558),1.266-.018*j-.0115*j*j];
-    for(let i=0;i<6;i++)rod(p(i),p(i+1),h>11.5?.058:.036,c,5,.032);
-   }
- }
- orb(0,11.19,1.239,.118,.254,.164,stone,9,5);
- orb(0,10.855,1.235,.259,.062,.047,dark,10,5);
- orb(0,10.795,1.207,.216,.062,.061,light,10,5);
- // Court crown, bead curtain and flat cap.
- for(const [a,b,r,w,c] of [[12.136,12.41,1.297,1.337,stone],[12.421,12.54,1.391,1.375,light],[12.54,13.783,1.35,1.177,stone],[13.783,13.933,1.215,1.28,shade]])
-   rod([0,a,-.11],[0,b,-.11],r,c,20,w);
- for(let i=-5;i<=5;i++){
-   const a=i*.257;
-   orb(1.283*Math.sin(a),12.945,1.283*Math.cos(a)-.102,.154,i%2?.227:.327,.134,light,7,5);
-   const x=i*.302,end=12.59-.037*i*i;
-   rod([x,14.01,1.638],[x,end,1.638],.027,stone,5);
-   for(let j=0;j<7;j++)orb(x,end+(14.05-end)*j/7,1.64,.069,.081,.068,light,6,3);
- }
- for(const s of [-1,1])for(let i=0;i<4;i++){
-   const z=i*.542-.93;
-   rod([s*1.529,14,z],[s*1.529,10.219,z],.05,stone,5);
-   for(let j=0;j<12;j++)orb(s*1.529,10.308+j*.31,z,.093,.132,.093,light,5,3);
- }
- box(0,14.055,0,3.37,.249,3.48,shade);
- box(0,14.259,0,3.534,.182,3.596,light);
+ stoneCrown({patch,section,orb,blossom,low,stone,pale,lit,shadow});
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ // Compute normals only on the continuous, full-detail surface.
+ const faces=new Uint32Array(index.length+distant.length);
+ faces.set(index);faces.set(distant,index.length);
+ geo.setIndex(new T.BufferAttribute(faces.subarray(0,index.length),1));
+ geo.computeVertexNormals();geo.computeBoundingSphere();
+ geo.setIndex(new T.BufferAttribute(faces,1));
+ const mesh=new T.Mesh(geo,granite(T,geo,low));
+ stoneDistance(T,mesh,index.length,distant.length);
+ mesh.position.set(x,y,z);mesh.name='山顶石像 · 石袍';k.group.add(mesh);
 }

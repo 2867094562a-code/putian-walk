@@ -1,4 +1,5 @@
 import {profile,batchSurface} from './water-form.js';
+import {onBench,jiuliValley} from './jiuliValley.js';
 import {jiuliRoadX} from '../jiuli-road.js';
 
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -43,19 +44,27 @@ export function highland(T,k,low,edges){
      const influence=smooth((z+66)/6.4)*(1-smooth((dist-radius-1.05)/6.8));
      return lerp(h,stream,influence);
    }
-   return h;
+   // The skyline turns away from the broad part of the stream and drops
+   // into two saddles above the road. Keep both cascade lips untouched.
+   const upper=smooth((-z-19)/20),east=smooth((x-14.5)/10)*upper;
+   const saddle=26+4.4*Math.cos(z*.162+1.6)+2.7*Math.sin(z*.27-x*.18)+2.4*w;
+   const folds=(1.45*Math.sin(x*.27+z*.14+w*2)+.83*Math.cos(z*.37-x*.28))*smooth((d-3)/9)*upper;
+   return lerp(h+folds,Math.min(h+folds,saddle+7.8*smooth((-z-62)/33)),east*.91);
  };
  const dense=[];
  for(let i=0;i<rows;i++){
    const t=i/(rows-1);
-   const crest=west.map(([x,y,z])=>{
+   const crest=west.map(([X,y,z])=>{
      const Z=lerp(z+.065,-159,t);
+     const width=4.5+3.3*Math.sin(Z*.17)+1.14*Math.cos(Z*.36);
+     const x=X+width*smooth((X-16)/5.8)*smooth((-Z-15)/35);
      // Taper gently past the headwaters, and fade the join over the first
      // metres so scan-derived cliff relief still forms the visible brink.
      const h=bankHeight(x,Z);
      const d=shore(x,Z),inlet=d<1.6|| (x>6.9&&x<10.6&&Z<-31.9&&Z>-43);
      const blend=i===0?(inlet?1:0):smooth((z-Z)/(inlet?1.25:5.4));
-     const supported=lerp(y-.12,h,blend);
+     const shoulder=smooth((x-17.4)/5)*smooth((-Z-6)/10)*(1-smooth((-Z-24)/15));
+     const supported=lerp(y-.12,h-shoulder*(6.1+1.36*Math.sin(Z*.52)),blend);
      return [x, supported,Z];
    });
    // Anchor both ends instead of extruding the rim horizontally across the
@@ -66,8 +75,9 @@ export function highland(T,k,low,edges){
    const returnSlope=Array.from({length:m},(_,j)=>{
      const u=(j+1)/m, x=lerp(lipX,toeX,u);
      const ribs=1.83*Math.sin(Z*.21+u*8.4)+1.08*Math.sin(Z*.48-u*12.4);
-     const rim=1-Math.pow(1-u,1.51);
-     return [x,lerp(lipY,-.56,rim)+Math.sin(Math.PI*u)*ribs,Z];
+     const ridge=smooth((-Z-16)/22);
+     const rim=lerp(1-Math.pow(1-u,1.51),smooth(u+.095*Math.sin(u*Math.PI)*Math.sin(Z*.29)),ridge);
+     return [x,lerp(lipY,-.56,rim)+Math.sin(Math.PI*u)*ribs*(1-rim*.9),Z];
    });
    dense.push([...crest,...returnSlope]);
  }
@@ -100,17 +110,36 @@ export function highland(T,k,low,edges){
      const x=center+7.5+run,w=wave(x,z);
      const at=-.53+(.22+.14*w)*smooth(run/3)
        +(13.6+10*w+4.5*Math.sin(z*.074))*smooth((run-3.6)/26.4)
-       +(5.2+3.1*Math.cos(z*.108))*smooth((run-17)/54);
+       +(5.2+3.1*Math.cos(z*.108))*smooth((run-17)/54)
+       +(16+6*wave(x*.62,z*.74)+5*Math.sin(z*.153))*smooth((run-9)/28)*smooth((-z-8)/24);
      foot.push([x,at,z]);
    }
    roadFloor.push(foot);
  }
  const positions=[],rgb=[],indices=[];
+ const canopy=['#355a42','#436c48','#40724b','#4d7545','#597944','#6a8349'];
+ // Grow in patches on the mesh, leaving the stream, drop faces and road free.
+ // A separate seed keeps all walkable plants in place.
+ const occupied=new Set(),cell=low?4.3:3.3;
+ function thicket(x,y,z,d,road){
+   if(onBench(x,z)||z> -13.7||z< -105||y<12||x< -79||x>93||d<2.8||Math.abs(x-jiuliRoadX(z))<10.6)return;
+   if(z> -28&&x> -11.4&&x<17.8)return;
+   if(z> -62&&Math.abs(x-brookX(z))<3.2)return;
+   const a=Math.floor(x/cell),b=Math.floor(z/cell),id=a*1024+b;
+   if(occupied.has(id))return;
+   occupied.add(id);
+   const w=wave(x*1.74,z*1.58),r=.5+.5*Math.sin(a*5.31+b*7.27+1.42);
+   if(w+r*.53<-.44)return;
+   const size=(1.7+.8*r)*(low?1.21:1)*(road?1.14:1);
+   k.add('round',x,y+.17,z,size*1.14,size*.79,size,canopy[Math.floor(r*4.99)],x*.93);
+   if(!low&&r>.43)k.add('round',x+.62,y+.94,z-.59,size*.7,size*.64,size*.77,canopy[Math.min(5,Math.floor(r*4)+2)],z);
+ }
  function append(grid,isToe=false,road=false){
    const offset=positions.length/3,n=grid[0].length;
    for(let i=0;i<grid.length;i++)for(let j=0;j<n;j++){
      const [x,y,z]=grid[i][j],d=shore(x,z),noise=.50+.48*wave(x*.92,z*.97);
      positions.push(x,y,z);
+     if(!isToe||road)thicket(x,y,z,d,road);
      color.copy(wet).lerp(moss,smooth(d/5)*(.64+.31*noise)).lerp(stone,.13*noise+.26*smooth((d-12)/55));
      if(isToe)color.lerp(stone,.34+.24*noise);
      if(road)color.lerp(stone,.46+.15*noise);
@@ -126,23 +155,36 @@ export function highland(T,k,low,edges){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(indices);geo.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.97});
- mat.customProgramCacheKey=()=>'jiuli-upland-30';
+ mat.customProgramCacheKey=()=>'jiuli-upland-34';
  mat.onBeforeCompile=s=>{
    const v='varying vec3 upland;\n';
    s.vertexShader=v+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nupland=position;');
-   s.fragmentShader=v+s.fragmentShader.replace('#include <color_fragment>',`
+   // Non-periodic, world-space mottling carries across steep slopes.
+   s.fragmentShader=v+`
+    float rockValue(vec3 cell){
+     cell=fract(cell*vec3(.1031,.11369,.13787));
+     cell+=dot(cell,cell.yzx+19.19);
+     return fract((cell.x+cell.y)*cell.z);
+    }
+    float stoneNoise(vec3 p){
+     vec3 q=floor(p),f=fract(p);
+     f=f*f*(3.-2.*f);
+     vec3 x=vec3(1,0,0),y=x.zxy,z=x.yzx;
+     return mix(mix(mix(rockValue(q),rockValue(q+x),f.x),mix(rockValue(q+y),rockValue(q+x+y),f.x),f.y),
+                mix(mix(rockValue(q+z),rockValue(q+x+z),f.x),mix(rockValue(q+y+z),rockValue(q+x+y+z),f.x),f.y),f.z)-.5;
+    }
+   `+s.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
      {
      vec3 p=upland*vec3(1.0,1.4,1.13);
-     float seam=sin(dot(p,vec3(2.08,3.93,1.36))+1.73*sin(p.z*.51-p.x*.23));
-     float coarse=sin(2.4*p.x+cos(1.18*p.z))*cos(2.28*p.z+.33*p.y);
-     float detail=sin(p.x*18.1+p.y*7.9+p.z*19.7)*cos(4.9*p.x-17.2*p.y+9.1*p.z);
-     float flecks=1.-smoothstep(.005,.13,length(fwidth(p)));
+     float coarse=stoneNoise(p*.23);
+     float detail=stoneNoise(p*1.17+coarse);
+     float flecks=1.-smoothstep(.14,.84,length(fwidth(p)));
      vec3 n=normalize(cross(dFdx(p),dFdy(p)));
      float steep=1.-smoothstep(.36,.82,abs(n.y));
-     float stripe=sin(p.y*1.32+.27*p.x+.41*p.z+1.4*sin(.18*p.z));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.142,.150,.120)*(.89+.22*stripe),steep*.69);
-     float mass=.19*coarse+.091*seam+.074*detail*flecks;
+     float stripe=sin(p.y*.92+.21*p.x+.38*p.z+3.*coarse);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.142,.150,.120)*(.94+.16*stripe),steep*.79);
+     float mass=.44*coarse+.36*detail*flecks;
      diffuseColor.rgb *= 1.+mass;
      }
    `);
@@ -153,7 +195,7 @@ export function highland(T,k,low,edges){
  ray.far=100;
  const hits=[],roots=[];
  const plant=(x,z,i,{road=false}={})=>{
-   if(shore(x,z)<1.3||(Math.abs(x-brookX(z))<brookW(z)*.5+1.55&&z>-61&&z<-31))return;
+   if(onBench(x,z)||shore(x,z)<1.3||(Math.abs(x-brookX(z))<brookW(z)*.5+1.55&&z>-61&&z<-31))return;
    if(x>jiuliRoadX(z)-10.2&&x<jiuliRoadX(z)+13)return;
    ray.ray.origin.set(x,80,z);hits.length=0;ray.intersectObject(terrain,false,hits);
    const hit=hits[0];
@@ -177,6 +219,7 @@ export function highland(T,k,low,edges){
    plant(x,z,i+800,{road:true});
  }
  terrain.userData.roots=roots;
+ jiuliValley(T,k,low);
  const creek=[];
  for(let i=0;i<41;i++){
    const z=-119+i,Z=z+1,[l,r]=throat(z),[L,R]=throat(Z);

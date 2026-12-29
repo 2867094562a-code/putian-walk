@@ -2,6 +2,9 @@
 // Fujian port route: https://jtyst.fujian.gov.cn/zwgk/jtyw/mtsy/202404/t20240424_6439007.htm
 import * as T from 'three';
 import {batchBoxes,label} from './kit.js';
+import {placeDepartingIsland} from './map/island-model.js';
+import {buildBay} from './ferry-bay.js';
+import {coastalWater} from './coastal-water.js';
 // Shared port deck, berth and bus curb reference: authored game coordinates.
 export const wenjia=Object.freeze({endZ:-24.8,deckY:1.35,busX:5.66,busZ:-31.21,approachSeconds:3.8,approachZ:38});
 // All points are in the same Wenjia berth coordinate system. The long
@@ -100,6 +103,7 @@ export function createSea(step){
   // The original 22 m deep ridge reached the 361 curb at z=-26.
   // Keep it behind the sail roof (rear z=-39.6); blend into a low bank.
   box(g,hillB,0,-.56,-51,72,3.01,26.24);
+  if(island){placeDepartingIsland(g);return}
   for(let j=0;j<7;j++){
    const o=new T.Mesh(new T.IcosahedronGeometry(1,1),j%2?hillA:hillB);
    o.position.set((j-3)*18,0,-65-(j%3)*5);o.scale.set(16+j%2*8,7+j%3*(island?5:2),22);g.add(o);
@@ -111,45 +115,41 @@ export function createSea(step){
    if(island)label(terminalGroup,'湄洲岛码头',9,5.34,-32.394,5.18,.882,0,'#235782','#f5f6f0');
    batchBoxes(terminalGroup);
  }
- // Distant Meizhou Bay skerries and small anchored sailboats.
- const shore=new T.Group();root.add(shore);
- for(const side of [-1,1]){
-   for(let j=0;j<14;j++){
-     const o=new T.Mesh(new T.IcosahedronGeometry(1,1),j%3===0?hillA:hillB);
-     o.position.set(side*(125+39*Math.cos(4.471*j)),0,-52+33*j);o.scale.set(21+(j*3)%16,3+(j*7)%17,23);shore.add(o);
-   }
-   for(let j=0;j<3;j++){
-     const x=side*(24+13*j),z=40+76*j+21*side;
-     box(shore,roof,x,.394,z,3.13,.816,8.37);
-     box(shore,stucco,x,.873,z,3.091,.198,8.361);
-     box(shore,stucco,x,1.657,z,2.558,1.365,3.871);
-     box(shore,glass,x,1.873,z,2.628,.589,3.883);
-     box(shore,steel,x,3.842,z,.106,3.211,.114);
-   }
- }
- batchBoxes(shore);
+ const updateBay=buildBay(root);
 
  // Lightweight analytic sea shading; high frequency motion drops with distance.
  depart.position.copy(routeLine.points[0]);
  // Both shores stay in place. At distance the same fog that carries the
  // hills also carries the roof, gangway and waiting bus to the horizon.
- const uniforms={time:{value:0},night:{value:0},horizon:{value:new T.Color('#c8dee4')}};
+ const uniforms={boatOrigin:{value:new T.Vector2()},heading:{value:new T.Vector2()},speed:{value:0},time:{value:0},night:{value:0},horizon:{value:new T.Color('#c8dee4')}};
 
  const sea=new T.Mesh(new T.PlaneGeometry(1600,1640),new T.ShaderMaterial({
   uniforms,
   vertexShader:`varying vec3 w; void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  fragmentShader:`uniform float time; uniform float night; uniform vec3 horizon; varying vec3 w;
- float wave(vec2 uv,vec2 d,float frequency,float speed){return sin(dot(uv,d)*frequency-time*speed);}
+  fragmentShader:`uniform vec2 boatOrigin;uniform vec2 heading;uniform float speed;uniform float time; uniform float night; uniform vec3 horizon; varying vec3 w;
+ ${coastalWater}
  void main(){
  vec2 uv=w.xz; float l=length(cameraPosition.xz-w.xz);
- float broad=wave(uv,vec2(.63,.78),.71,1.8)+.55*wave(uv,vec2(-.93,.36),1.4,2.6);
- float detail=(wave(uv,vec2(.3,.95),4.4,3.3)*.33+wave(uv,vec2(.91,-.4),6.8,4.1)*.17)*(1.-smoothstep(35.,110.,l));
+ vec3 ripple=coastRipples(uv,time,l);
  float facing=clamp(normalize(cameraPosition-w).y,0.,1.);
  float sky=pow(1.-facing,3.);
- vec3 c=mix(vec3(.065,.33,.37),vec3(.39,.62,.68),sky*.88);
- c+=vec3(.03,.058,.057)*(broad+detail);
- float gleam=pow(clamp((broad+detail)*.48,0.,1.),6.)*.17*(1.-smoothstep(100.,210.,l));
- c+=gleam*vec3(.87,1.,1.);
+ vec3 c=mix(vec3(.011,.214,.22),vec3(.153,.443,.569),sky);
+ c+=vec3(.02,.06,.058)*ripple.x+vec3(.005,.051,.041)*ripple.z;
+ c+=vec3(.45,.56,.54)*ripple.y;
+ // Two expanding, irregular foam lines follow the actual wake in vessel space.
+ vec2 ray=w.xz-boatOrigin;
+ float along=-dot(ray,heading);
+ float span=abs(dot(ray,vec2(heading.y,-heading.x)));
+ float edge=span-(2.36+max(along-10.,0.)*.258);
+ float turbulence=coastNoise(uv*vec2(1.8,3.7)+heading*time*2.91);
+ float crest=abs(edge+.39*ripple.x+.58*(turbulence-.5));
+ float lane=smoothstep(7.,12.,along)*(1.-smoothstep(21.,63.,along));
+ float froth=(1.-smoothstep(.12,.81+.019*max(0.,along),crest))*lane;
+ froth+=.43*(1.-smoothstep(.5,2.81,abs(span-1.32-.47*ripple.x)))*lane;
+ froth+=.19*(1.-smoothstep(0.,3.,edge))*lane;
+ float body=smoothstep(.01,.46,speed);
+ c=mix(c,vec3(.127,.649,.638),body*lane*(1.-smoothstep(.0,1.8,edge))*.28);
+ c=mix(c,vec3(.91,1.,.96),clamp(froth*(.39+.7*turbulence+.14*ripple.x)*body,0.,1.));
  c*=mix(vec3(.75,.85,.91),vec3(.10,.18,.26),night);
  c=mix(c,horizon,smoothstep(92.,389.,l));
  gl_FragColor=vec4(c,1.);
@@ -157,7 +157,14 @@ export function createSea(step){
  }`
  }));
  sea.rotation.x=-Math.PI/2; sea.position.y=-.012;root.add(sea);
- function update(elapsed=0){uniforms.time.value=elapsed;}
+ const track=new T.Vector3(),forward=new T.Vector3();
+ function update(elapsed=0,progress=0,speed=0){
+  uniforms.time.value=elapsed;updateBay(elapsed);
+  const course=ferryAt(progress,track,forward);
+  uniforms.boatOrigin.value.set(track.x,track.z);
+  uniforms.heading.value.set(Math.sin(course),Math.cos(course));
+  uniforms.speed.value=Math.min(1,speed*2.38)*(1-tone((progress-.74)/.16));
+ }
  function daylight(color,dark){
    uniforms.horizon.value.copy(color);uniforms.night.value=dark;
    hallLamp.emissiveIntensity=.18+.49*dark;

@@ -240,15 +240,16 @@ export function valleyDisplays(T,k,low,colliders,ground){
     const y=.49+rng()*7.51,drift=rng()*.11;
     const wall=new T.Raycaster(new T.Vector3(x,y,0),new T.Vector3(0,0,-1)).intersectObject(gorge,false)[0];
     if(!wall)continue;
-    const z=wall.point.z+drift*.5;
-    // Scatter small fissures of different lengths, never detached green
-    // discs in front of the cliff. The rock intersects the wall at its centre.
-    const len=.41+rng()*.67;
-    add('rough',x,y,z,len,.11,.27,pick(['#454941','#555340','#5a563e']),0,0,.16*Math.sin(i));
+    // The leaf mesh starts at its stem. Embed all five roots inside a
+    // short shelf centred on the true hit, facing out along this wall.
+    const z=wall.point.z,n=wall.face.normal;
+    const yaw=Math.atan2(n.x,n.z)+(n.z<0?Math.PI:0),sx=Math.sin(yaw),cz=Math.cos(yaw);
+    const len=.24+rng()*.29;
+    add('rough',x,y,z,len,.145,.19,pick(['#35423b','#404944','#43483f']),yaw,0,.16*Math.sin(i));
     for(let h=0;h<5;h++){
-      const length=.31+rng()*.6;
-      add('leaf',x+(h-2)*.084,y+.04-length*.28,z+.24,.145,.09,length,
-        pick(['#739845','#46723c','#98a45a']),h*.46-.89,.77+rng()*.46);
+      const length=.32+rng()*.46,along=(h-2)*len*.19;
+      add('leaf',x+along*cz+.058*sx,y+.026,z-along*sx+.058*cz,.183,.17,length,
+        pick(['#51753d','#416736','#72914d']),yaw+(h-2)*.44+drift,.43+rng()*.69);
     }
   }
   return spread;

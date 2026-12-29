@@ -1,39 +1,9 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import {drawSheet,pitch,stops,titles,toAtlas,home} from './map/atlas-art.js';
+import {shoreline} from './map/shoreline.js';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
-// A hand-drawn paper cloud and detached temple islet, in composition units.
-// The six room anchors, not geographic coordinates, also drive the portal zoom.
-function paperCut(){
- const points=[[-19,-1],[-16,-6],[-13,-6.8],[-13.7,-10.1],[-10,-14.3],[-4,-14.5],[-2,-12.6],[2,-17.4],[8,-17.5],[11,-13.8],[10.3,-10.1],[14.5,-9.4],[16.2,-6.3],[15.5,-2.4],[12.1,-.5],[13.25,2.6],[12,5],[9,6.4],[7.55,8.5],[7.05,11.15],[4.8,12.4],[1.9,11.8],[-1,10.9],[-3.3,12.7],[-6.2,14.4],[-10.1,14.15],[-12.85,11.9],[-12.76,9.3],[-15.9,8.8],[-18.75,6.3],[-18,3.2],[-15.5,2.3]];
- const cloud=new T.CatmullRomCurve3(points.map(([x,z])=>v(x,0,z)),true);
- const island=(cx,cz,a,b)=>Array.from({length:65},(_,i)=>{
-  const t=i*Math.PI/32,r=1+.073*Math.cos(3*t)+.045*Math.sin(5*t);
-  return [cx+a*r*Math.cos(t),cz+b*r*Math.sin(t)];
- });
- return [cloud.getPoints(220).map(({x,z})=>[x,z]),island(9.6,10.4,1.71,1.58)];
-}
-const colors=[0xf9eed2,0xc9d9a1,0x93bd96,0x6da996,0x4c9588,0x32776f,0x1e5b55,0x123f3c];
-function ridge(x,z){
- const sx=x*.58-z*.22,sz=z*.58+x*.22;
- return Math.sin(sx*.66+Math.cos(sz*.48))*.21+Math.sin(sz+Math.cos(sx*.7))*.13+Math.sin(.28*sx+sz*.21+4)*.26+Math.sin(sx*1.63+sz*1.12)*.067+Math.cos(sx*3.1-sz*1.3)*.035+Math.cos(sz*4.1-sx*1.33)*.029;
-}
-function inside(x,z,poly){let ok=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,zi]=poly[i],[xj,zj]=poly[j];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ok=!ok;}return ok;}
-function texture(){
- const c=document.createElement('canvas'),s=1024;c.width=c.height=s;
- const ctx=c.getContext('2d'),im=ctx.createImageData(s,s),ramp=colors.map(n=>[n>>16,(n>>8)&255,n&255]);
- for(let j=0;j<s;j++)for(let i=0;i<s;i++){
-  const x=i/s*54-27,z=j/s*54-27;
-  const h=ridge(x,z),g=Math.max(.15,Math.min(6.999,3.8+h*3-.042*(x+z)));
-  const base=Math.floor(g),mix=g-base;
-  const line=Math.abs((g*5)%1-.5)<.055?11:0;
-  let idx=(j*s+i)*4;
-  for(let k=0;k<3;k++)im.data[idx++]=ramp[base][k]*(1-mix)+ramp[base+1][k]*mix+line+Math.random()*5;
-  im.data[idx]=255;
- }
- ctx.putImageData(im,0,0);
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
-}
 function batch(root){
  const byMat=new Map();root.updateMatrixWorld(true);
  root.traverse(o=>{if(!o.isMesh)return;
@@ -61,7 +31,7 @@ function tide(scene) {
    varying vec2 world;
    uniform float seconds;
    void main(){
-    float wash=smoothstep(7.,16.,world.x*.89+world.y);
+    float wash=smoothstep(2.,14.,world.x*.81+world.y);
     wash*=1.-smoothstep(19.,34.,length((world-vec2(16.,13.))*vec2(.94,1.04)));
     if(wash<.002) discard;
     vec2 p=world+seconds*vec2(.48,.78);
@@ -88,64 +58,60 @@ export function buildAtlas(meta,low){
  const light=new T.DirectionalLight(0xfff0d7,1.98);light.position.set(-7,12,4);scene.add(light);
  let seed=1057;
  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
- const pins=[],mats=new Map(),halo=[];let homeDot;
+ const names=[...titles,['木兰溪',298,570,21],['兴化湾',971,380,26],['湄洲湾',467,804,26]].map(([name,x,y,size])=>{
+  const [u,w]=toAtlas([x,y]);
+  return {name,size,p:v(u,.1,w)};
+ });
+ const pins=[],minis=[],mats=new Map(),halo=[];let homeDot;
  function add(parent,g,c,x,y,z,rot=0){
   if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));
   const m=new T.Mesh(g,mats.get(c));m.position.set(x,y,z);m.rotation.y=rot;parent.add(m);return m;
  }
  const box=(g,x,y,z,w,h,d,c,rot)=>add(g,new T.BoxGeometry(w,h,d),c,x,y,z,rot);
  const cone=(g,x,y,z,r,h,c,n=8,rot=0)=>add(g,new T.ConeGeometry(r,h,n),c,x,y,z,rot);
- const shapeCoords=paperCut();
- const big=shapeCoords.reduce((a,b)=>a.length>b.length?a:b);
- const tex=texture();
- for(const ring of shapeCoords){
-  const shape=new T.Shape(ring.map(([x,z])=>new T.Vector2(x,-z)));
-  const geom=new T.ShapeGeometry(shape);
-  const pos=geom.getAttribute('position'),uv=geom.getAttribute('uv');
-  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+27)/54,(pos.getY(i)+27)/54);
-  geom.rotateX(-Math.PI/2);
-  const tile=new T.Mesh(geom,new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
-  land.add(tile);
-  let y=-.015;
-  for(const [h,c] of [[.18,0xedcb89],[.72,0x357c72],[.12,0x91aa89],[.65,0x1a5c5a]]){
-   const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});geo.rotateX(-Math.PI/2);
-   add(land,geo,c,0,y-h,0);y-=h;
+ drawSheet(land,low);
+ const groves=[
+  [159,284,4,1.5],[222,218,5,1.55],[321,216,3,1.3],[380,279,3,1.55],
+  [132,493,3,1.03],[304,492,3,1.35],[351,603,2,1.25],
+  [462,221,2,1.38],[536,276,3,1.22],[529,395,2,1.15],
+  [704,204,3,1.3],[722,383,2,1.01],[368,334,2,1.14],[545,615,2,1.16],
+  [1087,709,2,1.12],[287,384,2,1.0],[679,770,2,.93]
+ ];
+ const forbidden=[...Object.values(stops).map(p=>p[1]),...titles.map(t=>[t[1],t[2]]),[605,467]];
+ function edge(px,py){
+  const q=shoreline[0];let ok=false;
+  for(let i=0,j=q.length-1;i<q.length;j=i++){
+   const [u,v]=q[i],[x,y]=q[j];
+   if((v>py)!==(y>py)&&px<(x-u)*(py-v)/(y-v)+u)ok=!ok;
+   if((u-px)**2+(v-py)**2<16*16)return false;
   }
-  const [cx,cz]=ring===big?[0,0]:[9.6,10.4];
-  for(const [size,col,opacity] of [[1,0xfde5aa,.9],[1.04,0x72a59b,.5],[1.095,0x72a59b,.33],[1.17,0x72a59b,.22],[1.27,0x72a59b,.12]]){
-   const line=new T.BufferGeometry().setFromPoints(ring.map(([x,z])=>v(cx+(x-cx)*size,size===1?.018:-1.6,cz+(z-cz)*size)));
-   land.add(new T.Line(line,new T.LineBasicMaterial({color:col,transparent:true,opacity})));
+  return ok;
+ }
+ for(const [cx,cy,n,s] of groves){
+  for(let i=0;i<n;i++){
+   const [x,z]=toAtlas([cx+(i-(n-1)/2)*16,cy+rand()*20]);
+   const h=s*(.59+.58*rand()),r=h*(.41+.16*rand());
+   const a=cone(trees,x,h*.49,z,r,h,i%2?0x649b79:0x437962,7,rand()*3);a.scale.x=1.21;
+   cone(trees,x,h*.83,z,r*.40,h*.37,0xb7c884,7,a.rotation.y).scale.x=1.21;
   }
  }
- const citiesPoints=[{name:'莆田',p:[6.2,6.5]}];
- for(let k=0;k<(low?1000:1650);k++){
-  const x=rand()*41-20,z=rand()*47-23;
-  if(!inside(x,z,big)||citiesPoints.some(({p})=>Math.hypot(x-p[0],z-p[1])<2)||Math.hypot(x-6,z-6)<5.5)continue;
-  const h=ridge(x,z);
-  if(h>.25&&rand()>.42){
-   const height=.55+h*3.6;
-   const radius=(.28+height*.36)*1.49+.28;
-   if(big.some(([a,b])=>(x-a)**2+(z-b)**2<radius*radius))continue;
-   const a=cone(trees,x,height*.475,z,.28+height*.36,height,rand()<.6?0x458673:0x609579,7,rand()*3);
-   a.scale.x=1.04+rand()*.45;
-   if(height>2)cone(trees,x,height*.85,z,.13*height,height*.31,0xc8d7af,7,a.rotation.y);
-  } else {
-   const height=.24+rand()*.54;
-   if(big.some(([a,b])=>(x-a)**2+(z-b)**2<.44*.44))continue;
-   cone(trees,x,height*.45,z,height*.31,height,rand()<.35?0x145f54:0x327a5d,6);
-  }
+ for(let i=0;i<(low?220:355);i++){
+  const px=82+rand()*768,py=143+rand()*579;
+  if(!edge(px,py)||forbidden.some(([x,y])=>Math.hypot(px-x,py-y)<57))continue;
+  const [x,z]=toAtlas([px,py]),h=.24+rand()*.45;
+  if(i%5){cone(trees,x,h*.5,z,h*.32,h,i%3?0x387258:0x679452,6);continue}
+  box(trees,x,.15,z,.06,.4,.06,0x77533d);
+  for(const j of [-1,1])add(trees,new T.IcosahedronGeometry(.214,0),i%2?0xb24f33:0xc26736,x+j*.11,.4+j*.08,z);
  }
- for(const {name,p:[x,z]} of citiesPoints){
-  const pt=name==='莆田';
-  pins.push({name,pt,p:v(x,pt?.25:.15,z)});
-  if(pt){
-   homeDot=add(land,new T.CylinderGeometry(.42,.42,.18,32),0xaf321d,x,.15,z);
-   for(let j=0;j<2;j++){const circ=new T.Mesh(new T.RingGeometry(.93,1.04,48),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true}));circ.rotation.x=-Math.PI/2;circ.position.set(x,.26,z);halo.push(circ);land.add(circ)}
-  }
+ {
+  const [x,z]=home;
+  pins.push({name:'莆田',pt:true,p:v(x,.25,z)});
+  homeDot=add(land,new T.CylinderGeometry(.38,.38,.18,32),0xaf321d,x,.15,z);
+  for(let j=0;j<2;j++){const circ=new T.Mesh(new T.RingGeometry(.77,.88,48),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true}));circ.rotation.x=-Math.PI/2;circ.position.set(x,.26,z);halo.push(circ);land.add(circ)}
  }
  const clock=tide(scene);
  // Sail in the open strait. Short forked wakes trail the actual heading.
- const flotilla=[[15.5,10.6,1.04],[7.2,17,.83],[19.3,4.2,.82],[11.7,21.5,.70],[23.6,9.3,.77],[17.7,15.8,.99],[.42,22,.86]];
+ const flotilla=[[16.4,14.3,.85],[.4,18,.68],[17.8,-2.3,.68],[-5.5,15,.73],[11.8,19,.71],[22.7,9.3,.75],[23.4,1.3,.88]];
  const tail=[];
  for(const side of [-1,1])for(let i=0;i<8;i++){
   const end=(t,w)=>[-.38-t*2.04,0,side*(.14+.52*t+.045*Math.sin(t*7)+w*(1.-t)*.124)];
@@ -157,14 +123,27 @@ export function buildAtlas(meta,low){
  const wakes=new T.InstancedMesh(path,new T.MeshBasicMaterial({color:0xffffed,side:T.DoubleSide,transparent:true,opacity:.83,depthWrite:false}),flotilla.length);
  wakes.frustumCulled=false;scene.add(wakes);
  const wakePose=new T.Object3D();
- for(let i=0;i<flotilla.length;i++){
-  const g=new T.Group();
-  add(g,new T.CylinderGeometry(.82,.5,.48,6),0x6c4a34,0,.24,0).scale.z=.48;
-  box(g,0,1.15,0,.065,1.9,.065,0x8e6945);
-  cone(g,-.34,1.14,0,.35,1.6,0xffefcf,5).scale.z=.44;
-  cone(g,.24,1,0,.23,1.2,i%2?0xa94a26:0xfff7dc,5).scale.z=.4;
-  g.scale.setScalar(flotilla[i][2]);boats.add(g);
- }
+ // The seven boats share two hull-and-sail models. Keep one draw per
+ // sail colour, including when boats enter the frame during the zoom.
+ const cloth=new T.MeshLambertMaterial({flatShading:true,vertexColors:true});
+ const fleets=[0xfff7dc,0xa94a26].map((sail,variant)=>{
+  const parts=[
+   [new T.CylinderGeometry(.82,.5,.48,6).scale(1,1,.48).translate(0,.24,0),0x6c4a34],
+   [new T.BoxGeometry(.065,1.9,.065).translate(0,1.15,0),0x8e6945],
+   [new T.ConeGeometry(.35,1.6,5).scale(1,1,.44).translate(-.34,1.14,0),0xffefcf],
+   [new T.ConeGeometry(.23,1.2,5).scale(1,1,.4).translate(.24,1,0),sail]
+  ];
+  for(const [g,hex] of parts){
+   const c=new T.Color(hex),values=new Float32Array(g.attributes.position.count*3);
+   for(let i=0;i<values.length;i+=3)c.toArray(values,i);
+   g.setAttribute('color',new T.BufferAttribute(values,3));
+  }
+  const geometry=mergeGeometries(parts.map(([g])=>g));
+  for(const [g] of parts)g.dispose();
+  const fleet=new T.InstancedMesh(geometry,cloth,Math.ceil((flotilla.length-variant)/2));
+  fleet.frustumCulled=false;boats.add(fleet);
+  return fleet;
+ });
  // Miniatures keep the profiles that distinguish the six stops in this
  // walk. All parts share the atlas palette and are merged before rendering.
  const jade=0x275f57,pine=0x38715a,moss=0x78a85f,stone=0xf4dfae,gold=0xf3b34b;
@@ -268,47 +247,36 @@ export function buildAtlas(meta,low){
   }
   if(m.id!=='mulan')for(const s of [-1,1])copse(g,s*.574,.41,.673);
   const marker={mazu:1.96,shaolin:2.02,xinghua:1.96,guanghua:2.38,jiulihu:2.24,mulan:1.63};
-  pins.push({id:m.id,name:m.short,p:v(x,marker[m.id],z)});
+  const p=v(x,marker[m.id],z);
+  pins.push({id:m.id,name:m.short,p});
+  minis.push({base,p,height:marker[m.id]});
  }
- // A stream walks through the mountain layers toward the weir.
- const ink=new T.CatmullRomCurve3([[-12,-8],[-8,-5],[-9,-1],[-6,2.5],[-3,2.9],[-1,5.85],[2.2,6.12],[2.48,8.82],[5.55,10.1],[6.93,11.28]].map(([x,z])=>v(x,.04,z)));
- const ribbon=[];
- // Stop each bank at its own cut edge, not over the sea.
- const endAt=side=>{
-  let a=.90,b=1;
-  for(let n=0;n<12;n++){
-   const t=(a+b)/2,c=ink.getPoint(t),d=ink.getTangent(t),w=.12+.15*t;
-   if(inside(c.x-side*d.z*w,c.z+side*d.x*w,big))a=t;else b=t;
-  }
-  return a;
- };
- const left=endAt(-1),right=endAt(1);
- for(let i=0;i<126;i++){
-  const edge=(t,side)=>{
-   t=Math.min(t,side<0?left:right);
-   const c=ink.getPoint(t),d=ink.getTangent(t),w=.12+.15*t;
-   return [c.x-side*d.z*w,.042,c.z+side*d.x*w];
-  };
-  const a=i/126,b=(i+1)/126;
-  ribbon.push(...edge(a,-1),...edge(a,1),...edge(b,-1),...edge(b,-1),...edge(a,1),...edge(b,1));
+ batch(trees);
+ for(const {base} of minis){
+  // Merge in model space to retain the independently scalable hit targets.
+  const pos=base.position.clone();base.position.set(0,0,0);batch(base);base.position.copy(pos);
  }
- const stream=new T.BufferGeometry();stream.setAttribute('position',new T.Float32BufferAttribute(ribbon,3));
- land.add(new T.Mesh(stream,new T.MeshBasicMaterial({color:0x94d4cf,side:T.DoubleSide})));
- batch(trees);batch(villages);
- let cssFactor=1;
+ let cssFactor=1,scaleNow=1;
  function frame(t,into,selected,elapsed=0,reduced=false,anchor=null){
   const time=reduced?0:elapsed;
-  clock.value=elapsed*(reduced?.18:1);
+  clock.value=time;
   const w=innerWidth,h=innerHeight,portrait=w<=760&&w<h||w/h<=.9;
-  const scale=Math.min(w*(portrait?.8:.51)/44,h*(portrait?.5:.79)/41);
-  const zoomScale=Math.min(w*(portrait?.79:.48)/12.1,h*(portrait?.43:.7)/9.65);
-  const zoom=scale+(zoomScale-scale)*t;
+  const tight=!portrait&&h<=580;
+  // Fit all outlying islands inside the usable map area in both views.
+  const left=portrait?0:Math.max(w*.35,Math.min(w*.485,Math.max(tight?0:300,w*(tight?.36:.28))+w*.066));
+  const cx=portrait?.5:(left+(w-left)*.493)/w;
+  const cy=portrait?(h<650?.354:.33):tight?.559:.513;
+  const span=Math.min((w-left)*(portrait?.93:.91),h*(portrait?.487:tight?.735:.785)*1104/834);
+  const zoom=(span/1104)*27*(.922+.078*t);
   cssFactor=zoom*(1+into*2.7);
-  let focusX=t*6.2,focusZ=t*6.5;
-  if(selected){focusX+=(selected.site[0]-focusX)*into;focusZ+=(selected.site[1]-focusZ)*into;}
-  const narrow=!portrait&&h<540;
-  const cx=portrait?.5:(w<875&&h>580?.694:.648),cy=portrait?(h<650?.374:.333):.493+(narrow?.084*t:0);
-  const angle=.84+t*.035;
+  const focusX=selected?selected.site[0]*into:0,focusZ=selected?selected.site[1]*into:0;
+  const angle=pitch;
+  const mini=(1.49+.41*t)*T.MathUtils.clamp(15/zoom,1,1.13);
+  for(const {base,p,height} of minis){
+   base.scale.setScalar(mini);
+   p.y=.09+(height-.09)*mini;
+  }
+  scaleNow=mini;
   const ox=focusX-((cx-.5)*(1-into))*w/cssFactor,oz=focusZ-((cy-.5)*(1-into))*h/cssFactor/angle;
   camera.left=-w/cssFactor/2;camera.right=-camera.left;camera.top=h/cssFactor/2;camera.bottom=-camera.top;
   camera.position.set(ox,angle*100,oz+Math.sqrt(1-angle*angle)*100);camera.lookAt(ox,0,oz);
@@ -323,20 +291,24 @@ export function buildAtlas(meta,low){
    camera.position.addScaledVector(right,shiftX).addScaledVector(up,shiftY);
    camera.updateMatrixWorld();
   }
-  villages.visible=true;trees.visible=t<.63;homeDot.visible=t<.6;
+  villages.visible=true;trees.visible=true;homeDot.visible=t<.6;
   halo.forEach((m,i)=>{const a=(time*.55+i*.5)%1;m.scale.setScalar(.7+1.27*a);m.material.opacity=(1-a)*.86;m.visible=t<.65;});
-  wakes.visible=boats.visible=t<.97;
+  wakes.visible=boats.visible=into<.55;
   if(boats.visible){
-   boats.children.forEach((g,i)=>{
-    const [x,z,r]=flotilla[i],p=.28*time+i*3.47,dx=2.22*Math.cos(p),dz=1.47*Math.sin(p);
-    g.position.set(x+dx,-1.668+.045*Math.sin(time*1.86+i),z+dz);
-    g.rotation.y=Math.atan2(-1.47*Math.cos(p),-2.22*Math.sin(p));g.rotation.z=Math.sin(time*1.8+i)*.064;
-    wakePose.position.set(x+dx,-1.681,z+dz);wakePose.rotation.y=g.rotation.y;
+   flotilla.forEach(([x,z,r],i)=>{
+    const p=.28*time+i*3.47,dx=2.22*Math.cos(p),dz=1.47*Math.sin(p);
+    wakePose.position.set(x+dx,-1.668+.045*Math.sin(time*1.86+i),z+dz);
+    wakePose.rotation.y=Math.atan2(-1.47*Math.cos(p),-2.22*Math.sin(p));
+    wakePose.rotation.z=Math.sin(time*1.8+i)*.064;
+    wakePose.scale.setScalar(r);wakePose.updateMatrix();
+    fleets[i%2].setMatrixAt(i>>1,wakePose.matrix);
+    wakePose.position.y=-1.681;wakePose.rotation.z=0;
     wakePose.scale.set(r*(1+.11*Math.cos(time*3.3+i)),1,r);wakePose.updateMatrix();
     wakes.setMatrixAt(i,wakePose.matrix);
    });
+   for(const fleet of fleets)fleet.instanceMatrix.needsUpdate=true;
    wakes.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,camera,frame,pins};
+ return {scene,camera,frame,pins,names,get px(){return cssFactor/27},get disk(){return 1.9*cssFactor*scaleNow},get rise(){return Math.sqrt(1-pitch*pitch)*cssFactor}};
 }

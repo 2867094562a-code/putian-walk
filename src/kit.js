@@ -1,11 +1,11 @@
 import * as T from 'three';
 
 // Batch repeated meshes by geometry and finish. Only fixed-prop groups should be baked.
-export function kit(root,{tints=false}={}) {
+export function kit(root,{tints=false,sides=18,crownDetail=1}={}) {
   const shapes = {
     block:new T.BoxGeometry(),
-    rod:new T.CylinderGeometry(.5,.5,1,18),
-    crown:new T.IcosahedronGeometry(.5,1),
+    rod:new T.CylinderGeometry(.5,.5,1,sides),
+    crown:new T.IcosahedronGeometry(.5,crownDetail),
     cone:new T.CylinderGeometry(.09,.5,1,8)
   };
   const finishes = new Map(), batches = new Map();

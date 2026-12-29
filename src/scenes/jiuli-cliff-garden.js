@@ -1,88 +1,112 @@
-// Vegetation stays on the actual tessellated cliff. Each seed point comes
-// from one triangle of its LOD, including the oblique rib between the drops.
-// Independent random state preserves the banks, route and historic exhibits.
+import {jiuliRockFace} from './jiuliRockFace.js';
+
+// The cliff is a non-indexed triangle soup in both detail tiers. Grow from
+// its real planes; the banks, route and ridge-tree seed stream are separate.
 export function cliffGarden(T,parent,cliff,low){
+ const stone=jiuliRockFace(T,cliff,low);
  let seed=943817;
  const rnd=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
  const A=new T.Vector3(),B=A.clone(),C=A.clone(),N=A.clone(),P=A.clone();
+ const side=A.clone(),up=A.clone(),axis=new T.Vector3(0,1,0);
  const points=cliff.geometry.getAttribute('position');
- const crowns=[],leaves=[],colors=[],cursor=new T.Object3D();
- const moss=[0x52763a,0x799336,0x316845,0x638b38,0x718f44,0x416f37];
+ const leaves=[],colors=[],indices=[];
+ const tints=[0x42653d,0x385e37,0x567548,0x4c743c,0x6b8743,0x305940];
  const shade=new T.Color();
- const triangle=(a,b,c,tint)=>{
-   leaves.push(...a,...b,...c);
-   for(let i=0;i<3;i++)colors.push(tint.r,tint.g,tint.b);
- };
- function tuft(x,y,z,r,color){
-   crowns.push([x,y,z,r*(.73+.47*rnd()),r*(.53+.49*rnd()),r*(.65+.32*rnd()),color]);
-   if(low||rnd()<.35)return;
-   const stems=4+Math.floor(4*rnd());
-   for(let j=0;j<stems;j++){
-    const a=j*2.399+rnd(),sx=Math.cos(a),sz=Math.sin(a);
-    const reach=(.79+.76*rnd())*r;
-    const slope=rnd()-.49;
-    const base=[x+.22*r*sx,y+.29*r,z+.22*r*sz];
-    const mid=[x+reach*.71*sx,y+r*(.61+slope),z+reach*.71*sz];
-    const tip=[x+reach*sx,y+r*(.25+slope),z+reach*sz];
-    const side=[r*.158*sz,-.113*r,-r*.158*sx];
-    const l=mid.map((v,k)=>v+side[k]),h=mid.map((v,k)=>v-side[k]);
-    shade.setHex(color).multiplyScalar(1.4+.72*rnd());
-    triangle(base,l,mid,shade);triangle(l,tip,mid,shade);
-    shade.multiplyScalar(.73);
-    triangle(base,mid,h,shade);triangle(mid,tip,h,shade);
+
+ // Local coordinates run along the ledge, up the wall and out from it.
+ // A dark, irregular skirt closes the gap under each folded spray.
+ function tuft(r){
+   const color=tints[Math.floor(rnd()*tints.length)];
+   shade.setHex(color).multiplyScalar(.75+.48*rnd());
+   const width=(.99+.42*rnd())*r,height=(.49+.32*rnd())*r;
+   const lean=(rnd()-.5)*.53;
+   function vertex(u,v,d,tone){
+     const x=u*width,y=(v+lean*u)*height,z=d*r;
+     leaves.push(P.x+x*side.x+y*up.x+z*N.x,
+                 P.y+x*side.y+y*up.y+z*N.y,
+                 P.z+x*side.z+y*up.z+z*N.z);
+     colors.push(Math.round(255*shade.r*tone),Math.round(255*shade.g*tone),Math.round(255*shade.b*tone));
+     return colors.length/3-1;
+   }
+   const root=vertex(0,0,-.052,.23);
+   const crown=vertex(.22*rnd()-.11,.19,.26+.16*rnd(),.83);
+   const phase=6.28*rnd(),count=low?5:7;
+   let last;
+   for(let i=0;i<count;i++){
+     const a=phase+(i+.44*rnd())*Math.PI*2/count;
+     const x=Math.cos(a)*(.42+.47*rnd()),y=Math.sin(a)*(.44+.41*rnd());
+     const rim=vertex(x,y,.09+.18*rnd(),.65+.51*y+.31*rnd());
+     if(i)indices.push(crown,last,rim,root,rim,last);
+     last=rim;
+   }
+   indices.push(crown,last,crown+1,root,crown+1,last);
+
+   // Overlapping sprays vary in length and facing. Their midribs emerge
+   // from the same heart; the low tier keeps the folded tips and silhouette.
+   const shoots=low?3:6;
+   for(let j=0;j<shoots;j++){
+     const a=phase+(j+.98*rnd())*Math.PI*2/shoots;
+     const dx=Math.cos(a),dy=Math.sin(a);
+     const reach=.57+.72*rnd(),w=.19+.18*rnd();
+     const x=dx*reach,y=dy*reach+.12;
+     const rise=.31+.26*rnd(),tone=.95+.45*rnd()+.32*dy;
+     const l=vertex(.62*x-dy*w,.58*y+dx*w+.19,rise-.092,tone*.78);
+     const m=vertex(.62*x,.58*y+.19,rise,tone);
+     const h=vertex(.62*x+dy*w,.58*y-dx*w+.19,rise-.11,tone*.94);
+     const tip=vertex(x,y-.13*rnd(),rise*(.43+.44*rnd()),tone*1.18);
+     indices.push(crown,m,l,l,m,tip,crown,h,m,m,h,tip);
+   }
+   // A few drooping tips divide into two rows of tapering leaflets.
+   if(r<.46||rnd()>.27)return;
+   const leanDown=(rnd()-.5)*.57,steps=low?3:5;
+   let mid=crown;
+   for(let i=1;i<=steps;i++){
+     const t=i/steps;
+     const x=leanDown*t+.092*Math.sin(4*t),y=.18-t*1.94;
+     const d=.32+.34*Math.sin(2.4*t),w=.24*(1.21-.88*t);
+     const next=vertex(x,y,d,1.1-.27*t);
+     const l=vertex(x-w,y-.18,d-.079,1.61-.4*t);
+     const h=vertex(x+w,y-.25,d-.11,1.39-.26*t);
+     indices.push(mid,next,l,mid,h,next);
+     mid=next;
    }
  }
+
  for(let i=0;i<points.count;i+=3){
    A.fromBufferAttribute(points,i);B.fromBufferAttribute(points,i+1);C.fromBufferAttribute(points,i+2);
    N.crossVectors(B.sub(A),C.sub(A));
    const area=N.length()*.5;if(area<.01)continue;
    N.normalize();if(N.z<0)N.negate();
-   const picks=Math.min(8,Math.floor(area*(low?.52:1.6)+rnd()));
+   if(N.y<-.43||Math.abs(N.y)>.998)continue;
+   side.crossVectors(axis,N).normalize();
+   up.crossVectors(N,side);
+   const picks=Math.min(11,Math.floor(area*(low?.87:1.93)+rnd()));
    for(let j=0;j<picks;j++){
      const u=Math.sqrt(rnd()),v=rnd();
      P.copy(A).addScaledVector(B,u*(1-v)).addScaledVector(C,u*v);
      const {x,y,z}=P;
-     if(y<-.63||x< -24||x>20.45)continue;
-     if(x> -5.62&&x<-.79||x>6.25&&x<10.26)continue;
-     const rib=x>-.79&&x<6.25;
-     const zone=.44*Math.sin(1.63*x+.28*y)+.29*Math.sin(z*1.21+.88*y)
-       +.24*Math.cos(x*.74-y*.52)+.18*Math.sin(2.86*x+y*.61);
-     const slope=Math.max(-.22,Math.min(.43,N.y));
-     const probability=(rib?.62:.11)+.36*zone+slope*.67+Math.max(0,y-19)*.046;
+     if(y<-.51||x< -24||x>20.45)continue;
+     // Leave both waterfall sheets and the exposed wet lips clear.
+     if(x> -5.84&&x<-.57||x>6.29&&x<10.42)continue;
+     const rib=x>-.57&&x<6.29;
+     const flank=Math.abs(x-2)>12||y<4.3;
+     const colony=.42*Math.sin(.92*x+.27*y+.58*z)+.31*Math.sin(z*.64+.86*y)
+       +.28*Math.cos(.71*x-.48*y)+.12*Math.sin(2.66*x+y*.57);
+     const shelter=.42*Math.max(-.18,N.y)+.38*(stone.moisture(x,y,z)-.43);
+     const band=Math.min(.21,Math.max(0,y-17)*.034);
+     const probability=(rib?.84:flank?.13:.066)+.96*colony+shelter+band;
      if(rnd()>probability)continue;
-     const c=moss[Math.floor(rnd()*moss.length)];
-     const r=(.26+rnd()**2*.75)*(low?1.26:1)*(rib?1.18:.91);
-     const X=x+N.x*r*.18,Y=y+N.y*r*.16,Z=z+N.z*r*.14;
-     tuft(X,Y,Z,r,c);
-     if(rnd()<(rib?.68:.43)){
-       const angle=rnd()*Math.PI*2;
-       tuft(X+.59*r*Math.cos(angle),Y+.47*r,Z+.52*r*Math.sin(angle),r*.68,moss[Math.floor(rnd()*moss.length)]);
-     }
-     // Pendulous leaves grow down from ledges, with a fixed common root.
-     if(r>.62&&rnd()<.22){
-       const n=3+Math.floor(7*rnd()),d=.29*r;
-       for(let j=0;j<n;j++){
-         const t=j/n;
-         crowns.push([X+.098*Math.sin(j*1.62),Y-j*d*.79,Z+r*.62,d*(1-t*.61),d*.74,d*.69,c]);
-       }
-     }
+     const r=(.26+.53*rnd()**1.4)*(low?1.49:1)*(rib?1.51:flank?1.16:.92);
+     stone.root(x,y,z,r);
+     tuft(r);
    }
  }
- const g=new T.IcosahedronGeometry(1,0),m=new T.MeshLambertMaterial({flatShading:true});
- const clumps=new T.InstancedMesh(g,m,crowns.length);
- clumps.name='双瀑山脊 · 岩缝灌木与垂蔓';
- for(const [i,[x,y,z,w,h,d,color]] of crowns.entries()){
-   cursor.position.set(x,y,z);cursor.scale.set(w,h,d);cursor.rotation.set(rnd()*.39,rnd()*6.28,rnd()*.75-.375);
-   cursor.updateMatrix();clumps.setMatrixAt(i,cursor.matrix);
-   clumps.setColorAt(i,shade.setHex(color).multiplyScalar(.74+.52*rnd()));
- }
- clumps.computeBoundingSphere();parent.add(clumps);
- if(leaves.length){
-   const g=new T.BufferGeometry();
-   g.setAttribute('position',new T.Float32BufferAttribute(leaves,3));
-   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-   g.computeVertexNormals();
-   const shoots=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-   shoots.name='双瀑山脊 · 新叶';parent.add(shoots);
- }
+ const g=new T.BufferGeometry();
+ g.setIndex(indices);
+ g.setAttribute('position',new T.Float32BufferAttribute(leaves,3));
+ g.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true));
+ g.computeVertexNormals();
+ const m=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
+ const shoots=new T.Mesh(g,m);
+ shoots.name='双瀑山脊 · 岩缝灌木与垂蔓';parent.add(shoots);
 }

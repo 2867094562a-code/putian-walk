@@ -3,8 +3,11 @@
 // 不是任何单船的测绘。无外部贴图、航司标识或媒体素材。
 import * as T from 'three';
 import {batchBoxes,label} from './kit.js';
+import {installCafe} from './ferry-cafe.js';
+// Keep the next seat both within reach and inside the narrow portrait camera.
+export const saloonZ=-4.69;
 export function createFerry(step,{cabinLights=false}={}){
- const root=new T.Group(),vessel=new T.Group(),wake=new T.Group();
+ const root=new T.Group(),vessel=new T.Group(),wake=new T.Group(),windows=[];
  root.add(vessel,wake);
  const m=(color,roughness=.7,opt={})=>new T.MeshStandardMaterial({color,roughness,...opt});
  const ivory=m(0xf4f2ed,.45),navy=m(0x194456,.38),stripe=m(0x238896,.37),keel=m(0x833b2b),deckMat=m(0x7c9394,.95),carpet=m(0x546969,.99),seat=m(0x356280,.8),cushion=m(0x72a1b6),metal=m(0xa9bec1,.37,{metalness:.45}),rubber=m(0x242d30,.97),orange=m(0xec7540),glass=m(0xaad3da,.14,{transparent:true,opacity:.085,depthWrite:false,side:T.DoubleSide}),bridgeGlass=m(0x203e4c,.24),light=m(0xffe8bc,.38,{emissive:0xffcc82,emissiveIntensity:.7});
@@ -43,7 +46,10 @@ export function createFerry(step,{cabinLights=false}={}){
   box(vessel,stripe,s*3.25,1.69,.1,.044,.21,12.86);
   for(let z=-5.8;z<=6;z+=1.48){
    box(vessel,navy,x,2.79,z,.21,1.4,.09);
-   if(z<5.5)box(vessel,glass,x,2.79,z+.74,.052,1.35,1.39);
+   if(z<5.5){
+     box(vessel,glass,x,2.79,z+.74,.052,1.35,1.39);
+     windows.push({x,lo:z+.07,hi:z+1.41,deckIndex:0});
+   }
   }
   if(s===-1)for(const py of [1.85,2.27])tube(vessel,metal,[s*3.07,py,-10.1],[s*3.07,py,-6.32],.029);
   for(let z=(s===1?-6.284:-10);z<-6;z+=.95)tube(vessel,metal,[s*3.07,y,z],[s*3.07,2.28,z],.032);
@@ -53,7 +59,36 @@ export function createFerry(step,{cabinLights=false}={}){
   box(vessel,rubber,s*3.34,1.05,-1.3,.18,.23,17.7);
   box(vessel,light,s*1.1,3.84,.15,.12,.05,10.9);
  }
+ // Give the lower saloon a visible central aisle and a framed route sign.
+ // These share the hull's materials, including the under-seat metalwork.
  box(vessel,ivory,0,2.64,6.58,6.28,2.58,.18);
+ box(vessel,navy,0,y+.026,0,1.54,.008,11.95);
+ box(vessel,navy,0,1.87,6.474,6.05,.94,.03);
+ box(vessel,stripe,0,2.37,6.463,6.05,.09,.032);
+ box(vessel,navy,0,3.183,6.46,2.71,.626,.048);
+ for(const s of [-1,1]){
+  box(vessel,metal,0,3.183+s*.263,6.428,2.61,.031,.024);
+  box(vessel,metal,s*1.306,3.183,6.428,.032,.562,.024);
+  const x=2.23*s;
+  box(vessel,navy,x,3.071,6.461,1.04,1.06,.053);
+  box(vessel,cushion,x,3.071,6.417,.959,.978,.044);
+  for(let k=0;k<8;k++)box(vessel,bridgeGlass,x,2.686+k*.111,6.386,.872,.06,.041).rotation.x=.21;
+  box(vessel,stripe,s*.669,y+.032,0,.049,.005,11.94);
+  box(vessel,metal,s*.62,y+.032,0,.011,.005,11.94);
+  box(vessel,stripe,s*2.999,1.955,.04,.041,.129,12.34);
+  box(vessel,metal,s*2.993,2.111,.04,.07,.042,12.34);
+  box(vessel,navy,s*1.097,3.846,.15,.251,.036,11.26);
+  box(vessel,metal,s*1.86,3.624,.04,.039,.041,11.24);
+  for(let i=-2;i<=2;i++){
+   box(vessel,metal,s*1.86,3.746,i*2.46,.036,.211,.036);
+   box(vessel,ivory,s*2.343,3.73,i*2.46,1.27,.156,.054);
+  }
+ }
+ for(let k=-5;k<=5;k++)box(vessel,deckMat,0,3.861,k*1.07,1.904,.014,.019);
+ for(let k=-2;k<=2;k++){
+  box(vessel,metal,0,3.84,k*2.23,1.01,.031,.336);
+  box(vessel,light,0,3.815,k*2.23,.927,.033,.267);
+ }
  box(vessel,bridgeGlass,0,3.04,6.69,5.85,1.25,.13);
  box(vessel,ivory,0,4.66,4.9,4.52,1.03,3.12);
  box(vessel,bridgeGlass,0,4.76,6.47,4.24,.65,.1);
@@ -61,16 +96,25 @@ export function createFerry(step,{cabinLights=false}={}){
  tube(vessel,metal,[0,5.28,4.63],[0,6.68,4.42],.045);
  tube(vessel,metal,[-.68,6.28,4.46],[.68,6.28,4.46],.036);
  box(vessel,ivory,0,6.38,4.46,1.22,.14,.22);
- const seats=[];
+ const seats=[],banquette=m(0x245b57,.81),headrest=m(0xe0b675,.69);
  function seatsOn(y,deckIndex,zs,columns){for(const z of zs)for(const x of columns){
   const id=seats.length;
   const piece=(...parts)=>{const mesh=box(vessel,...parts);mesh.userData.seatId=id;return mesh};
   seats.push({x,deckIndex,y:y+.48,z,pickY:y+.9,pickZ:z-.34});
   piece(metal,x,y+.2,z,.09,.4,.34);
-  piece(seat,x,y+.46,z,.8,.16,.8);
-  const back=piece(seat,x,y+.88,z-.34,.8,.83,.13);back.rotation.x=.07;
-  piece(cushion,x,y+1.12,z-.26,.67,.24,.045);
-  for(const s of [-1,1])piece(rubber,x+s*.42,y+.66,z,.05,.055,.64);
+  piece(deckIndex?banquette:seat,x,y+.46,z,.8,.16,.8);
+  const back=piece(deckIndex?banquette:seat,x,y+.88,z-.34,.8,.83,.13);back.rotation.x=.07;
+  piece(deckIndex?headrest:cushion,x,y+1.12,z-.26,.67,.24,.045);
+  for(const s of [-1,1]){
+   piece(rubber,x+s*.42,y+.66,z,.05,.055,.64);
+   if(!deckIndex)piece(metal,x+s*.41,y+.55,z+.16,.028,.18,.048);
+  }
+  if(!deckIndex){
+   piece(stripe,x,y+1.108,z-.440,.662,.034,.024);
+   piece(metal,x,y+1.258,z-.437,.47,.033,.043);
+   for(const s of [-1,1])piece(metal,x+s*.22,y+1.224,z-.425,.03,.076,.044);
+   piece(navy,x,y+.025,z,.522,.024,.391);
+  }
  }}
  seatsOn(y,0,[-4,-2,0,2,4],[-2.36,-1.42,1.42,2.36]);
  const upperY=4.19;
@@ -101,15 +145,16 @@ export function createFerry(step,{cabinLights=false}={}){
  for(const zz of [-8.16,-6.956])box(vessel,ivory,2.631,4.74,zz,.045,1.05,.065);
  tube(vessel,ivory,[2.631,5.25,-8.16],[2.631,5.25,-6.967],.044);
  for(const h of [4.57,5.14])tube(vessel,ivory,[-3.12,h,-8.71],[-3.12,h,-6.08],.034);
- label(vessel,'二层客舱',0,6.05,-6.152,1.4,.22,Math.PI,'#20526b','#edf6f5');
- label(vessel,"二层客舱  →",1.69,2.28,-9.97,.96,.22,0,"#f8f4dc","#20526b");
+ label(vessel,'二层 · 海景餐厅',0,6.05,-6.152,1.88,.245,Math.PI,'#ffe1ab','#124441');
+ label(vessel,"二楼餐厅  →",1.69,2.28,-9.97,1.12,.22,Math.PI,"#f8f4dc","#20526b");
  box(vessel,ivory,0,6.315,-1.662,6.48,.191,12.521);
  box(vessel,stripe,0,6.426,-1.663,6.531,.086,12.59);
  for(const side of [-1,1]){
   for(let n=0;n<6;n++){
     const z=-5.359+n*1.437;
     box(vessel,glass,side*2.901,5.48,z,.046,1.27,1.30);
-    box(vessel,metal,side*2.945,5.372,z,.035,.056,1.29);
+    windows.push({x:side*2.901,lo:z-.62,hi:z+.62,deckIndex:1});
+    box(vessel,metal,side*2.945,4.858,z,.035,.056,1.438);
   }
   for(let n=0;n<4;n++)box(vessel,ivory,(side===1?2.424:-3.078),2.712,-8.43+n*.668,.076,2.559,.073);
   for(const z of [-7.86,-6.128]){
@@ -150,7 +195,7 @@ export function createFerry(step,{cabinLights=false}={}){
  }
  box(vessel,ivory,0,3.702,-6.294,1.723,.423,.191);
  label(vessel,'忠 湄 轮 渡',0,3.706,-6.395,1.611,.391,Math.PI,'#235782','#f5f6f0');
- label(vessel,step?.from==='mazuPier'?'湄洲岛  →  文甲':'文甲  →  湄洲岛',0,3.183,6.473,2.544,.482,Math.PI,'#fff4c2','#152f45');
+ label(vessel,step?.from==='mazuPier'?'湄洲岛  →  文甲':'文甲  →  湄洲岛',0,3.183,6.416,2.544,.482,Math.PI,'#fff4c2','#152f45');
  for(const side of [-1,1]){
   box(vessel,navy,side*1.986,2.785,6.481,1.018,1.136,.056);
   box(vessel,bridgeGlass,side*1.986,2.782,6.44,.904,1.026,.047);
@@ -168,6 +213,7 @@ export function createFerry(step,{cabinLights=false}={}){
   const spill=new T.PointLight(0xffe2bf,power,4.75,2);
   spill.position.set(0,y,z);spill.name='客舱顶灯';vessel.add(spill);
  }
+ const cafe=installCafe(vessel,upperY,seats,cabinLights);
  batchBoxes(vessel);batchBoxes(ramp);
  const pixels=new Uint8Array(32*32*4);
  for(let j=0;j<32;j++)for(let i=0;i<32;i++){
@@ -203,7 +249,7 @@ export function createFerry(step,{cabinLights=false}={}){
   if(stair&&Math.abs(previous-slope)<.42)return slope;
   if(previous>upperY-.35){
    if(z>=-8.45&&z<=2.82&&((z<=-6.06&&x> -3.17&&x<2.54)||
-      (z>=-6.21&&z< -5.1&&Math.abs(x)<.89)||(z>=-5.1&&z<=2.82&&(Math.abs(x)<1.13||z>=2.36))||
+      (z>=-6.21&&z< -5.1&&Math.abs(x)<.89)||(z>=-5.1&&z<=2.82&&Math.abs(x)<1.08)||
       (z>=-6.67&&z<=-6.15&&x>=2.54&&x<3.42)))return upperY;
    return null;
   }
@@ -213,6 +259,34 @@ export function createFerry(step,{cabinLights=false}={}){
   if(z<-6.08)return Math.abs(x)<.96?y:null;
   if(z<=5.5&&Math.abs(x)<2.99&&(z<=-4.48||z>=4.48||Math.abs(x)<=.87))return y;
   return null;
+ }
+ // Keep the automatic walk on exactly the same flight of steps as manual walking.
+ function deckPath(x,z,h,dest){
+  const goUp=dest!=='down',path=[];
+  // At the very bottom of the stair the height still equals the lower deck.
+  // Go up the stair axis before turning, even if the player stopped there.
+  const onStairs=Math.abs(x-stairX)<.385&&z<=upperCross&&z>=stairBottom;
+  const upstairs=h>=upperY-.35;
+  if(onStairs)path.push([stairX,z]);
+  if(goUp){
+   if(onStairs)path.push([stairX,upperCross]);
+   else if(!upstairs){
+    if(z<-10)path.push([0,lowerCross]);
+    else if(x>2.16&&z< -6.67)path.push([x,lowerCross]);
+    else path.push([0,z],[0,lowerCross]);
+    path.push([stairX,lowerCross],[stairX,upperCross]);
+   }else path.push([0,z]);
+   path.push([0,upperCross]);
+   if(dest==='stern')path.push([-1.26,upperCross],[-1.26,-7.97]);
+   else path.push([0,-3.17]);
+  }else{
+   if(upstairs&&!onStairs)path.push([0,z],[0,upperCross],[stairX,upperCross]);
+   if(upstairs||onStairs)path.push([stairX,lowerCross],[0,lowerCross]);
+   else if(x>2.16&&z< -6.67)path.push([x,lowerCross],[0,lowerCross]);
+   else path.push([0,z]);
+   path.push([0,saloonZ]);
+  }
+  return path;
  }
  function exitPath(x,z,h){
   const path=[];
@@ -226,7 +300,7 @@ export function createFerry(step,{cabinLights=false}={}){
   else if(z>=-10)path.push([0,z,0]);
   path.push([0,-13.736,0]);return path;
  }
- return {root,vessel,deck,upperY,seats,entry:new T.Vector3(0,y,-10),boarding:new T.Vector3(0,y,-13.76),update,
+ return {root,vessel,deck,upperY,seats,windows,cafe,deckPath,entry:new T.Vector3(0,y,-10),boarding:new T.Vector3(0,y,-13.76),update,
   surface,exitPath,canWalk(x,z,h){return surface(x,z,h)!==null},setGangway(next,fraction=next?1:0){
     open=!!next;ramp.visible=fraction>.01;
     const hinged=1.04*(1-fraction);

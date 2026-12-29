@@ -1,3 +1,4 @@
+import {shaolinUpperHall} from './shaolinAxis.js';
 import {guanghuaHallCanopy} from './guanghuaHallCanopy.js';
 import {shaolinShrine} from './shaolinShrine.js';
 import { reformPaving } from './templeObserved.js';
@@ -380,25 +381,21 @@ export function templeHall(T,K,base,start,isMountain) {
   // South Shaolin architectural massing follows the temple exterior photo:
   // grey roofs with three visible bands behind a long near porch.
   if(isMountain){
-    roof(0,e-1.57,entry+1.89,37.68,8.69,1.68,0x515952,0x5c342c,0xb5ab91);
+    roof(0,e-1.57,entry+.79,37.68,6.459,1.572,0x627d75,0x733426,0xb8beaa);
     // Dense small dark brackets supporting the outer eave, as seen from the lower stair.
     for(let i=-16;i<=16;i++){
-      const x=i*1.065,z=entry+5.641,y=e-1.509;
+      const x=i*1.065,z=entry+3.462,y=e-1.509;
       timber(x,y-.22,z,.27,.15,1.58,0x3f3028);
       timber(x,y-.001,z+.151,.41,.175,.99,0x765143);
       timber(x,y+.175,z+.254,.53,.157,.735,0x593e34);
       beam([x,y-.414,z-.508],[x,y+.196,z+.736],.094,0x503b31,true);
       if(!low)cyl(x,y+.269,z+.484,.087,.092,0xb7aa89,.087,8);
     }
-    roof(0,e+3.25,mid,30.62,21.94,3.54,0x4c554d,0x59372d,0xb8ae96);
-    box(0,e+5.52,mid,23.72,4.87,11.43,0x8b8880);
-    for(let i=-5;i<=5;i++){
-      box(i*2.08,e+6.921,mid+5.778,1.86,1.053,.124,0x39362f);
-      for(const r of [-1,1])box(i*2.08+.41*r,e+6.89,mid+5.854,.05,1.13,.085,0x77705a);
-    }
-    roof(0,e+7.92,mid,26.25,14.45,3.183,0x555e53,0x5e3a32,0xc4bda6);
+    roof(0,e+2.45,mid,31.73,21.94,2.795,0x66827a,0x793529,0xc0c7b7);
+    shaolinUpperHall(K,e,mid,entry);
+    roof(0,e+6.22,mid,26.876,14.946,2.764,0x708d84,0x763827,0xc6cab7);
     // Additional sloped end caps follow the three documented flying eave lines.
-    for(const [y,z,w,d,r] of [[e-1.57,entry+1.89,37.68,8.69,1.68],[e+3.25,mid,30.62,21.94,3.54],[e+7.92,mid,26.25,14.45,3.183]]){
+    for(const [y,z,w,d,r] of [[e-1.57,entry+.79,37.68,6.459,1.572],[e+2.45,mid,31.73,21.94,2.795],[e+6.22,mid,26.876,14.946,2.764]]){
       for(const sx of [-1,1])for(const sz of [-1,1]){
         const p=[sx*w*.5,y+.235*r,z+sz*d*.5];
         const q=[p[0]+sx*.25,p[1]+.091,p[2]+sz*.106];
@@ -407,9 +404,7 @@ export function templeHall(T,K,base,start,isMountain) {
         beam(p,q,.065,0xae9a7c);beam(q,v,.053,0x8b6e52);beam(v,u,.038,0xbda68a);
       }
     }
-    timber(0,e+2.195,mid+7.64,23.741,1.829,3.4,0x584339);
-    for(let i=-5;i<=5;i++)timber(i*2.19,e+2.235,mid+9.37,1.904,.678,.169,0x807d70);
-    plaque('大雄宝殿',0,e+2.44,mid+9.558,4.96,.79);
+    plaque('大雄宝殿',0,e+1.341,mid+9.71,4.752,1.04,{face:'#491b14',letters:'#edc683',frame:0xb99360});
   }else{
     // Guanghua's lower brick court, ochre red-tile sweeps and grey round windows.
     roof(0,e,mid,31.89,22.94,2.673,0x9d6754,0x774c3e,0x9a8a6e,true);

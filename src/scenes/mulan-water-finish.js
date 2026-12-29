@@ -65,8 +65,21 @@ export function mulanWetEdges(avatar,offset){
     float tideDamp = 1.-smoothstep(.018,.31,delta);
     float ruffle=.56+.22*sin(waterBakePosition.z*8.4+waterBakePosition.x*10.2);
     float wetEdge=clamp(tideDamp*(.75+.24*ruffle),0.,1.);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.63,.68,.65),wetEdge);
-    roughnessFactor=mix(roughnessFactor,.55,wetEdge*.66);
+    vec3 stonePt=waterBakePosition;
+    // Saturation darkens the capillary fringe below a dry crest. Broken
+    // wet patches on the apron survive between the individual channels.
+    float weather=.47+.19*sin(stonePt.z*4.72+1.18*sin(stonePt.x*6.47))+
+      .17*sin(9.34*stonePt.x+stonePt.z*2.57)+.16*sin(stonePt.z*21.89-stonePt.x*11.36);
+    float spillRun=smoothstep(.89,1.68,stonePt.x)*(1.-smoothstep(11.4,21.46,stonePt.x));
+    float insideZone=smoothstep(-72.26,-71.06,stonePt.z)*(1.-smoothstep(4.55,5.39,stonePt.z));
+    float sprayMask=(1.-smoothstep(-.064,.49,stonePt.y))*insideZone*spillRun;
+    float damp=smoothstep(.12,.68,weather+.24*mulanWetOffset.x-.12*mulanWetOffset.y);
+    float crestMask=(1.-smoothstep(.32,.81,abs(stonePt.x)))*insideZone;
+    float blotch=smoothstep(.678,.874,weather+.11*mulanWetOffset.x);
+    wetEdge=max(wetEdge,(.47+.48*damp)*sprayMask);
+    wetEdge=max(wetEdge,.713*blotch*crestMask);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.38,.43,.407),wetEdge);
+    roughnessFactor=mix(roughnessFactor,.315,wetEdge*.79);
     #include <lights_physical_fragment>`);
   };
   m.needsUpdate=true;

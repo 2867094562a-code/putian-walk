@@ -5,7 +5,8 @@ import { addRitual } from '../ritual.js';
 import { templeHall } from './templeHall.js';
 import { templeVisits } from './templeVisits.js';
 import { templeKit } from './temples.js';
-import { shaolinGateEaves,templeLandmarkStations } from './templeV11.js';
+import {shaolinEntry,shaolinCloisters,shaolinRanges} from './shaolinAxis.js';
+import { templeLandmarkStations } from './templeV11.js';
 import { bakedTemple } from './templeAtlasV18.js';
 import {shaolinResetDetails} from './shaolin-reset-details.js';
 import {shaolinPines} from './shaolin-pines.js';
@@ -14,12 +15,12 @@ import {shaolinPines} from './shaolin-pines.js';
 // Reference: 福建莆田南少林寺, https://www.zgnsls.com/company.html .
 export function build(THREE,{low=false}={}) {
   const K=templeKit(THREE,low,9327);
-  const {group,box,ashlar,timber,pillar,shade,cyl,stone,beam,quad,block,pavement,tree,lantern,roof,pick,random}=K;
+  const {group,box,ashlar,shade,cyl,stone,beam,quad,block,pavement,tree,lantern,pick,random}=K;
   group.name='九莲山 · 莆田南少林寺';
   const baked=bakedTemple(THREE,group,low,'shaolin');
   const pines=shaolinPines(THREE,K);
-  const red=0x9c3829, wood=0x763229, deep=0x472e26, gold=0xe6b662, ochre=0x8c4a3e;
-  const roofTile=0x495951, ridge=0x805a4e, white=0xc9cbc1;
+  const deep=0x472e26;
+  const roofTile=0x607b74, ridge=0x869c91, white=0xc9cbc1;
   const path=[0x9ca49a,0x959b91,0x9ea69f,0x8e9793,0xa6aca1,0xadb1a6];
   const steps=20, run=.53, lift=.165, H=steps*lift, toe=19.6, top=toe-run*steps;
   // Same tread interval for visible stair geometry and the collision/walk height sampler.
@@ -29,7 +30,10 @@ export function build(THREE,{low=false}={}) {
   // Sink the broad grass base beneath the asphalt and its authored banks.
   box(0,-.61,0,275,.89,275,0x6f8651);
   K.hills([0x375850,0x40655c,0x51736d,0x628376,0x708d81],62.8);
-  pavement(0,0,26,38,12.8,25,10,path);
+  // A finer square grid spans the forecourt. Restore the seed after it so
+  // that a paving change doesn't move trees or roadside clearance.
+  K.withSeed(9042,()=>pavement(0,0,26,38,12.8,58,20,[0xaaa99d,0xaead9f,0xb7b4a7,0xabaea4,0xb5b4a9]));
+  for(let i=0;i<250;i++)random();
   shaolinApproach(THREE,K,H,baked);
   box(0,H/2-.121,(top-17)/2,42,H,top+17,0x877b68);
   pavement(0,H,(top-17)/2,42,top+17,28,18,path);
@@ -78,134 +82,52 @@ export function build(THREE,{low=false}={}) {
       // The sloping bank stops at the two landings. The old centres were
       // within that strip, but up to 1.6 m of each rock crossed the treads.
       const bankZ=Math.max(top+1.633,Math.min(toe-1.633,z));
-      stone(x,bankY(bankZ)+.13,bankZ,1.6,.72+random()*1.04,1.47,pick([0x455b36,0x648543,0x668156,0x667458,0x85816e]),i);
+      stone(x,bankY(bankZ)-.031,bankZ,1.15,.34+random()*.424,1.02,pick([0x658145,0x789649,0x719259,0x68824b,0x8a985b]),i);
       if(i%4===0){
         const height=6+random()*7;
-        if(Math.abs(x)>5.90+height*.264)pines.tree(x,bankY(z)-.025,z,height,false);
+        if(Math.abs(x)>15.4&&z>12.49)pines.tree(x,bankY(z)-.025,z,height*.72,false);
       }
     }
     for(let i=0;i<4;i++){
       const x=s*(i%2===0?9.2:14.8),z=23+2.42*i;
-      shade(x-.42,0,z-.46,2.77,2.45,.31);
-      pines.tree(x,-.023,z,6+random()*4);cyl(x,.08,z,.95,.15,0x907d65);
+      if(i>0)shade(x-.42,0,z-.46,2.77,2.45,.31);
+      const h=5.3+random()*2.67;
+      // Individual tree wells have a pale stone lip, a soil disk and an
+      // open trunk. Use the same trunk collider as the existing planting.
+      if(i===0)continue;
+      cyl(x,.094,z,1.141,.181,0x928472,1.141,12);
+      cyl(x,.188,z,1.162,.073,0xc9b9a6,1.162,12);
+      cyl(x,.228,z,.97,.048,0x836e4b,.97,12);
+      cyl(x,.281*h,z,.117,h*.564,0x605039,.103,8);
+      for(let j=0;j<11;j++){
+        const a=j*2.398,q=1-j/12,r=h*(.068+.129*q),b=[x+Math.cos(a)*r,h*(.59+j*.036),z+Math.sin(a)*r];
+        beam([x,h*(.334+j*.028),z],b,.059,0x604931);
+        stone(...b,h*.135,h*.159,h*.139,[0x648448,0x779048,0x90813e,0x748949][(j+2*i)%4],a);
+      }
+      block(x,z,1.942,1.942);
     }
     if(s>0)lantern(s*11.92,0,22.05,.754);
-    for(const z of [-4.7,-13.1]){
+    for(const z of [-3.345,-13.928]){
       const x=13.92*s;
-      shade(x-.8,H,z-.8,4.7,5.6,.37);
-      box(x,H+.18,z,4.7,.36,5.25,0x94988a);box(x,H+.4,z,4.43,.12,4.94,0x668348);
-      block(x,z,4.7,5.25);
-      tree(x,H+.45,z,8.6+random()*2,false,false);
-      for(let j=0;j<10;j++)stone(x+3.1*random()-1.55,H+.59,z+4*random()-2,.71,.39+random()*.62,.71,pick([0x4c7244,0x849f48,0xb96537]),j);
+      shade(x-.56,H,z-.33,3.645,2.619,.33);
+      box(x,H+.153,z,4.7,.305,3.283,0x94988a);
+      box(x,H+.317,z,4.431,.083,3.014,0x667c40);
+      block(x,z,4.7,3.283);
+      for(let j=0;j<10;j++){
+        const theta=j*2.4;
+        stone(x+1.534*Math.cos(theta),H+.534,z+.833*Math.sin(theta),.59,.47+Math.sin(j*4.3)**2*.327,.551,[0x4c7244,0x849f48,0x5f8038][j%3],j);
+      }
+      // A small clipped crown stays below the end rooms of the cross walk.
+      if(z>-6){
+        cyl(x,H+1.46,z,.123,2.5,0x65523e);
+        for(let j=0;j<9;j++)stone(x+.854*Math.cos(j*2.4),H+2.9+j%3*.379,z+.813*Math.sin(j*2.4),1.12,1.063,1.21,[0x759349,0x638445,0x65875a][j%3],j);
+      }
     }
     for(const z of [-4.4,-13.8])lantern(9.4*s,H,z,.84);
   }
-  // Visitors can walk through any of the three apertures. The spandrels are true
-  // curved bridge surfaces, not facade decals painted over a solid wall.
-  const gateZ=4, bays=[[-5.65,1.29,1.91],[0,2.025,2.43],[5.65,1.29,1.91]];
-  const roofHeight=H+5.88;
-  function lattice(x,y,z,w,h,n){
-    const bay=w/n,r=h*.4;
-    timber(x,y,z,w,h,.14,0x523b2e);
-    box(x,y,z+.08,w-.12,h-.061,.044,0x315046);
-    for(const sign of [-1,1])box(x,y+h*.468*sign,z+.13,w,.046,.069,gold);
-    for(let i=0;i<n;i++){
-      const m=x-w*.5+bay*(i+.5);
-      for(const sign of [-1,1]){
-        beam([m-bay*.44,y,z+.13],[m,y+sign*r,z+.13],.023,0xd99048,true);
-        beam([m,y+sign*r,z+.13],[m+bay*.44,y,z+.13],.023,0xd99048,true);
-      }
-      if(!low)stone(m,y,z+.158,.078,.078,.041,0xecc688);
-    }
-  }
-  function wall(x0,x1){
-    const x=(x0+x1)/2,w=x1-x0;
-    ashlar(x,H+2.87,gateZ,w,5.74,2.11,ochre);
-    box(x,H+.38,gateZ,w+.016,.75,2.28,0x736658);
-    for(let i=0;i<2;i++)for(let j=0;j<2;j++)
-      ashlar(x+(j-.5)*w/2,H+i*.375+.1875,gateZ,w*.5-.017,.354,2.307,i===j?0xb5a893:0xc2b39e);
-    ashlar(x,H+.784,gateZ,w+.016,.113,2.43,0xe2d3b5);
-    block(x,gateZ,w,2.29);
-  }
-  let last=-9.08;
-  for(const [x,r,base] of bays){
-    wall(last,x-r);last=x+r;
-    const at=(a,z,extra=0)=>[x+Math.cos(a)*(r+extra),H+base+Math.sin(a)*(r+extra),z];
-    for(let i=0;i<16;i++){
-      const a=i/16*Math.PI,b=(i+1)/16*Math.PI;
-      for(const s of [-1,1]){
-        const z=gateZ+s*1.055,p=at(a,z),q=at(b,z);
-        quad(p,q,[q[0],H+5.74,z],[p[0],H+5.74,z],ochre);
-        const lip=z+s*.114;
-        quad(at(a,z),at(b,z),at(b,lip),at(a,lip),0xa2957c);
-        quad(at(a,lip),at(b,lip),at(b,lip,.251),at(a,lip,.251),0x89795e);
-        quad(at(a+.004,lip+s*.011),at(b-.004,lip+s*.011),at(b-.004,lip+s*.011,.232),at(a+.004,lip+s*.011,.232),i%2?white:0xd9ccb1);
-        quad(at(a,lip,.251),at(b,lip,.251),at(b,z,.251),at(a,z,.251),0xb4976d);
-        beam(at(a,lip,.261),at(b,lip,.261),.029,0x785342);
-      }
-      quad(at(a,gateZ-1.055),at(b,gateZ-1.055),at(b,gateZ+1.055),at(a,gateZ+1.055),0x897562);
-      if(!low)beam(at(a,gateZ-1.055),at(a,gateZ+1.055),.012,0x524638);
-    }
-    for(const s of [-1,1]){
-      box(x+(r+.099)*s,H+base*.5,gateZ,.21,base,2.302,0x80735e);
-      for(let j=0;j<4;j++)ashlar(x+(r+.104)*s,H+base*(j+.5)/4,gateZ,.233,base/4-.016,2.331,white);
-      ashlar(x+(r+.107)*s,H+base-.012,gateZ,.361,.13,2.50,0xc9b58f);
-      // Door leaves rest against the side of each opening. The centre remains clear.
-      const u=x+(r-.097)*s;
-      timber(u,H+base*.49,gateZ,.145,base*.964,1.96,wood);
-      block(u,gateZ,.159,1.97);
-      for(const h of [.153,.496,.838]){
-        timber(u-s*.074,H+base*h,gateZ,.085,.118,1.97,deep);
-        for(let l=-2;l<=2;l++)stone(u-s*.13,H+base*h,gateZ+l*.36,.039,.043,.043,0xdeac61);
-      }
-    }
-  }
-  wall(last,9.08);
-  for(const s of [-1,1]){
-    lattice(5.65*s,H+4.08,gateZ+1.128,3.22,.637,6);
-    // The red infill begins at the stone foot, not behind its shared end face.
-    box(15*s,H+2.03,gateZ,12,2.54,.82,ochre);block(15*s,gateZ,12,.84);
-    box(15*s,H+.38,gateZ,12,.76,.98,0xb29f83);
-    box(15*s,H+3.35,gateZ,12,.15,1.17,0xe6d29e);
-    box(15*s,H+3.54,gateZ,12,.29,1.34,roofTile);
-    box(15*s,H+3.75,gateZ,12,.18,.69,ridge);
-    for(const x of [3.18,7.99]){
-      pillar(s*x,H+2.91,gateZ+1.27,.23,5.65,red);block(s*x,gateZ+1.27,.57,.57);
-      cyl(s*x,H+.31,gateZ+1.27,.36,.63,0xbeb39b);
-      for(const h of [.121,.592,.741])cyl(s*x,H+h,gateZ+1.27,.381,.091,h<.7?white:0x9d8a6e);
-      cyl(s*x,H+.697,gateZ+1.27,.28,.18,0xd3c2a6);
-      cyl(s*x,H+.87,gateZ+1.27,.244,.09,0xc8934b,.244,low?10:16);
-      for(const h of [4.67,5.1,5.5])cyl(s*x,H+h,gateZ+1.27,.248,.085,gold,.248,low?10:16);
-      box(s*x,H+5.49,gateZ+1.38,.86,.27,.68,wood);
-      box(s*x,H+5.69,gateZ+1.5,1.42,.16,.94,0x496963);
-      for(const dir of [-1,1]){
-        beam([s*x,H+4.911,gateZ+1.339],[s*x+.713*dir,H+5.53,gateZ+1.641],.081,wood,true);
-        beam([s*x,H+5.242,gateZ+1.47],[s*x+.477*dir,H+5.46,gateZ+1.69],.033,gold,true);
-      }
-    }
-    // Bronze-trimmed red hanging lanterns under the portico.
-    for(const x of [4.02,8.63]){
-      const X=x*s,z=gateZ+1.984;
-      cyl(X,H+5.13,z,.031,1.21,deep);
-      stone(X,H+4.38,z,.335,.415,.335,0xd54724);
-      for(const d of [-.32,.32])cyl(X,H+4.38+d,z,.183,.068,gold);
-      cyl(X,H+3.88,z,.04,.32,0xf5b54d);
-      cyl(X,H+3.722,z,.086,.206,0xa21f19,.043,8);
-      if(!low)for(let i=0;i<8;i++){
-        const a=i/4*Math.PI;
-        const at=(d,h)=>[X+Math.cos(a)*d,H+4.38+h,z+Math.sin(a)*d];
-        for(const t of [-1,1])beam(at(.319,0),at(.184,t*.329),.014,gold);
-      }
-    }
-  }
-  box(0,H+5.675,gateZ,18.86,.27,3.69,wood);
-  for(let i=-11;i<=11;i++){
-    box(i*.793,H+5.671,gateZ+2.073,.226,.139,1.14,0x773125);
-    box(i*.793,H+5.666,gateZ+2.67,.177,.103,.057,gold);
-  }
-  box(0,H+5.53,gateZ+1.784,18.73,.087,.16,gold);
-  shaolinGateEaves(K,roofHeight,gateZ);
-  K.plaque('地摩三入',0,H+5.038,gateZ+1.4,3.75,.9375);
+  shaolinEntry(K,H);
+  shaolinCloisters(K,H);
+  shaolinRanges(K,H);
   // Courtyard paving: two thin inlaid circles, interrupted at the two paths.
   for(const r of [5.4,5.72]){
     for(let i=0;i<72;i++){
@@ -265,11 +187,14 @@ export function build(THREE,{low=false}={}) {
     // A scenic conifer beside the back wall grows from valley grade, while
     // the nearby path is six metres higher. Prevent the lower crown itself
     // (not just the trunk centre) from growing into the public terrace.
-    const crown=.25*h;
+    const crown=.372*h;
     const overBack=z<-50&&z+crown>-64.83&&Math.abs(x)-crown<19.02;
     // Keep the entire mountain-road strip clear, including both shoulders.
     const nearSouthSlot=z>29&&Math.abs(x)<27+.25*h&&z+.25*h>35&&z-.25*h<54.5;
-    tree(x,-.15,overBack?Math.min(z,-65.4-crown):nearSouthSlot?55.4+crown:z,h,true,false);
+    const Z=overBack?Math.min(z,-65.4-crown):nearSouthSlot?55.4+crown:z;
+    if(Math.abs(x)<29.4&&Z<11&&Z>-63)continue;
+    if(i%7===0&&Z<1)tree(x,-.15,Z,h*.734,true,false);
+    else K.withSeed(50321+i,()=>tree(x,-.15,Z,h*.538,false,false));
   }
   // An open balustrade at the edge of the scenic walk, with hills in the distance.
   for(const [l,r] of [[-19,-2.15],[2.85,19]]){
@@ -321,15 +246,15 @@ export function build(THREE,{low=false}={}) {
       {position:[1.5,20.6,8.8],look:[0,7.5,-19]},
       {position:[20,21,6],look:[30,5,-10]},
       {position:[-7,18,-7],look:[0,9.7,-26]},
-      {position:[5.6,10.8,-14],look:[0,10.4,-29]},
-      {position:[0,8,-8],look:[0,8.7,-21]},
-      {position:[0,21,11],look:[0,8.4,-11]},
+      {position:[4.75,13.64,-15.6],look:[0,13.12,-29]},
+      {position:[0,15.11,-10.4],look:[0,14.78,-28]},
+      {position:[0,23,11],look:[0,9.65,-11]},
       {position:[.35,1.65,36.9],look:[0,3.87,24.04]}
     ],
     hotspots:[...gallery.hotspots,
       {position:[-2.67,1.65,21.82],title:'九莲山下',text:'九莲山景区入口先过四柱石牌坊：从正面数有五处檐顶，中央最高，左右各向下降两级。继续上石阶，才到题作「入三摩地」的山门。'},
-      {position:[.36,H+1.52,7.54],title:'穿过山门',text:'站到檐下看瓦檐怎样向外伸出，再从中央门洞望向莲池与后面的殿阶。'},
-      {position:[3.03,H+1.52,-10.97],title:'莲池与殿阶',text:'两侧是莲池，中央石阶通向殿堂。回头看山门如何随坡层层退开。'},
+      {position:[.36,H+1.52,7.54],title:'穿过山门',text:'站到檐下看瓦檐怎样向外伸出，再从中门望向放生池、天王殿和两侧的钟鼓楼。'},
+      {position:[3.03,H+1.52,-10.97],title:'莲池与殿阶',text:'回望放生池，两侧钟鼓楼由廊道相连。游戏缩短了院落间距，从天王殿下就能望到大雄宝殿。'},
       {position:[0,shrine.H+1.65,shrine.entry-5.72],title:'大雄宝殿',text:'正殿的多重灰瓦檐与白石阶在院中对照分明。进门后抬头看梁架，再沿外侧走道看供台。'},
       {position:[0,shrine.H+1.65,-54.71],title:'后院木台',text:'从殿侧沿石径绕到背面。木台边的松树比院墙高，回头能看到殿檐与山林的过渡。'}
     ]};

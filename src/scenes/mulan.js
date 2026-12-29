@@ -6,6 +6,7 @@ import {park,parkActions} from './water-museum.js';
 import {kit,barrier} from './water-kit.js';
 import {profile,batchSurface} from './water-form.js';
 import {tideStop} from './water-visit.js';
+import {mulanSpray} from './mulan-spray.js';
 import {mulanFieldApron} from './water-reference.js';
 import {mulanNorthernShoulder,mulanWetEdges} from './mulan-water-finish.js';
 import {recessMulanShoulder} from '../mulan-site.js';
@@ -30,7 +31,7 @@ export function build(THREE, {low=false}={}) {
   // maximum extent stays under solid bank geometry and joins the lower toe.
   const wetted=x=>{const [l,r]=shores(x),extra=x<0?4.39:2.55;return [l-extra,r+extra]};
   const stageOffset=new THREE.Vector2();
-  const upperWater=water(-66.5,cz,131,n*span,MULAN_LEVELS.upper.base,['#668b83','#61857e','#648882','#618580','#638a82'],475,'mulanStill',
+  const upperWater=water(-66.5,cz,131,n*span,MULAN_LEVELS.upper.base,['#5c7762','#586f60','#657b68','#5b7865','#57745f'],475,'mulanStill',
     {axis:'x',bounds:shores,highBounds:wetted,stage:stageOffset,name:'西南上游 · 蓄淡水面'});
   const lowerWater=water(57,cz,111,n*span,MULAN_LEVELS.lower.base,['#778b7a','#728878','#758977','#7b8d7b','#798a7a'],501,'mulanTail',
     {axis:'x',bounds:shores,highBounds:wetted,stage:stageOffset,name:'东北下游 · 感潮河面'});
@@ -46,7 +47,6 @@ export function build(THREE, {low=false}={}) {
       landscape.push([[x,-.06,z+sgn*slope],[X,-.06,Z+sgn*slope],[x,-.25,z+sgn*44],[X,-.25,Z+sgn*44],pick(['#818958','#8a905d','#83915c','#7e8a56'])]);
     }
   }
-  batchSurface(THREE,k.group,'沿河岸线 · 上游展开下游收窄',recessMulanShoulder(landscape),{land:'bank',low});
   box(-.435,-2.16,cz,3.83,2.52,n*span,'#716d60');
   box(-.03,-.322,cz,1.68,.27,n*span,'#888171');
   const streams=[],wakes=[],curtains=[];
@@ -57,7 +57,7 @@ export function build(THREE, {low=false}={}) {
     const z=near-span*i,dw=.65+(i%5)*.032;
     // The legible walk is a narrow row of long stones. Photo 034 shows
     // rough exposed bands crossing under it, not cubical pylons above it.
-    add('stone',-.62,-.536,z,2.93,1.04,dw,pick(granite));
+    add('stone',-.62,-.568,z,2.91,1.012,dw,pick(granite));
     add('stone',-.93,.024,z,.32,.11,dw*.95,pick(granite));
     box(-1.32,-.17,z+.086,.074,.428,.114,'#534f46');
     if(i===n)continue;
@@ -75,10 +75,11 @@ export function build(THREE, {low=false}={}) {
         box(-1.736,y+.073,zm-.038,.032,.019,.14,'#905e44');
       }
     }
-    const gw=1.72+(i%7===0?.34:0),shim=.028+.033*(i%3);
-    add('stone',-.01,-.111,zm,gw,.222,span-.013,pick(pavers),.004*Math.sin(i));
-    add('wetstone',.026,-.049,zm-gw*.263,gw-.088,.07,shim,pick(granite));
-    if(!low)for(let f=0;f<3;f++)box((rng()-.5)*1.41,.006,zm+(rng()-.5)*1.78,.053+rng()*.15,.007,.022,pick(granite),rng()*.34);
+    // The jointed crest is built below with the cutwaters. Keep a dark
+    // recessed core beneath the long granite slabs and their edge seams.
+    add('wetstone',-.002,-.193,zm,1.71,.161,span-.013,pick(granite));
+    rng();
+    if(!low)for(let f=0;f<15;f++)rng();
 
     // A jointed masonry apron, not a series of unrelated blue waterfalls.
     // Water is thin, so occasional uncovered stones remain readable.
@@ -108,18 +109,20 @@ export function build(THREE, {low=false}={}) {
     const path=[[.84,-.158],[1.47,-.137],[1.535,-.42],[1.61,-.67],[2.1,-.703],
       [2.728,-.697],[2.82,-.83],[4.045,-.85],[4.14,-.966],[5.615,-.99],
       [5.695,-1.124],[7.47,-1.15],[7.58,-1.362],[10.005,-1.39],[10.36,-1.62],[11.52,-1.739],[12.48,-1.916],[13.67,-2.20]];
-    const openness=.677+.172*Math.sin(i*1.193)+.071*Math.sin(i*2.9)+.079*(i===0?1:0);
+    const openness=.704+.151*Math.sin(i*1.193)+.121*Math.sin(i*2.917)+.115*gate+.119*(i===0?1:0);
+    const spread=5.562+1.55*Math.cos(i*1.74)+.87*(1-gate);
     const W=low?4:8,curve=(j,u)=>{
       const [x,y]=path[j],v=(x-.84)/(13.67-.84);
       // Each thread starts inside the sill. Meet its neighbours on the
       // apron at a shared height and z edge, including the southern low slot.
-      const a=Math.min(1,Math.max(0,(x-2.42)/5.07)),merge=a*a*(3-2*a);
-      const narrow=Math.min(span*.945,mouth*(openness+.12+.35*v+.049*Math.sin(j*.79+i)));
+      const a=Math.min(1,Math.max(0,(x-2.42)/Math.min(spread,7.47))),merge=a*a*(3-2*a);
+      const narrow=Math.min(span*.945,mouth*(openness+.045+.23*v+.064*Math.sin(j*.79+i)));
       const width=narrow+(span-narrow)*merge;
       const cross=Math.sin(u*Math.PI),seam=1-merge;
       const tumble=.018*Math.sin(i+u*3.18+j*.94)+.014*Math.sin(i*2.9+j*1.2);
-      return [x,y+yLift*(1-v)*seam+tumble*(seam+merge*cross)+.016*Math.sin(.57*j),
-        zm+(u-.5)*width+.062*Math.sin(j*.73+i*.85)*Math.sin(v*Math.PI)*seam];
+      const wave=.124*(.52+.48*Math.sin(i*4.63+j*.691+Math.sin(5.78*u)))*cross;
+      return [x+wave,y+yLift*(1-v)*seam+tumble*(seam+merge*cross)+.016*Math.sin(.57*j)+.036*wave,
+        zm+(u-.5)*width+.119*Math.sin(j*.73+i*.85)*Math.sin(v*Math.PI)*seam];
     };
     for(let j=0;j<path.length-1;j++){
       for(let f=0;f<W;f++){
@@ -132,11 +135,12 @@ export function build(THREE, {low=false}={}) {
         if(j>=8&&j<13&&f%3===0)streams.push([curve(j,u+.046),curve(j+1,v-.046),.028+.03*flowRandom(),.16+.2*flowRandom()]);
       }
     }
-    if(i%4!==2)wakes.push([11.83,-2.16,zm,2.37,1.39,i*.41]);
-    if(!low)wakes.push([10.83,-2.153,zm,.85,.67,.95+i*.43]);
+    if(i%4!==2)wakes.push([14.2+.66*Math.sin(i*1.65),-2.16,zm,.91,.48,i*.41]);
+    if(!low)wakes.push([13.72,-2.153,zm-.44,.39,.29,.95+i*.43]);
     for(let j=0;j<(low?2:5);j++) {
-      const px=9.9+rng()*1.7,pz=zm+(rng()-.5)*mouth;
-      add('froth',px,-2.126+rng()*.004,pz,1+rng()*1.7,.012,.08+rng()*.28,pick(['#bed0c2','#c0d0bf','#94aaa0']));
+      const px=13.06+rng()*1.34,pz=zm+(rng()-.5)*mouth;
+      add('froth',px,-2.141+rng()*.004,pz,.08+rng()*.27,.007,.03+rng()*.086,
+          pick(['#bed0c2','#c0d0bf','#94aaa0']),.22*Math.sin(3*i+j*1.74));
     }
   }
   mulanFieldApron(THREE,k,low,{near,far,span,n});
@@ -199,7 +203,9 @@ export function build(THREE, {low=false}={}) {
   }
   // Two banks. Each end of the weir opens onto a different riverside walk.
   function bank(z,dir,R){
-    box(0,-1.4,z+dir*27.5,250,2.49,55,'#8e9255');
+    // Hide the structural fill under the planted terrace. Keep it behind the
+    // curving waterline even at the widest part of the upstream pool.
+    box(0,-1.54,z+dir*39,250,2.5,50,'#758459');
     box(0,-.8,z+dir*3.67,R*2+.32,1.28,7.36,'#877b69');
     for(let row=0;row<5;row++){
       for(let x=-44;x<44;x+=1.72){
@@ -243,17 +249,25 @@ export function build(THREE, {low=false}={}) {
       box(x,h/2-.23,zz,w,h,d,pick(['#eadabe','#d5ba95','#c68e65']));
       for(const s of [-1,1])box(x,h+.32,zz+s*d*.26,w+.68,.21,d*.64,pick(['#8b4e39','#915235','#97593e']),0,s*.36);
       box(x,h+1.04,zz,w+.94,.23,.22,'#744331');
+      // Keep the doors facing the river and the openings discernible from
+      // the first sweep without putting detailed interiors outside the park.
+      const front=zz-dir*(d*.5+.02);
+      box(x,.89,front,.13*w,1.89,.08,'#695547');
+      for(const s of [-1,1])box(x+s*w*.29,h*.54,front,.21*w,.74,.09,'#6a7067');
+      if(h>3.93)box(x,h-.97,front,.76*w,.54,.07,'#776e5e');
+      if(!low)box(x,h-.115,front,w+.72,.17,.75,'#613e31');
     }
     // Low, connected landforms beyond the opposite buildings, not isolated pointed rocks.
     // These keep the river plain and city beyond the weir readable in air and on the crest.
     const ridges=[];
     for(let layer=0;layer<2;layer++){
-     const edges=dir===1?[55,76]:[30,50],at=edges[layer];
-     const shape=x=>Math.max(.88,3.38+2.4*layer+(2.1+layer*.32)*Math.sin(.059*x+dir+layer*.4)+1.62*Math.cos(.035*x-layer));
-     const line=(x,w)=>[x,shape(x)*Math.sin(w*Math.PI*.94)-.33,z+dir*(at+layer*4.5+(w-.21)*25.+1.05*Math.sin(.073*x))];
+     const edges=dir===1?[58,79]:[49,65],at=edges[layer];
+     const shape=x=>Math.max(2.2,6.7+4.6*layer+(2.6+layer*.64)*Math.sin(.091*x+dir+layer*1.97)
+       +1.82*Math.cos(.168*x-layer)+1.6*Math.sin(.328*x+layer*1.21));
+     const line=(x,w)=>[x,shape(x)*Math.sin(w*Math.PI)-.34,z+dir*(at+layer*4.5+(w-.16)*32+2.21*Math.sin(.073*x))];
      for(let i=0,n=low?26:42;i<n;i++){
       const x=-122+257*i/n,X=-122+257*(i+1)/n;
-      for(let j=0;j<5;j++)ridges.push([line(x,j/5),line(X,j/5),line(x,(j+1)/5),line(X,(j+1)/5),layer?'#81968b':'#758b70']);
+      for(let j=0;j<5;j++)ridges.push([line(x,j/5),line(X,j/5),line(x,(j+1)/5),line(X,(j+1)/5),layer?'#7b9087':'#6d8367']);
      }
     }
     batchSurface(THREE,k.group,'远岸地势 · 低丘与河谷',ridges,{low});
@@ -307,16 +321,88 @@ export function build(THREE, {low=false}={}) {
     folds.push([spine(row,j),spine(row,j+1),spine(row+1,j),spine(row+1,j+1),tone]);
   }
   batchSurface(THREE,k.group,'上游远岫',folds);
+  // Two planted ribbons follow the turn of the river. Mesh and planting
+  // share the same coordinates and a separate seed from the museum garden.
+  const riparian=['#4e7147','#5d7c4d','#71894e','#8a9b57','#607945'];
+  let groveSeed=87059;
+  const grove=()=>((groveSeed=Math.imul(groveSeed,1664525)+1013904223>>>0)/4294967296);
+  for(const dir of [1,-1]){
+    const reach=dir>0?98:248,steps=Math.ceil(reach/(low?2:1.4));
+    const bankZ=x=>shores(x)[dir>0?1:0];
+    const point=(x,d)=>{
+      const z=bankZ(x)+dir*d;
+      const roll=.47+.38*Math.sin(x*.23+d*.31)+.41*Math.cos(x*.33-d*.12);
+      const scale=Math.max(0,Math.min(1,(-x-33)/18,(d-5)/6,(20-d)/8,Math.abs(x+69-dir*3)*.29-.84));
+      return [x,-.098+.028*Math.cos(d*.49+x*.21)+roll*scale,z];
+    };
+    const rows=[5.45,8.4,12.2,17.2,22.7,31,46,60];
+    for(let j=0;j<steps;j++){
+      const x=-129+j*reach/steps,X=x+reach/steps;
+      for(let i=0;i<rows.length-1;i++){
+        const a=rows[i],b=rows[i+1];
+        const hues=['#858e54','#7c8b4e','#708049','#839155','#859056','#738354','#78885b'];
+        landscape.push([point(x,a),point(X,a),point(x,b),point(X,b),hues[i]]);
+      }
+    }
+    for(let i=0;i<(low?120:210);i++){
+      const x=-33.8-86.9*grove(),d=5.52+grove()*12.8;
+      const [,y,z]=point(x,d);
+      if(Math.abs(x+69-dir*3)<2.86||Math.sin(x*.21+dir)+grove()*1.45<.21)continue;
+      const a=grove()*Math.PI,r=.66+grove()*(low?1.14:.92);
+      if(d>7.2&&grove()>.61){
+        const h=1.95+r*1.64;
+        add('pole',x,y+h*.36-.12,z,.17,h*.91,.17,'#705942',a);
+        add('round',x,y+h*.83,z,r*1.48,r*1.26,r*1.43,riparian[i%3],a);
+        add('round',x+r*.28,y+h*.98,z+r*.33,r*1.27,r*1.13,r*1.29,riparian[i%3+1],a+.71);
+      }else add('round',x,y+.22,z,r*1.29,r*.66,r,riparian[i%5],a);
+    }
+  }
+  // Trees hide the outer maintenance edge but keep the pavilion and two
+  // landings in view. The bus spur lies on the other bank.
+  for(let i=0;i<(low?99:154);i++){
+    const x=16.2+grove()*68,z=shores(x)[0]-7.71-grove()*12.7;
+    if(x<37&&grove()<.71)continue;
+    const s=.7+grove()*1.14,h=2.18+s*1.28;
+    if(i%3===0){
+      add('pole',x,h*.39-.16,z,.16,h*.95,.15,'#705942',x);
+      add('round',x,h*.91,z,1.57*s,s*1.21,s*1.52,riparian[i%5],x);
+    }else add('round',x,.23,z,s*1.51,s*.83,s,riparian[i%4],x);
+  }
+  batchSurface(THREE,k.group,'沿河岸线 · 上游展开下游收窄',recessMulanShoulder(landscape),{land:'bank',low});
   // Park trees and a restrained city silhouette sit behind the water.
   for(let i=0;i<(low?16:30);i++){
     const d=19+rng()*34,x=-83-rng()*43,side=i%2?1:-1,z=shores(x)[side>0?1:0]+side*d;
-    rock(x,-.64,z,11+rng()*10,4.2+rng()*4.4,9.3+rng()*7.8,pick(['#789180','#7e9383','#829687']));
+    // Low groups of broadleaf crowns give a continuous deciduous edge.
+    const w=2.6+rng()*1.3,h=2.4+rng()*1.55,depth=2.1+rng()*1.74,tone=pick(riparian);
+    const angle=rng()*Math.PI,ox=rng()*2.41,dz=rng()*1.55;
+    add('round',x,h*.58,z,w,h,depth,tone,angle);
+    add('round',x-ox,h*.35,z+dz,w,h*.82,depth,riparian[i%3],angle+.7);
     tree(x,-.28+rng()*.1,z-side*3,1.0+rng()*.92,['#67834b','#789359','#829956','#869354']);
   }
   for(let i=0;i<11;i++){
     const x=-126-i*1.61,z=near+10+i*3.93+rng()*8,h=6.9+rng()*8.61;
     box(x,h*.5-.34,z,3.16,h,2.65,pick(['#d0bbb4','#c9bab0','#c5b9b0','#b6bbb9']));
+    box(x,h-.31,z,3.4,.23,2.92,'#968c7e');
     for(let n=0;n<Math.floor(h/.83);n++)box(x+1.586,n*.83+.37,z,.047,.098,2.29,'#a4a9a9');
+  }
+  // The tree line on the far bank sits in front of two uneven groups
+  // of modern blocks. Retain a clear saddle between them for the ridge.
+  for(const [i,[x,d,h,w]] of [
+    [-66,31,11.7,5.1],[-59,39,17.4,4.8],[-53.3,38,16.5,5.2],[-45.7,33,8.6,6.6],
+    [-24,35,9.6,4.6],[-17.4,41,13.8,4.87],[-12,40,14.4,4.32],[-6.1,43,11.36,5.74],
+    [12,38,7.32,7.8],[31.2,34,11.42,6.58],[39.19,31,9.78,6.68]
+  ].entries()){
+    const z=far-d,face=z+2.72;
+    const paint=['#c4b9aa','#adada6','#b2b5b4','#bb9a80','#cdb096'][i%5];
+    box(x,(h-.54)/2,z,w,h+.54,5.43,paint);
+    box(x+w*.19,h+.34,z,w*.39,.79,3.66,paint);
+    box(x,h+.09,z,w+.13,.19,5.63,'#8d8880');
+    for(let j=0;j<Math.floor((h-3)/1.45);j++){
+      const y=h-.73-1.45*j;
+      box(x,y,face,w*.8,.39,.047,'#798283');
+      if(!low)box(x+w*.52,y,z,.24,.41,3.57,'#838987');
+    }
+    if(!low)for(const s of [-1,1])box(x+s*w*.164,h*.5,face+.05,.23,h,.17,paint);
   }
   // Resting pavilion opposite the river; tile courses and red painted brackets.
   function pavilion(x,z){
@@ -449,12 +535,17 @@ export function build(THREE, {low=false}={}) {
       {position:[-.2,1.37,far-2.5],title:'脚下的基础',text:'走到对岸，再回头看这道长陂。条石下还有碎石和松木桩，帮助分散坝体施加在软地基上的压力。'}
     ]
   }),k),exhibits);
-  const stage=mulanStage(THREE,upperWater,lowerWater,wakeSheet,spillTick,scene.group.getObjectByName('Landscape · froth'));
+  const spray=mulanSpray(THREE,scene.group,low,{near,span,n},stageOffset);
+  const stage=mulanStage(THREE,upperWater,lowerWater,wakeSheet,
+    t=>{spillTick(t);spray.tick(t);},scene.group.getObjectByName('Landscape · froth'));
   tide.bindStage(stage);
   scene.riverStage=stage;
   scene.interactions.push(tide.action);
   const old=scene.update;scene.update=(dt,t,...args)=>{
     stage.tick(dt,t);stageOffset.copy(stage.visual);old(dt,t,...args);tide.update(dt);
   };
-  return mulanWetEdges(attachWaterRelief(THREE,installWaterExhibits(scene,newActivities),'mulan',low),stageOffset);
+  const site=mulanWetEdges(attachWaterRelief(THREE,installWaterExhibits(scene,newActivities),'mulan',low),stageOffset);
+  const atNight=site.setNight;
+  site.setNight=t=>{atNight?.(t);spray.night(t);};
+  return site;
 }

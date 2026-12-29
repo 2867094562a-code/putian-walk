@@ -1,3 +1,4 @@
+import {courtLevel,towerCourt} from './guanghuaCourt.js';
 import {templeV9Play} from './templeV9Play.js';
 import {expandedGallery,galleryZones} from './templePavilions.js';
 import { addRitual } from '../ritual.js';
@@ -22,9 +23,11 @@ export function build(THREE,{low=false}={}) {
   };
   const baked=bakedTemple(THREE,group,low,'guanghua');
   const face=Math.PI/4,half=face/2,k=Math.cos(half),towerX=10.4;
-  const dark=0x5a574c,ash=0x9e9177,light=0xcabd9e,edge=0x8d826c;
+  const dark=0x736752,ash=0x9e9177,light=0xcabd9e,edge=0x8d826c;
   const granites=[0xb5a68b,0xa69c85,0xad9f85,0xb9aa8d,0x9c9280,0xb0a081];
-  const projections=[1.58,1.54,1.49,1.40,1.34];
+  // In the courtyard photograph the eaves project beyond the slender
+  // shafts. Preserve the octagon and all floor/door coordinates.
+  const projections=[1.91,1.89,1.77,1.65,1.51];
   const ring=(y,r,h,c)=>cyl(towerX,y,0,r,h,c,r,8,half);
   function polar(a,r,s,y){return [towerX+Math.sin(a)*r+Math.cos(a)*s,y,Math.cos(a)*r-Math.sin(a)*s];}
   function panel(a,r,s,y,w,h,d,c){ashlar(...polar(a,r,s,y),w,h,d,c,a);}
@@ -47,25 +50,16 @@ export function build(THREE,{low=false}={}) {
     if(!low)stone(...polar(a,r+.034,s,y),w*.17,h*.21,.04,0xe3ce98,a);
   }
   const paths=[0xd5c8af,0xcbc0ac,0xd1c6b5,0xd8cbb6,0xcac0b2];
-  box(0,-.52,0,270,.65,270,0x879455);
+  box(0,-.86,0,270,.65,270,0x879455);
   // Keep distant hills beyond the full southern road width, not just its bus bays.
   K.hills([0x608276,0x83a08a,0x708d79,0x96a583],59.4);
-  pavement(0,0,3,44,55,26,34,paths);
-  shade(towerX,0,0,8.5,8.5,.51);shade(towerX-3.3,0,-3.3,9.3,8.93,.19);
+  // Reserve the same 26 × 34 seed draws as the former unbroken floor.
+  for(let i=0;i<26*34;i++)random();
+  towerCourt(THREE,K);
   shade(-.95,0,-30.37,11,3.8,.29);
-  // Octagonal paving courses continue around all sides of the protected base.
-  for(let i=0;i<8;i++){
-    const a=face*i;
-    for(const [r,w,c] of [[6.2,.46,0x847f71],[6.58,.11,0xf2ddba],[9.69,.13,0x938775],[10.09,.15,0xc1ac87],[10.38,.26,0x978e7a]]) {
-      const l=r-w/2,h=r+w/2;
-      quad(polar(a-half,l,0,.012),polar(a+half,l,0,.012),polar(a+half,h,0,.012),polar(a-half,h,0,.012),c);
-    }
-    for(let j=0;j<7;j++){
-      const s=(j-3)*.255;
-      panel(a,9.24,s,.019,.14,.012,.22,j===3?0x8e7761:0xb8aa8d);
-    }
-  }
-  for(const s of [-1,1])box(s*4.68,.008,20.25,.105,.018,20,0x9b8c76);
+  ring(-.222,6.31,.458,0x897961);
+  ring(-.324,6.54,.21,0xb2a488);
+  ring(-.064,6.46,.124,0xa4977b);
   // The collision hull closely follows the footprint rather than the overhanging eaves.
   for(const [w,d] of [[11.66,6.45],[10.04,9.1],[9.1,10.04],[6.45,11.66]])block(towerX,0,w,d);
   ring(.094,6.31,.188,edge); ring(.275,6.11,.18,light);ring(.623,5.97,.53,ash);
@@ -73,11 +67,20 @@ export function build(THREE,{low=false}={}) {
   for(let i=0;i<8;i++){
     const a=i*face;
     for(let j=-2;j<=2;j++){
-      panel(a,5.526,j*.85,.633,.75,.415,.066,dark);
-      panel(a,5.576,j*.85,.633,.66,.336,.074,pick(granites));
-      panel(a,5.612,j*.85,.633,.58,.273,.018,0x8c8066);
-      // The old two-tone triangles are now genuinely sculpted flower faces.
-      bakedFront('base',a,5.622,j*.85,.633,.58,.273,0xb7a984);
+      const mid=j*.911;
+      const tint=pick(granites);
+      panel(a,5.56,mid,.637,.902,.472,.117,0xcac0a6);
+      bakedFront('base',a,5.62,mid,.637,.884,.44,0xd3c6a5);
+      // A continuous pale scroll band follows the octagonal plinth.
+      for(const row of [-1,1]){
+        const count=low?6:14;
+        const arc=t=>polar(a,5.64,mid+.448*(t*2-1),.638+row*(.091+.072*Math.cos(t*4*Math.PI)));
+        for(let l=0;l<count;l++)beam(arc(l/count),arc((l+1)/count),.038,0xe3dbc3);
+        if(!low)for(const o of [-1,1]){
+          stone(...polar(a,5.641,mid+o*.216,.628+row*.118),.084,.078,.049,tint,a);
+          stone(...polar(a,5.66,mid+o*.216,.634+row*.118),.054,.05,.043,0xe8dbc4,a);
+        }
+      }
     }
   }
   let y=1.12;
@@ -94,7 +97,7 @@ export function build(THREE,{low=false}={}) {
     ring(eave-.061,r+.68,.15,0x716653);
     ring(eave+.046,r+.78,.071,0x514c40);
     for(let i=0;i<8;i++){
-      const a=i*face,isDoor=f===0?i%4===0:i%2===0;
+      const a=i*face,isDoor=f===0||i%2===0;
       const doorW=(isDoor?.35:.31)*sideW,doorH=(isDoor?.76:.50)*wallH;
       const center=y+.35+doorH*.5+(isDoor?0:wallH*.143);
       const witness=f===towerWitness.tier&&i===towerWitness.face&&isDoor;
@@ -146,19 +149,19 @@ export function build(THREE,{low=false}={}) {
       for(const sign of [-1,1]){
         panel(a,wall+.18,sign*(doorW*.5+.09),center,.155,doorH+.18,.19,light);
         panel(a,wall+.215,0,center+sign*(doorH*.5+.096),doorW+.4,.16,.22,edge);
-        panel(a,wall+.117,sign*.383*sideW,center,.26,doorH*.87,.2,pick(granites));
-        if(f===0 || (!low&&f===1)) {
-          const mid=sign*.383*sideW;
-          panel(a,wall+.22,mid,center,.192,doorH*.819,.017,dark);
-          panel(a,wall+.233,mid,center,.144,doorH*.745,.019,0xc3b89b);
-          if(witness)towerCarvedRelief(K,polar,panel,a,wall,mid,center,doorH,light);
-          else for(let j=-1;j<=1;j++){
-            const level=center+j*doorH*.262;
-            panel(a,wall+.247,mid,level,.287,.298,.05,edge);
-            panel(a,wall+.273,mid,level,.225,.236,.014,0x857a66);
-            bakedFront('relief',a,wall+.282,mid,level,.225,.236,0xc0ad8e);
+        const tint=pick(granites);
+        if(f===0){
+          towerCarvedRelief(K,polar,panel,a,wall,sign*.338*sideW,center,doorH,light,low);
+        }else{
+          const mid=sign*.361*sideW;
+          panel(a,wall+.087,mid,center,.32,doorH*.87,.135,tint);
+          if(f===1&&!low){
+            panel(a,wall+.162,mid,center,.267,doorH*.79,.04,0xa89982);
+            for(let j=-1;j<=1;j++){
+              const level=center+j*doorH*.257;
+              bakedFront('relief',a,wall+.185,mid,level,.239,.278,0xc0ad8e);
+            }
           }
-          panel(a,wall+.302,sign*(doorW*.5+.09),center,.043,doorH+.094,.064,0x948068);
         }
       }
       if(!isDoor){
@@ -166,11 +169,15 @@ export function build(THREE,{low=false}={}) {
         panel(a,wall+.152,0,center,doorW*.66,doorH*.82,.05,edge);
         for(let j=-1;j<=1;j++)panel(a,wall+.19,j*doorW*.21,center,.062,doorH*.8,.06,0xb1a78f);
       }else if(!f){
-        const closedBars=witness?back+.042:wall+.155;
-        for(let j=-3;j<=3;j++)panel(a,closedBars,j*doorW/8,center,.04,doorH,.046,0x655944);
-        for(const row of [-1,1]){
-          panel(a,closedBars+.035,0,center+row*doorH*.307,doorW,.117,.096,0x604733);
-          if(!low)for(let j=-3;j<=3;j++)stone(...polar(a,closedBars+.11,j*doorW/8,center+row*doorH*.307),.033,.033,.02,0xc6a461,a);
+        if(witness||i===4){
+          const r=witness?wall-.079:wall+.165;
+          for(let j=-3;j<=3;j++)panel(a,r,j*doorW/8,center,.032,doorH,.039,0x697074);
+          for(const row of [-1,0,1])panel(a,r+.025,0,center+row*doorH*.258,doorW,.039,.037,0x848786);
+          for(const side of [-1,1])panel(a,r,side*doorW*.453,center,.085,doorH,.06,0x788184);
+        }else{
+          // The adjacent facets have closed timber leaves beneath a stone lintel.
+          for(let j=-2;j<=2;j++)panel(a,wall+.158,j*doorW*.186,center,doorW*.184,doorH*.975,.042,j%2?0x624f3c:0x604d39);
+          for(const side of [-1,1])panel(a,wall+.194,side*doorW*.46,center,.047,doorH,.055,0x8c795d);
         }
       }
       if(f===0||!low){
@@ -201,33 +208,39 @@ export function build(THREE,{low=false}={}) {
           for(const j of [0,1])panel(a,wall+.332,x,yy-.101*j,.109,.043,.09,0x82755f);
         }
       }
-      if(!f&&!isDoor){
-        const x=0,yy=center-.036;
-        panel(a,wall+.253,x,yy,doorW*.638,doorH*.614,.107,0x756f5a);
-        for(let j=0;j<8;j++){
-          const angle=j*Math.PI/4,b=(j+1)*Math.PI/4;
-          const at=t=>polar(a,wall+.313,.405*Math.sin(t),yy+.485*Math.cos(t));
-          beam(at(angle),at(b),.036,0xcbbb98,true);
+      if(f<2){
+        // Convex courses beneath the eaves. Extend the half-width at each
+        // radius so the mitres close cleanly around all eight faces.
+        const courses=[[.1,-.68],[.327,-.633],[.472,-.52],[.524,-.375],[.529,-.238]];
+        const segments=low?6:10;
+        const point=([d,v],u,relief=0)=>polar(a,wall+d+relief,(2*u-1)*(wall+d+relief)*Math.tan(half),eave+v);
+        for(let j=0;j<segments;j++){
+          const left=j/segments,right=(j+1)/segments;
+          for(let g=1;g<courses.length;g++){
+            const l=courses[g-1],h=courses[g];
+            quad(point(l,left),point(l,right),point(h,right),point(h,left),j%3===0?0xb7a787:0xc2b295);
+            if(!low)beam(point(l,left,.005),point(h,left,.005),.014,0xd8c8a9);
+          }
+          if(!low)flower(a,wall+.531,(left+right-1)*(wall+.529)*Math.tan(half),eave-.359,.131,.098);
         }
-        flower(a,wall+.329,0,yy,.354,.433);
       }
       for(let s=-2;s<=2;s++) {
         const offset=sideW*s*.215;
-        panel(a,wall+.211,offset,eave-.29,.26,.23,.61,ash);
-        panel(a,wall+.388,offset,eave-.185,.48,.12,.68,light);
-        if(!low)panel(a,wall+.226,offset,eave-.7,.45,.16,.18,light);
+        if(f>1||s%2===0)panel(a,wall+.29,offset,eave-.29,.24,.23,.67,ash);
+        if(f>1||s%2===0)panel(a,wall+.388,offset,eave-.185,.37,.12,.8,light);
+        if(!low&&f>=2)panel(a,wall+.226,offset,eave-.7,.45,.16,.18,light);
       }
       // Five projecting stone canopies, not flat slabs. A concave span and a
       // sharper hip tip cast the bands visible in the documentary photographs.
       const E=(u,v)=>{
         const radius=(r+projections[f])*(1-v)+(f===4?.77:r-.38)*v;
-        const bend=(.57+.13*f)*Math.pow(Math.abs(u),4.65)*(1-v)**1.34;
+        const bend=(.675+.118*f)*Math.pow(Math.abs(u),4.45)*(1-v)**1.34;
         const pitch=(f===4?2.36:1.12)*(Math.pow(v,1.68)*.85+.15*v);
         return polar(a,radius*k,u*radius*Math.sin(half),eave+.019+bend+pitch);
       };
       const count=low?8:16, bands=low?3:4;
-      const wet=[0x343530,0x393d39,0x404039,0x484b43,0x383b35];
-      const fascia=[0x6b6553,0x635d4d,0x656258,0x6a6659,0x5d5b51];
+      const wet=[0x666760,0x706e61,0x646357,0x797569,0x656255];
+      const fascia=[0x8c836c,0x857862,0x878170,0x94866d,0x797361];
       const drop=(p,d)=>[p[0],p[1]-d,p[2]];
       const lip=towerWitness.lowerEave-f*.0035;
       for(let j=0;j<count;j++){
@@ -235,7 +248,12 @@ export function build(THREE,{low=false}={}) {
         quad(front,next,drop(next,.056),drop(front,.056),fascia[f]);
         quad(drop(front,.056),drop(next,.056),drop(next,.099),drop(front,.099),0x4c453a);
         quad(drop(front,.099),drop(next,.099),drop(next,lip),drop(front,lip),wet[(i+f+j)%5]);
-        quad(drop(front,lip),drop(next,lip),drop(E(n,.51),.209),drop(E(m,.51),.209),0x4d453a);
+        quad(drop(front,lip),drop(next,lip),drop(E(n,.51),.209),drop(E(m,.51),.209),0x68604d);
+        if(j%2===0){
+          const v=(m+n)*.5;
+          // Each stone rafter ends at the same lower fascia it supports.
+          beam(drop(E(v,.03),lip+.014),drop(E(v,.54),.204),.059,0xa09580,true);
+        }
         for(let l=0;l<bands;l++){
           const u=l/bands,v=(l+1)/bands;
           // The modular stone cover chart is repeated as units along a
@@ -275,7 +293,7 @@ export function build(THREE,{low=false}={}) {
   const side=galleryZones.guanghua;
   // Ring court: two sheltered galleries, trees in raised stone beds and a far hall.
   for(const sign of [-1,1]) {
-    const spans=sign>0?[[-24.5,30.5]]:[[-24.5,side.start],[side.end,30.5]];
+    const spans=sign>0?[[-24.5,-10.19],[10.19,30.5]]:[[-24.5,side.start],[side.end,30.5]];
     guanghuaCloister(K,sign,spans);
     if(sign<0){
       for(const z of [side.start,side.end]){
@@ -286,6 +304,7 @@ export function build(THREE,{low=false}={}) {
     }
     for(let j=-6;j<=6;j++){
       const z=3+4*j;
+      if(sign>0&&Math.abs(z)<10.19)continue;
       if(sign<0 && z>side.start-.1&&z<side.end+.2)continue;
       pillar(sign*19.54,1.97,z,.16,3.34,0x88392b);
       ashlar(sign*19.54,.16,z,.44,.29,.46,0xb4ab98);
@@ -318,7 +337,7 @@ export function build(THREE,{low=false}={}) {
 
   const gateLights=guanghuaGate(THREE,K);
   for(const sign of [-1,1])for(const z of [-17,-9,10,18,26]) {
-    if(sign<0&&z>side.start-1.5&&z<side.end+1.5)continue;
+    if(sign>0&&Math.abs(z)<10.19||sign<0&&z>side.start-1.5&&z<side.end+1.5)continue;
     const x=sign*21.10;
     K.lantern(x,0,z,.62,true);stoneLamps.push([x,.992,z,.62]);
   }
@@ -375,12 +394,12 @@ export function build(THREE,{low=false}={}) {
   for(const sign of [-1,1])for(let i=0;i<32;i++){
     const x=sign*(24.85+random()*4),z=-68+random()*101;
     const dx=2.4+random(),dy=1.42+random()*2,c=pick([0x607a4b,0x829154,0x537444]);
-    if(x<side.x1&&z>side.z0-4&&z<side.z1+4)continue;
+    if(x>0&&z>-59||x<side.x1&&z>side.z0-4&&z<side.z1+4)continue;
     stone(x,-.29,z,dx,dy,3.8,c,i);
   }
   const landmarkStations=templeLandmarkStations('guanghua',shrine,0);
   let lookMode=0,comparisonGlow=0,phaseNight=0;
-  const carvingView={title:'塔身凿痕 · 两侧明暗',position:[3.52,1.65,-6.8],radius:2.08,
+  const carvingView={title:'塔身凿痕 · 两侧明暗',position:[3.52,1.2,-6.8],radius:2.08,
     hint:'从塔院西侧转到塔后，在开阔石径上回望塔身。',
     label:()=>['看石刻迎光面','换到石刻背光面','恢复自然光'][lookMode],
     activate(){
@@ -411,6 +430,7 @@ export function build(THREE,{low=false}={}) {
       stoneFill.intensity=48*phaseNight*phaseNight+comparisonGlow*(83-47*phaseNight);
     },
     ground:(x,z)=>{
+      if(x>1.8&&x<21.51&&Math.abs(z)<10.19)return courtLevel(x,z);
       if(Math.abs(x)>18.91&&Math.abs(x)<21.51&&z>=-24.5&&z<=30.5&&
         (x>0||z<side.start||z>side.end))return .035;
       return x<side.x1&&(z<side.z0+.27||z>side.z1-.27)?NaN:shrine.ground(z);
@@ -429,8 +449,8 @@ export function build(THREE,{low=false}={}) {
     ],
     hotspots:[...gallery.hotspots,
       {position:[9.32,1.55,9.19],title:'五层八角',text:'南山广化寺东侧的释迦文佛塔是一座宋代石塔。站远一些数五道塔檐；在院口朝塔走近，能看见低层暗门与两侧凸起的石刻。'},
-      {position:[3.58,1.46,.86],title:'以石仿木',text:'石材做出了木建筑的柱、枋和层层挑出的檐口。走到侧面，抬头看转角处怎样托起屋檐。'},
-      {position:[3.52,1.48,-6.8],title:'绕塔看门龛',text:'沿塔基转过一个角，石门和佛龛便换了位置。顺着左边的石道，前面就是两座石经幢。'},
+      {position:[3.58,1.01,.86],title:'以石仿木',text:'石材做出了木建筑的柱、枋和层层挑出的檐口。走到侧面，抬头看转角处怎样托起屋檐。'},
+      {position:[3.52,1.03,-6.8],title:'绕塔看门龛',text:'沿塔基转过一个角，石门和佛龛便换了位置。顺着左边的石道，前面就是两座石经幢。'},
       {position:[.28,1.65,-24.12],title:'石幢之间',text:'穿过两座石经幢，抬头就能看到大雄宝殿的三处殿门。'},
       {position:[0,shrine.H+1.65,shrine.entry-5.73],title:'大雄宝殿',text:'殿中以三尊坐像为中心。留意莲座的层次、身后的圆光和头顶的八角藻井。再走到殿门一侧，顺着窗格看光落向供台。'},
       {position:[0,shrine.H+1.65,-60.88],title:'莲池回望',text:'沿池边回望殿后檐口，再从两侧廊道回到殿前。'}

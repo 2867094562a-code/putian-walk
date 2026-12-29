@@ -16,7 +16,7 @@ import {jiuliAerialBuses} from './jiuli-transit-lod.js';
 // Resources / China Water Resources News, 2021-06-22, 九鲤湖“还水于瀑”.
 export function build(THREE, {low=false}={}) {
   const k=kit(THREE,871936,low);
-  const {rng,pick,add,box,rock,beam,tree,rail,water,flow,finish,ripples,spray,sign}=k;
+  const {rng,pick,add,box,rock,beam,tree,rail,water,finish,sign}=k;
   const granite=['#576c68','#415858','#637971','#849385','#526c63'];
   const moss=['#578045','#7a9649','#475f36','#586f40'];
   const timber=['#b07b50','#ba895f','#b68155','#be9163','#c19162'];
@@ -32,7 +32,7 @@ export function build(THREE, {low=false}={}) {
     [-4,-4.27,10.68],[0,-5.7,12.5],[7,-2.8,11.02],[11,-1,8.2],[15,2,8],[21,4.9,9.3],[29,7,11.4],[37,13,16.3],[48,13.7,18.1],[59,7.3,15.2]]);
   water(2,10,30,98,-1.23,['#315648','#345748','#355c4a','#385b4d','#395e4d'],244,'gorgePool',
     {axis:'z',bounds:ravine,name:'双瀑深潭 · 下游狭槽'});
-  water(-13,-49.3,55,57.4,21.02,['#477e71','#497c6e','#538374','#51816f'],156,'pool',
+  water(-13,-49.3,55,57.4,21.02,['#304f42','#305041','#385441','#325443'],156,'pool',
     {axis:'z',bounds:throat,name:'上游宽湖 · 向狭谷收束'});
 
   // Extend the visible bank behind the old -23 end cap. The new bed runs
@@ -201,14 +201,8 @@ export function build(THREE, {low=false}={}) {
     box(x,1.52,z+.064,.72,.043,.018,'#ffe6ad');
     for(const s of [-1,1])box(x+.273,1.52+s*.054,z+.064,.19,.04,.019,'#ffe6ad',0,0,-s*.66);
   }
-  // Spray zone: droplets above the impact plume, rings on the open pool,
-  // spray-darkened schist and trailing ferns rooted in the rocky ledges.
-
-  const wakes=[];
-  for(const [x,z,r] of [[cataracts.mainFoot[0]+.44,cataracts.mainFoot[1]+1.54,3.08],[cataracts.sideFoot[0]-.27,cataracts.sideFoot[1]+1.02,1.73],[2.8,-12.71,2.14],[5,-5.7,.74],[-1.42,-4.32,.82],[8.93,-3.37,.57],[2.3,7.13,.53],[10.23,1.25,1.24]]) {
-    for(let i=0;i<3;i++)wakes.push([x,-1.23,z,r,r*.49,i/3]);
-  }
-  ripples(wakes);
+  // Local eddies and foam are advected by the plunge-pool shader at the
+  // same landing points as the two falls. Keep the rocks free of decals.
   function fronds(x,y,z,scale,fall=false) {
     const n=low?8:15;
     for(let i=0;i<n;i++){
@@ -287,11 +281,11 @@ export function build(THREE, {low=false}={}) {
     photoPockets:{jiulihu:{x:-1.47,z:19.34,yaw:Math.PI}},
     photoKeepClear:[[[-7.02,11.02],[11.52,11.02],.6],[[-3.14,12.55],[-3.14,17.92],.6]],
     bounds:[-17.69,13.69,-1.69,43.69], colliders,
-    sky:0xccdfde,fog:{color:0xb4c9bf,near:30,far:115},
+    sky:0xccdfde,fog:{color:0xb4c9bf,near:32,far:138},
     tour:[
-      {position:[11,51,-18],look:[-9,22,-54]},
-      {position:[12,33,23],look:[2,10,-22]},
-      {position:[13.6,12,10],look:[2.6,9.6,-20]},
+      {position:[9,48.5,-19],look:[-20,23.6,-57]},
+      {position:[5.41,32.67,22.1],look:[1.17,11.17,-21.1]},
+      {position:[11.77,12,9.34],look:[1.44,9.6,-20]},
       {position:[7,7,-4.4],look:[3,8.1,-17]},
       {position:[-1,4,5],look:[3,6.4,-17]},
       {position:[.5,2.82,9.3],look:[2,5,-12]},

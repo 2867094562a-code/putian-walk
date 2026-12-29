@@ -1,3 +1,4 @@
+import {westZones} from './mazuWestRooms.js';
 import {kit} from './coastKit.js';
 
 // Close-up exhibits follow the walkable route. The bay guide points at the
@@ -29,11 +30,11 @@ const stations=[
  ['imperial-gate','圣旨门 · 看三重檐','三重檐模型',[-37.8,-11.81],[-36.58,-13.21],'triple',
   '沿西轴主路上坡，圣旨门前停在台阶一侧，看小展台再穿过门洞。',
   '三层檐从下向上分开。'],
- ['west-sleeping','寝殿外廊 · 看单重檐','单檐模型',[-44.15,-20],[-45.55,-19.52],'single',
-  '上到圣旨门后的平台，在左手寝殿檐廊前找单檐展签。',
+ ['west-sleeping','寝殿外廊 · 看单重檐','单檐模型',[-43.65,-17.12],[-45.85,-17.12],'single',
+  '从圣旨门上平台，往左走到寝殿外廊，靠近圣旨门一侧有单檐展签。',
   '举起一整层檐面，露出下面的柱梁。近看檐下柱梁搭接。'],
- ['west-prince','太子殿外廊 · 比较下檐','双檐模型',[-31.67,-20],[-30.42,-20.56],'double',
-  '从西线平台转右，到太子殿外廊旁看剖开的双檐模型。',
+ ['west-prince','太子殿外廊 · 比较下檐','双檐模型',[-32.15,-22.78],[-30.14,-22.78],'double',
+  '从西线平台转右，到太子殿外廊靠近上山石阶的一端看双檐模型。',
   '两层檐错开，能看见上、下层盖住的两段。留意两段屋檐遮出的暗部。'],
  ['tower-oct','朝天阁塔脚 · 识八角','八角轮廓',[-41.42,-35.28],[-42.73,-36.0],'oct',
   '走上西轴高台，在左侧朝天阁塔脚外廊找铜绿小模型。',
@@ -41,7 +42,7 @@ const stations=[
  ['tower-hex','升天楼塔脚 · 识六角','六角轮廓',[-34.4,-35.28],[-33.27,-36.05],'hex',
   '走上西轴高台，在右侧升天楼塔脚外廊留意浅石色模型。',
   '六条边从石台轮廓浮出，与对面八角朝天阁对照。'],
- ['summit','山顶观海台 · 转动方位盘','山海方位盘',[-38,-50.91],[-36.87,-52.06],'compass',
+ ['summit','山顶观海台 · 转动方位盘','山海方位盘',[-32.91,-50.91],[-31.85,-52.06],'compass',
   '穿过双塔之间的石阶，抵达山顶石像前平台，留在围栏内转向方位盘。',
   '转一转方位盘，比对上山方向和回望海面的方向。'],
  ['lingci','灵慈殿外廊 · 看瓦面叠搭','瓦面模型',[.05,-44.55],[1.05,-46.17],'tiles',
@@ -166,9 +167,31 @@ export function mazuVisitsV9(base,T,low,ground){
  for(const [id,title,sign,approach,point,type,hint,notice] of stations){
   const [x,z]=point,y=ground(x,z),[,az]=approach;
   const [ax]=approach;
-  const p=new T.Group();p.name='数字展项 · '+sign; p.position.set(x,y+1.52,z);
+  const west=['single','double','oct','hex','compass'].includes(type);
+  const p=new T.Group();p.name='数字展项 · '+sign; p.position.set(x,y+(west?1.18:1.52),z);
   p.rotation.y=Math.atan2(ax-x,az-z);base.group.add(p);
+  if(west){
+   // Keep the tabletop below the sight line to the moving teaching model.
+   base.local(x,y,z,p.rotation.y,()=>{
+     base.block(0,.105,1.207,.845,1.54);
+     base.detailShadow(0,.017,.105,.835,.534,.49);
+   });
+  }
   const wood=form(id.length,k=>{
+   if(west){
+     k.box(0,-1.125,.115,1.058,.122,.536,0xb6aa90);
+     for(const s of [-1,1]){
+       k.box(s*.394,-.656,.106,.127,.838,.347,timber);
+       k.box(s*.394,-.986,.106,.149,.137,.387,plaqueColor);
+       k.box(s*.394,-.303,.106,.17,.118,.383,warm);
+     }
+     k.box(0,-.865,.111,.795,.09,.077,timber);
+     k.box(0,-.247,.091,1.105,.074,.482,timber);
+     k.box(0,.261,.102,1.105,.063,.466,timber);
+     k.box(0,.307,.102,1.205,.062,.842,warm);
+     k.box(0,.351,.102,1.17,.028,.814,ink);
+     if(type==='hex'||type==='oct')k.rod([0,.363,.14],[0,.418,.14],.367,0x9c7951,16);
+   }
    k.box(0,0,-.048,1.12,.47,.093,timber);
    k.box(0,0,.002,1.074,.422,.015,warm);
    k.box(0,0,.014,1.018,.379,.014,ink);
@@ -181,7 +204,7 @@ export function mazuVisitsV9(base,T,low,ground){
   const back=new T.Mesh(new T.PlaneGeometry(1.12,.85),glass);back.position.set(0,.555,-.28);interactive.add(back);
   const w=exhibit(id,type,interactive);let active=false,f=0,age=-1,count=0;
   const A=[ax,ground(...approach)+1.65,az];
-  const target=[x,y+1.61,z];
+  const target=[x,y+(west?1.703:1.61),z];
   const pulse=type==='bell'||type==='drum';
   const geometry={apply:w.apply,read:w.read};
   function activate(){
@@ -218,9 +241,8 @@ export function mazuVisitsV9(base,T,low,ground){
   snapshot(){return Object.fromEntries(Object.entries(controller).map(([id,f])=>[id,f()]));}};
 }
 
-// Bounds follow the interior wall line / roof footprint, not steps or
-// courtyard locations. Passage gates, facade-only shells and towers are
-// intentionally absent even when their exterior exhibits are interactive.
+// West room notes cover the first-floor teaching displays. The porches,
+// steps, upper floors and adjacent outdoor models remain on the site note.
 export const mazuRoomZones=[
  {id:'mazu-tianhou-west',title:'天后殿西翼',bounds:[-12.86,-4.62,-21.85,-10.04,2.95,3.15]},
  {id:'mazu-tianhou-center',title:'天后殿中区',bounds:[-4.62,4.62,-21.85,-10.04,2.95,3.15]},
@@ -229,11 +251,18 @@ export const mazuRoomZones=[
  {id:'mazu-south-east-colonnade',title:'南广场东廊',bounds:[16.43,19.21,9.24,26.61,-.04,.22]},
  {id:'mazu-rear-gallery',title:'海上长廊',bounds:[-11.12,11.12,-36.30,-30.71,2.43,2.65]},
  {id:'mazu-west-west-colonnade',title:'西线左百柱廊',bounds:[-45.07,-42.11,-.20,14.68,-.06,2.49]},
- {id:'mazu-west-east-colonnade',title:'西线右百柱廊',bounds:[-33.89,-30.91,-.20,14.68,-.06,2.49]}
+ {id:'mazu-west-east-colonnade',title:'西线右百柱廊',bounds:[-33.89,-30.91,-.20,14.68,-.06,2.49]},
+ ...westZones
 ];
 export function mazuAlwaysOn(k,T,ground,{low}={}){
- const lamp=k.fixtures.filter(([x,,z])=>mazuRoomZones.some(({bounds:[a,b,c,d,e,f]})=>
-  x>=a-.06&&x<=b+.06&&z>=c-.06&&z<=d+.06&&ground(x,z)>=e&&ground(x,z)<=f));
+ const lamp=k.fixtures.filter(fixture=>{
+  // Lanterns over the oblique tower counters may lie beyond the smaller
+  // rectangular reading zone. Keep both lanterns in the same silk batch.
+  if(fixture.indoor)return true;
+  const [x,,z]=fixture;
+  return mazuRoomZones.some(({bounds:[a,b,c,d,e,f]})=>
+   x>=a-.06&&x<=b+.06&&z>=c-.06&&z<=d+.06&&ground(x,z)>=e&&ground(x,z)<=f);
+ });
  const paint=new T.MeshBasicMaterial({color:0xffc97d,transparent:true,opacity:.44,toneMapped:false,
   depthWrite:false,blending:T.AdditiveBlending});
  const silk=new T.InstancedMesh(new T.SphereGeometry(1,low?7:10,low?5:7),paint,lamp.length);

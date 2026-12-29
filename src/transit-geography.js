@@ -1,6 +1,7 @@
 import {mulanRoad} from './mulan-site.js';
 import {kit,label} from './kit.js';
 import {makeRoadEnds} from './transit-road-ends.js';
+import {beachGate} from './scenes/meizhou-shore.js';
 import {portGates,portZ,portEnd,pavingNorth,pavingSouth,portRampStart,portRampEnd,portWalkHeight} from './mazu-port-geometry.js';
 
 import {jiuliRoadExtent,jiuliRoadOffset,jiuliRoadMotion,drawJiuliRoad} from './jiuli-road.js';
@@ -285,6 +286,22 @@ function buildMazuApproach(T,a){
  // One continuous granite promenade. The terrain is cut from underneath the
  // whole visible width, not just the test ray or the collision centreline.
  groundBox(k.b,main,.044,0x918a7e,.52);
+ // Continue the stone substructure down to the water on both sides of the
+ // ramp. Stop the rail at the first timber post, leaving the deck open.
+ const shoreX=portRampStart-.109;
+ k.b(0x887f73,portRampStart-4.75,-1.056,z-2,9.48,2.114,8.395);
+ for(let i=0;i<6;i++){
+  const z0=pavingNorth+i*1.37;
+  for(let j=0;j<4;j++)k.b(coarseStone[(2*j+i)%6],portRampStart-.096,-.245-.489*j,z0+.682,.21,.479,1.362);
+ }
+ for(let j=0;j<4;j++){
+  const Z=pavingNorth+.092+j*1.255;
+  k.b(0x8d897a,shoreX,.528,Z,.171,.856,.175);
+  k.b(0xc3b89f,shoreX,.957,Z,.212,.091,.214);
+ }
+ const len=deckNorth-pavingNorth;
+ for(const H of [.124,.383,.838])k.b(0xafa98e,shoreX,H,pavingNorth+len*.5,.121,.111,len);
+ collider(a,shoreX-.101,shoreX+.101,pavingNorth,deckNorth,.071,.986);
  function paving(range,sample,extend=false){
   const [l,h,b,t]=range,L=h-l,D=t-b,n=Math.ceil(L/1.14),m=Math.ceil(D/.91),w=L/n,d=D/m;
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
@@ -309,13 +326,15 @@ function buildMazuApproach(T,a){
    k.b(i%3===0?0x7b817a:0x8a8990,x,-.52,pavingSouth-.041,w-.013,1.03,.244);
  }
  const edge=pavingSouth-.117,bx=main[0],ex=portRampStart-.082;
- k.b(0xc5bdaa,(bx+ex)*.5,.109,edge,ex-bx,.161,.222);
- for(let x=bx+.1;x<ex-.16;x+=1.78){
+ for(const [l,h] of [[bx,beachGate[0]],[beachGate[1],ex]]){
+  k.b(0xc5bdaa,(l+h)*.5,.109,edge,h-l,.161,.222);
+  for(let x=l+.1;x<h-.16;x+=1.78){
    k.b(0x9f9c8b,x,.523,edge,.176,.846,.181);
    k.b(0xbfb7a1,x,.958,edge,.207,.089,.224);
  }
- for(const h of [.383,.838])k.b(0xaaa798,(bx+ex)*.5,h,edge,ex-bx,.088,.086);
- collider(a,bx,ex,edge-.085,edge+.085,.072,.93);
+  for(const y of [.383,.838])k.b(0xaaa798,(l+h)*.5,y,edge,h-l,.088,.086);
+  collider(a,l,h,edge-.085,edge+.085,.072,.93);
+ }
  // Each longitudinal plank has the same smooth height as the avatar's
  // walk. Two rails continue over the slope, leaving the gangway open.
  for(const [from,to] of [[portRampStart,portRampEnd],[portRampEnd,finishX]]) {
@@ -356,7 +375,7 @@ function buildMazuApproach(T,a){
  }
  // One sign at the junction and one at the berth. Preserve clean views
  // from both actual gates and from the bridge entrance toward the ferry.
- guide(5.32,37.1,'码头 ←',Math.PI,1.39,'码头 →');
+ guide(5.32,37.1,'← 全岛导览',Math.PI,1.81,'← 祖庙');
  guide(42.22,36.91,'忠湄轮渡',-half,1.42,'祖庙方向');
  k.bake();
  return {g,name:'湄洲岛码头',entry:[0,24.1],crossing:[0,32.72],

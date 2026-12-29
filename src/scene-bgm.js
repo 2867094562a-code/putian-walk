@@ -10,12 +10,12 @@ export function equalPower(progress){
  const angle=clamp(progress,0,1)*Math.PI/2;
  return [Math.cos(angle),Math.sin(angle)];
 }
-export function sceneTrack(site,pos,catalog=mediaCatalog,selected=null){
+export function sceneTrack(site,pos,catalog=mediaCatalog,selected=null,pinned=null){
  if(!pos||!Number.isFinite(pos.y))return null;
  const area=exhibitZone(site,pos);
  const hall=area==='library'&&catalog.juke.find(x=>x.id===selected);
  if(hall)return {id:hall.id,kind:'library',gain:1};
- const background=catalog.backdrop[site];
+ const background=catalog.backdrop[pinned]??catalog.backdrop[site];
  return background?{id:background.id,kind:'scene',gain:background.mix*(site==='xinghua'&&area==='opera'?.42:1)}:null;
 }
 export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=document}={}){
@@ -56,9 +56,13 @@ export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=docum
   return rampClock.initial+(rampClock.target-rampClock.initial)*clamp((now-rampClock.now)/rampClock.dur,0,1);
  }
  const cueIndex=new Map([...Object.values(catalog.backdrop),...Object.values(catalog.bus??{}),catalog.ferry,...catalog.juke].filter(Boolean).map(c=>[c.id,c]));
- let enabled=true,volume=.55,selected=null,zone=null,currentSite=null;
- try{const prefs=JSON.parse(localStorage.getItem(key));if(typeof prefs?.enabled==='boolean')enabled=prefs.enabled;if(Number.isFinite(prefs?.volume))volume=clamp(prefs.volume,0,1)}catch{}
- function save(){try{localStorage.setItem(key,JSON.stringify({enabled,volume}))}catch{}}
+ // A fixed landscape track changes the backdrop only. The actual scene
+ // still owns exhibit zones, ducking and the ferry / bus transitions.
+ const options=Object.entries(catalog.backdrop).filter(([,cue])=>urls[cue.id]).map(([value,cue])=>({value,title:cue.title}));
+ const valid=id=>options.some(x=>x.value===id);
+ let enabled=true,volume=.55,selected=null,zone=null,currentSite=null,pinned=null;
+ try{const prefs=JSON.parse(localStorage.getItem(key));if(valid(prefs?.pinned))pinned=prefs.pinned;if(typeof prefs?.enabled==='boolean')enabled=prefs.enabled;if(Number.isFinite(prefs?.volume))volume=clamp(prefs.volume,0,1)}catch{}
+ function save(){try{localStorage.setItem(key,JSON.stringify({enabled,volume,pinned}))}catch{}}
  const quiet=()=>!enabled||!volume||muted?.()||doc.hidden;
  function drop(v){
   if(!v)return;
@@ -84,6 +88,7 @@ export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=docum
   }
   if(ctx?.state!=='running')ctx?.resume().catch(()=>{});
  }
+ globalThis.addEventListener?.('pageshow',()=>{if(ctx&&!quiet())unlock()});
  function onGesture(e){if(e.isTrusted&&!e.repeat)unlock()}
  // Some mobile WebKit builds grant activation on touchend/click rather
  // than the initial pointer press. All entry events share the same context.
@@ -133,12 +138,12 @@ export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=docum
   // busLine keeps existing integrations compatible; a ferry must never hit that fallback.
   const inTransit=ride??(busLine?{kind:'bus',line:busLine}:null);
   const transportCue=rideCue(inTransit,catalog,busMotorSpeed);
-  const choice=transportCue??(!blocked||inTransit?.kind==='street'?sceneTrack(site,pos,catalog,selected):null);
+  const choice=transportCue??(!blocked||inTransit?.kind==='street'?sceneTrack(site,pos,catalog,selected,pinned):null);
   wanted=choice?.gain>.018&&urls[choice.id]?choice:null;
   if(ctx?.state!=='running')return;
   if(wanted)request(wanted.id);
   const next=warmSite??inTransit?.nextSite;
-  if(next&&next!==site){
+  if(next&&next!==site&&!pinned){
    const cue=catalog.backdrop[next];if(cue)request(cue.id);
   }
   const warm=rideCue(inTransit?.warmKind?{kind:inTransit.warmKind,line:inTransit.warmLine}:null,catalog);
@@ -170,8 +175,8 @@ export function createSceneBgm({muted,urls=tracks,catalog=mediaCatalog,doc=docum
   }
   if(!target&&gain<.001&&a)stop();
  }
- return {update,unlock,selectTrack(id){if(id!==null&&!catalog.juke.some(x=>x.id===id))return false;selected=id;return true;},setEnabled(value){enabled=!!value;if(!enabled)stop();save()},
+ return {update,unlock,options,pin(id){pinned=valid(id)?id:null;save();unlock()},selectTrack(id){if(id!==null&&!catalog.juke.some(x=>x.id===id))return false;selected=id;return true;},setEnabled(value){enabled=!!value;if(!enabled)stop();save()},
   setVolume(value){volume=clamp(value,0,1);if(!volume)stop();save()},
-  snapshot(){const active=(b&&blend>=.5?b:a)?.id??null;return {enabled,activeTrack:cueIndex.get(active)??null,volume,zone,selected,sceneTrack:catalog.backdrop[currentSite]??null,juke:catalog.juke,clips:catalog.clips,available:Object.values(urls).some(Boolean),running:ctx?.state==='running',active,gain,voiceGains:[a,b].filter(Boolean).map(v=>({id:v.id,gain:v.mix*gain})),wanted:wanted?.id??null};}
+  snapshot(){const active=(b&&blend>=.5?b:a)?.id??null;return {enabled,pinned,activeTrack:cueIndex.get(active)??null,volume,zone,selected,sceneTrack:catalog.backdrop[pinned??currentSite]??null,juke:catalog.juke,clips:catalog.clips,available:Object.values(urls).some(Boolean),running:ctx?.state==='running',active,gain,voiceGains:[a,b].filter(Boolean).map(v=>({id:v.id,gain:v.mix*gain})),wanted:wanted?.id??null};}
  };
 }

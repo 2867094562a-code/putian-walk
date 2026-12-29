@@ -3,6 +3,7 @@ import * as T from 'three';
 import {createBus} from '../src/bus-model.js';
 import {driverCrown} from '../src/bus-driver.js';
 import {createFerry} from '../src/ferry-model.js';
+import {windowYaw} from '../src/ride-notes.js';
 import {linkedJourneys as journeys} from '../src/journey-routes.js';
 import {rideSeatCount} from '../src/transit-party.js';
 import {dispose} from '../src/kit.js';
@@ -13,6 +14,14 @@ for(const step of journeys.flatMap(r=>r.steps).filter(s=>s.kind!=='walk')){
  const root=v.root;root.updateMatrixWorld(true);
  const seats=new Set(),vertexGroups=new Set();let lamps=0;
  assert.equal(v.seats.length,rideSeatCount(step));
+ for(const s of v.seats){
+   const yaw=windowYaw(v,s),dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+   assert(dx*s.x>0&&Math.abs(dx)>.405,'outside seat view '+step.line);
+   assert(v.windows.some(w=>{
+     const z=s.z+(w.x-s.x)*dz/dx/(v.lengthScale||1);
+     return w.deckIndex===s.deckIndex&&w.x*s.x>0&&w.lo<z&&z<w.hi;
+   }),step.line+' post occludes seat '+s.x+','+s.z);
+ }
  for(const {x,z,y} of v.seats){const id=[x,z,y].join(','); assert(!seats.has(id));seats.add(id)}
  root.traverse(o=>{if(o.isLight&&o.intensity>0)lamps++; for(const i of (o.userData.seatIds??[o.userData.seatId]))if(Number.isInteger(i)){assert(v.seats[i]);vertexGroups.add(i)}});
  assert.equal(vertexGroups.size,seats.size);

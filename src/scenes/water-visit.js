@@ -135,8 +135,17 @@ export function valleyStop(T,k,low,colliders,seats){
     beam([X,3.96,Z+3.81],[X+q*4.19,2.842,Z+3.81],.273,wood,.13);
   }
   box(X,4.128,Z,.141,.174,7.95,'#4d5148');
-  box(X,2.86,13.057,3.19,.53,.152,dark);
-  sign(X,2.861,12.974,3.04,.45,Math.PI,'双 瀑 资 料 亭','#faedc8','#314a42');
+  // The lintel returns to both front posts; the hanging board is below
+  // the timber but above the highest walking eye and its jump arc.
+  box(X,3.09,13.55,7.62,.19,.195,wood);
+  const panelX=X+.69; // Centre over the open aisle beside the rubbing display.
+  for(const side of [-1,1]){
+    const x=panelX+side*1.04;
+    box(x,3.053,13.242,.106,.114,.74,wood);
+    box(x,2.98,12.948,.102,.24,.117,'#956439');
+  }
+  box(panelX,2.72,12.96,2.94,.536,.152,dark);
+  sign(panelX,2.72,12.87,2.79,.457,Math.PI,'双 瀑 资 料 亭','#faedc8','#314a42');
   box(-4.83,1.667,19.51,3.54,2.26,.084,dark);
   addGalleryMap(T,k,-4.83,1.67,19.458);
   // Hold the real archive at its separate side bay; trim and captions stay

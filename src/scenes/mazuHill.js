@@ -1,3 +1,4 @@
+import {buildWestRooms,westHalls,westTowers} from './mazuWestRooms.js';
 import {westForecourtV15} from './mazuWestForecourtV15.js';
 import {westGates} from './mazuWestV6.js';
 import {historicRoof} from './coastRoofV6.js';
@@ -303,13 +304,15 @@ export function hill(k,low,fence,land,T){
  marker(-29.97,0,20.21,.16,'大牌坊 ↑');
  marker(-33.52,2.4,-3.96,0,'山顶 ↑  南庭 →');
  marker(-18.3,2.4,-5.61,1.113,'← 西轴登山');
- // Each secondary exterior is a deep, walk-under porch in front of timber
- // leaves. We do not invent interiors, icons, donors or other altar names.
- function front(x,y,z,rot,name,width,bays,h,gray,upper=false){
+ // Keep the two south facades intact. West exhibits have purpose-built
+ // enclosures below the original roof and behind the existing porch.
+ function front(x,y,z,rot,name,width,bays,h,gray,upper=false,open=false){
    local(x,y,z,rot,()=>{
      const d=width*.605,w=width/bays;
-     box(0,h*.5,-d*.145,width,h,d*.71,red);
-     block(0,-d*.145,width+.046,d*.71+.064,h+.45);
+     if(!open){
+       box(0,h*.5,-d*.145,width,h,d*.71,red);
+       block(0,-d*.145,width+.046,d*.71+.064,h+.45);
+     }
      local(0,0,-d*.5-.029,Math.PI,()=>{
        panel('brick',0,h*.5,0,width,h,width/2.5,h/2);
        panel('granite',0,.379,.014,width,.736,width/2.5,.42);
@@ -321,6 +324,7 @@ export function hill(k,low,fence,land,T){
      });
      for(let i=0;i<bays;i++){
        const u=(i+.5-bays/2)*w;
+       if(open&&i===Math.floor(bays/2))continue;
        local(u,0,d*.21+.029,0,()=>{
          panel('wood',0,h*.5,0,w-.033,h,w/1.57,2.38);
          panel('lattice',0,h*.793,.027,w*.873,h*.218,2.36,1.91);
@@ -355,10 +359,9 @@ export function hill(k,low,fence,land,T){
    });
  }
  westGates(k,low);
- front(-47.9,5.6,-20,Math.PI/2,'天后宫',9.39,3,4.528,true);
- front(-28.36,5.6,-20,-Math.PI/2,'太子殿',8.62,3,4.287,true,true);
- front(0,2.4,-53.71,0,'灵慈殿',14.38,5,5.776,false,true);
- front(14.98,2.4,-52.73,0,'顺济殿',9.96,3,4.799,false);
+ for(const p of westHalls)front(p.x,p.y,p.z,p.rot,p.name,p.width,3,p.h,true,p.levels===2,true);
+ front(0,2.4,-55.172,0,'灵慈殿',14.38,5,5.776,false,true);
+ front(14.98,2.4,-51.621,0,'顺济殿',9.96,3,4.799,false);
  for(const [x,z,r] of [[-18,-44.3,1.56],[-12.6,-53.7,1.64],[-16.41,-58.72,1.36],[19.9,-43.1,1.38]]){
    box(x,2.628,z,1.71,.443,1.71,0xa39e88);
    tree(x,2.805,z,r,true);block(x,z,1.78,1.78,8,2.4);
@@ -367,21 +370,15 @@ export function hill(k,low,fence,land,T){
  // Official 06/07 captions identify the hexagonal Sheng Tian Lou and
  // octagonal Chao Tian Ge; 01-043 is used for the stair/porch construction
  // only. Real interiors are not reconstructed or implied to be accessible.
- function tower(x,z,n,name,r){
+ function tower({x,z,n,name,r,door,rot}){
    const ascent=n===6,pale=ascent?0xd4c9ba:0xa8a99d,postRed=ascent?0xa44944:0x813a34;
    const a=t=>tau*(t-.5)/n;
    const q=(i,r,y)=>[Math.sin(a(i))*r,y,Math.cos(a(i))*r];
    local(x,8.8,z,0,()=>{
-     const core=r*.705,portico=r*.955,front=core*Math.cos(Math.PI/n);
+     const core=r*.705,portico=r*.955;
      const cut=ascent?0xcbc2af:0xb2b9aa,stoneCap=ascent?0xe3d5bd:0xced3c6;
-     // A shallow portico uses the unchanged terrace level. The opaque
-     // inner screen and tangible outer columns are the only obstacles.
+     // The first-floor core and its collision are built in buildWestRooms.
      for(let i=0;i<n;i++){
-       const p=q(i,core,0),b=q(i+1,core,0);
-       for(let j=0;j<6;j++){
-         const t=(j+.5)/6,px=p[0]+(b[0]-p[0])*t,pz=p[2]+(b[2]-p[2])*t;
-         block(px,pz,Math.abs(b[0]-p[0])/6+.158,Math.abs(b[2]-p[2])/6+.158,12);
-       }
        const [px,,pz]=q(i,portico,.036);
        rod([px,.056,pz],[px,2.947,pz],.126,cut,low?10:16,.109);
        rod([px,.035,pz],[px,.171,pz],.206,0xb6b0a2,8,.159);
@@ -394,41 +391,28 @@ export function hill(k,low,fence,land,T){
        const u=q(i,r+.028,.083),v=q(i+1,r+.028,.083);
        rod(u,v,.023,stoneCap,5,.023,false);
      }
-     box(0,.026,front+.18,1.426,.05,.365,0xb0a897);
-     for(const u of [-.65,.65])lantern(u,2.42,front+.42,.56);
      // A pavilion title belongs on the outer porch lintel. Behind that row of
      // columns the beam silhouette used to hide these names from the terrace.
      const lintel=portico*Math.cos(Math.PI/n);
      // The readable face is the side assigned to the shared stair landing;
      // viewers should not have to walk under a tower's nearest pillar.
-     local(0,0,0,ascent?-Math.PI/3:Math.PI/4,()=>{
+     local(0,0,0,rot,()=>{
        box(0,2.719,lintel,2*portico*Math.sin(Math.PI/n)+.236,.178,.174,postRed);
-       plaque(name,0,2.665,lintel+.111,ascent?1.80:1.65,.413,'#ecd19a','#46352c');
+       plaque(name,0,2.665,lintel+.225,ascent?1.80:1.65,.413,'#ecd19a','#46352c');
      });
      for(let j=0;j<3;j++){
        const y=.054+j*3.23,h=j?2.45:2.72,r1=j===0?core:r*(.866-j*.104),
          r2=r*(.987-j*.086)+(ascent?.904:.828),rooftop=y+h+.48;
        for(let i=0;i<n;i++){
          const s=q(i,r1,y),t=q(i+1,r1,y),angle=(i*tau)/n,w=2*r1*Math.sin(Math.PI/n);
-         quad(s,t,q(i+1,r1,y+h),q(i,r1,y+h),postRed);
-         local(0,y,0,angle,()=>{
+         if(j)quad(s,t,q(i+1,r1,y+h),q(i,r1,y+h),postRed);
+         if(j||i!==door)local(0,y,0,angle,()=>{
            const d=r1*Math.cos(Math.PI/n),lattice=ascent?0xd8d7ca:0xb8a993;
            panel('wood',0,h*.5,d+.011,w*.957,h*.922,1.26,1.68,0x956259);
-           if(!j&&!i){
-             box(0,h*.432,d+.02,w*.583,h*.763,.077,0x382a26);
-             for(const f of [-1,1]){
-               const p=f*w*.335;
-               box(p,h*.434,d+.11,w*.198,h*.772,.13,postRed);
-               panel('lattice',p,h*.553,d+.19,w*.167,h*.443,.73,1.37,lattice);
-               box(p,h*.197,d+.19,w*.142,h*.177,.041,0x5e3432);
-               box(f*w*.238,h*.441,d+.158,.075,h*.857,.078,0x7d483d);
-             }
-           }else{
-             for(const f of [-1,1]){
-               const p=f*w*.217;
-               box(p,h*.54,d+.04,w*.437,h*.689,.09,postRed);
-               panel('lattice',p,h*.586,d+.094,w*.37,h*.495,1.08,1.52,lattice);
-             }
+           for(const f of [-1,1]){
+             const p=f*w*.217;
+             box(p,h*.54,d+.04,w*.437,h*.689,.09,postRed);
+             panel('lattice',p,h*.586,d+.094,w*.37,h*.495,1.08,1.52,lattice);
            }
            box(0,h*.849,d+.105,w*.967,.116,.111,0x623632);
            panel('cloud',0,h*.889,d+.17,w*.915,.213,2.13,1,ascent?0xb5b7c8:0xaac2b5);
@@ -482,8 +466,7 @@ export function hill(k,low,fence,land,T){
      orb(0,tipY+.473,0,.164,.174,.164,0xcba25c,10,6);
    });
  }
- tower(-46.38,-36.86,8,'朝天阁',2.97);
- tower(-29.62,-36.86,6,'升天楼',2.784);
+ for(const p of westTowers)tower(p);
  local(C,11.6,-55.8,0,()=>hillStone(k,low,{T,x:C,y:11.6,z:-55.8}));
  for(const s of [-1,1]){
    const x=C+s*11.361;
@@ -495,6 +478,7 @@ export function hill(k,low,fence,land,T){
    block(x,-54.4,2.183,10.94,7.36,11.575);
  }
  westForecourtV15(k,low);
+ buildWestRooms(k,T,low);
  // A practical, mostly level wayfinding route. Coordinates are sightlines
  // from the public walking path rather than coordinates inside the models.
  for(const [a,b,y] of [[27,12,0],[6,-6,2.4],[-14,-26,5.6],[-34,-40,8.8],[-47,-63,11.6]])shade(-54,-22,b,a,y);
@@ -506,10 +490,10 @@ export function hill(k,low,fence,land,T){
    {position:[-38,4.05,4.242],title:'西轴 · 山门',text:'官方资料介绍，西轴山门有五个拱门。程序参照灰石门洞、上层木楼和起翘的瓦檐重画；从中间门洞步行通过。'},
    {position:[-38,7.25,-13.7],title:'圣旨门',text:'圣旨门以三开、三重檐为识别特征，中央悬有竖匾。穿过门洞，到前方台地可分辨天后宫和太子殿的檐线。'},
    {position:[-38,4.05,-3.12],title:'两条路的岔口',text:'沿石阶继续往上走，经过天后宫、太子殿外廊和两座楼阁，直达山顶。沿右边的横向通道，可以回到南轴线天后殿前。'},
-   {position:[-41.99,7.25,-20],title:'天后宫 · 寝殿',text:'循石阶上来往左看，天后宫也叫寝殿，主殿面宽三间。它和另一条游线里七开间的南轴线天后殿不是同一座殿。此处展示外檐。'},
-   {position:[-33.72,7.25,-20],title:'太子殿',text:'与单檐的寝殿对比，这座正殿的檐口分成上下两层。从这里回望，可以比较两种檐面。'},
-   {position:[-41.42,10.45,-35.28],title:'朝天阁 · 八角',text:'朝天阁有三层、八个角。沿着塔脚走一圈，留意相邻两面交接处的屋脊。'},
-   {position:[-34.4,10.45,-35.28],title:'升天楼 · 六角',text:'这边的楼阁也是三层，平面是六角形，最上层屋面收向尖顶。再登一段石阶，可到山顶看海。'},
+   {position:[-41.99,7.25,-20],title:'天后宫 · 寝殿',text:'循石阶上来往左看，天后宫也叫寝殿，主殿面宽三间。它和另一条游线里七开间的南轴线天后殿不是同一座殿。沿廊下的中门进数字展厅，看屋架木样。'},
+   {position:[-33.72,7.25,-20],title:'太子殿',text:'与单檐的寝殿对比，这座正殿的檐口分成上下两层。首层数字展厅里有一座双檐木样。'},
+   {position:[-41.42,10.45,-35.28],title:'朝天阁 · 八角',text:'朝天阁有三层、八个角。在首层数字展厅数一数木架转角，再抬头看外面的檐角。'},
+   {position:[-34.4,10.45,-35.28],title:'升天楼 · 六角',text:'这边的楼阁也是三层，平面是六角形，最上层屋面收向尖顶。首层数字展厅有六角木样，出门再上一段石阶可到山顶。'},
    {position:[C,13.25,-48.12],title:'山顶 · 妈祖石像',text:'山顶的妈祖石雕高14.35米，戴冕旒、披霞帔、持玉如意。走到基座侧面，可回望两条游线。'},
    {position:[0,4.05,-44.55],title:'南轴 · 灵慈殿',text:'灵慈殿位于南轴线天后殿后方，是这组新殿的一部分。沿着殿前的廊柱走，侧看屋檐如何接入回廊。'},
    {position:[14.91,4.05,-45.28],title:'南轴 · 顺济殿',text:'顺济殿是南轴线另一座殿堂。祖庙介绍中提到，殿名与宋代赐额传说有关。沿外廊走到窗格前，可以近看小窗背面的木框。'}

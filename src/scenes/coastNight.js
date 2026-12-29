@@ -7,9 +7,11 @@ export function lanternNight(T,k,ground=()=>0){
  }),lamps.length);
  const {material}=shells;
  const positions=[],uv=[];
+ const dye=lamps.some(a=>a.length>4)?new T.Color():null;
  const at=new T.Matrix4();
- lamps.forEach(([x,y,z,s],i)=>{
-    at.makeScale(.264*s,.335*s,.264*s).setPosition(x,y,z);
+ lamps.forEach(([x,y,z,s,width=1,height=1],i)=>{
+    if(dye)shells.setColorAt(i,dye.setHex(width>1?0xff4b36:0xffffff));
+    at.makeScale(.264*s*width,.335*s*height,.264*s*width).setPosition(x,y,z);
     shells.setMatrixAt(i,at);
     const r=s*Math.min(2.06,1+y*.28),h=ground(x,z)+.034;
     for(const [a,b] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){

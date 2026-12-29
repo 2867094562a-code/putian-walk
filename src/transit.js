@@ -1,9 +1,11 @@
 import {transitMusicState} from './music-transitions.js';
 import * as T from 'three';
 import style from './transit.css';
+import {mountRideNotes,windowYaw} from './ride-notes.js';
 import {journeyFor,linkedJourneys,stops} from './journey-routes.js';
 import {createBus,boardingZ,exitZ,deckY} from './bus-model.js';
-import {createFerry} from './ferry-model.js';
+import {createFerry,saloonZ} from './ferry-model.js';
+import {mountFerryExperience,saloonView} from './ferry-experience.js';
 import {createStreet} from './street.js';
 import {createSea,wenjia,ferryAt,ferryCruise} from './ferry-sea.js';
 import {dispose} from './kit.js';
@@ -24,19 +26,24 @@ export function busWalkable(x,z,phase) {
   if((phase==='arrived'||phase==='exiting')&&Math.abs(z-exitZ)<.45&&x>=-3.72&&x<=.3)return true;
   return Math.abs(x)<=.37&&z>=-4.43&&z<=3.229||x>=-.36&&x<=.103&&z>3.2&&z<=4.425;
 }
-export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{},prepareArrival=()=>null,getRideLink=()=>null,onMap=()=>{},setBusMotor=()=>{},setFerryAmbience=()=>{},openSound=()=>{},unlockAudio=()=>{}}={}) {
+export function mountTransit({narrator,autoSeat=()=>false,sharedRenderer=null,onArrive=()=>{},onClose=()=>{},prepareArrival=()=>null,getRideLink=()=>null,onMap=()=>{},setBusMotor=()=>{},setFerryAmbience=()=>{},openSound=()=>{},unlockAudio=()=>{}}={}) {
   const dialog=document.createElement('dialog');
   if(sharedRenderer)dialog.dataset.shared='true';
   dialog.id='ptJourney22';dialog.setAttribute('aria-label','乘车与轮渡');
   dialog.innerHTML=`<style>${style}</style>
    <canvas aria-label="拖动环顾，方向键或摇杆行走，点座椅入座" tabindex="0"></canvas>
    <div class="tShade"></div>
+   <div class="tHeader">
    <div class="tHead">
     <div class="tKicker"><span class="tNumber"></span><span class="tDirection"></span></div>
     <div class="tTitle" aria-live="polite"></div><div class="tSubtitle"></div><div class="tParty" role="status" hidden></div>
     <div class="tTrack" hidden><div class="tMeter"></div></div>
    </div>
+   <div class="tControls">
    <div class="tTopActions"><button type="button" data-t="sound">声音</button><button data-t="leave">返回</button></div>
+   <div class="tViews"><button type="button" data-t="radio" hidden>报站</button><button type="button" data-t="window" hidden>看窗外</button></div>
+   </div></div>
+   <div class="tBroadcast" role="status" aria-live="polite" hidden></div>
    <div class="tStick" aria-label="行走摇杆"><i></i></div>
    <div class="tTools"><div class="tHint"></div><div class="tButtons">
    <button data-t="seat">起身</button><button data-t="action">上车</button>
@@ -46,6 +53,19 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
   const $=s=>dialog.querySelector(s);
   const canvas=$('canvas'),sound=$('[data-t=sound]'),action=$('[data-t=action]'),leave=$('[data-t=leave]'),seat=$('[data-t=seat]'),
     veil=$('.tVeil'),stick=$('.tStick'),hint=$('.tHint'),title=$('.tTitle'),sub=$('.tSubtitle'),meter=$('.tMeter');
+  const viewKey=$('[data-t=window]');
+  const notes=mountRideNotes({narrator,radio:$('[data-t=radio]'),caption:$('.tBroadcast'),stopName:stop});
+  let cabinView=null;
+  viewKey.onclick=()=>{
+    if(!chair||!['cabin','travel','arrived'].includes(phase))return;
+    if(cabinView){
+      Object.assign(player,cabinView);cabinView=null;
+    }else{
+      cabinView={yaw:player.yaw,pitch:player.pitch};
+      player.yaw=windowYaw(vehicle,chair);player.pitch=-.045;
+    }
+    refresh();
+  };
   const keys=new Set(),joy={x:0,y:0};
   const ray=new T.Raycaster(),ndc=new T.Vector2(),projected=new T.Vector3(),rayHits=[];
   const partyLabel=$('.tParty');
@@ -141,6 +161,18 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
   const hasTransitLock=()=>document.pointerLockElement===canvas||
     Boolean(handoffFrom&&document.pointerLockElement===handoffFrom);
   let guide=[],touch=false,drag=null,thumb=null,generation=0,failed=false,removed=false;
+  const ferryExperience=mountFerryExperience(dialog,{
+    read:()=>({boat,vehicle,chair,player,phase,pending}),
+    refresh,resetInput,resetView(){cabinView=null},
+    seatAt(){
+      if(!canPick())return false;
+      const used=new Set(group?.members.map(m=>m.seat));
+      const dist=s=>Math.hypot(s.x-player.x,s.z-player.z);
+      const choice=vehicle.seats.filter(s=>s.deckIndex===1&&!used.has(s.id)&&reachable(s)).sort((a,b)=>dist(a)-dist(b))[0];
+      if(choice)sit(choice);
+      return !!choice;
+    }
+  });
   function lightProof(){
     const world=activeDock?.spec.world??scene;
     if(!world)return null;
@@ -159,7 +191,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     player:player&&{...player},pointerLocked:hasTransitLock(),seated:!!chair,seatId:chair?.id??null,fade:+veil.style.opacity,draws:renderer?.info.render.calls,
     rideGroup:group&&{...group,pending:pending?.op??null},rideStatus:partyNote,worldStage:shownWorld,
     ...(opts?.seats&&activeDock?.spec.motion?{dockPose:{position:activeDock.base.position.toArray(),yaw:activeDock.base.rotation.y}}:null),
-    ...(opts?.seats?{seatTargets:seatTargets(),lighting:lightProof(),
+    ...(opts?.seats?{seatTargets:seatTargets(),lighting:lightProof(),ferry:boat?ferryExperience.snapshot():null,
       ...(route?.optionalConnection?{coast:{
         berth:boat?[0,0,0]:[wenjia.busX,wenjia.deckY-.129,wenjia.busZ],
         sailing:vehicle?.root.position.toArray(),yaw:vehicle?.root.rotation.y,
@@ -170,7 +202,14 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     keys.clear();joy.x=joy.y=0;drag=null;thumb=null;stick.firstChild.style.transform='';
   }
   function setPhase(next){
-    phase=next;age=0;resetInput();refresh();
+    phase=next;age=0;resetInput();
+    notes.change(next,step);
+    if(next==='cabin'&&!party&&autoSeat()&&canPick()){
+      const distance=s=>Math.hypot(s.x-player.x,(s.z-player.z)*(vehicle.lengthScale||1));
+      const seats=vehicle.seats.filter(reachable).sort((a,b)=>distance(a)-distance(b));
+      if(seats.length)sitHere(seats[0]);
+    }
+    refresh();
     dialog.dataset.transition=String(transitioning());
   }
   function refresh(){
@@ -183,7 +222,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     const isWalk=a=>a?.kind==='walk';
     const startWalk=leg===0&&isWalk(route.steps[0]), endWalk=lastRide&&isWalk(route.steps[route.steps.length-1]);
     $('.tNumber').textContent=line(step);
-    $('.tDirection').textContent='游览接驳 · 往 '+step.direction+(rides.length>1?' · '+(leg+1)+' / '+rides.length:'');
+    $('.tDirection').textContent=(rides.length>1?'接驳 '+(leg+1)+'/'+rides.length:'游览接驳')+' · 往'+step.direction;
     title.textContent=arrived?stop(step.to)+'  到站':stop(step.from)+'  →  '+stop(step.to);
     sub.textContent=arrived
       ?(portArrival?'从舷梯下船，到文甲码头':'步行前往'+names[route.to])
@@ -194,7 +233,11 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
       :endWalk?'下车后步行至'+names[route.to]
       :portArrival?'到文甲码头'
       :'前往'+names[route.to];
+    ferryExperience.render(sub);
     seat.hidden=!chair||!(ready||moving||arrived);
+    if(!chair)cabinView=null;
+    viewKey.hidden=seat.hidden;
+    viewKey.textContent=cabinView?'回原视角':'看窗外';
     seat.disabled=!!pending||group?.phase==='prepare'||(ready&&group?.phase==='running');
     const aboard=group?.members.length??0,sitting=group?.members.filter(m=>m.seat!==null).length??0;
     const allReady=aboard&&aboard===sitting&&group.members.every(m=>m.linked);
@@ -222,7 +265,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     renderer.setSize(w,h,false);
   }
   function setLeg(index,reveal=false){
-    switchDock(null);
+    ferryExperience.reset();switchDock(null);
     if(stage)dispose(stage);
     leg=index;step=rides[leg];boat=step.kind==='ferry';
     vehicle=boat?createFerry(step,{cabinLights:true}):createBus(step,stop(step.to));
@@ -318,9 +361,9 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     player.x=chair.x;player.z=chair.z;
     if(boat){
       player.h=chair.deckIndex===1?vehicle.upperY:vehicle.deck.y;
-      player.yaw=PI+Math.sign(chair.x)*.92;
+      player.yaw=PI+Math.sign(chair.x)*(chair.deckIndex===1?.28:.92);
     }else player.yaw=PI;
-    player.pitch=-.045;
+    player.pitch=boat&&chair.deckIndex===1?-.19:-.045;
     resetInput();refresh();
   }
   function standHere(){
@@ -409,7 +452,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
   }
   function enterVehicle(){
     if(phase!=='station')return;
-    if(boat)guide=[[0,Math.max(-10,player.z),PI],[0,-3.06,PI+.74]];
+    if(boat)guide=[[0,Math.max(-10,player.z),PI],[0,saloonZ,saloonView[0]]];
     else{
       guide=[];
       if(player.x<-1.61)guide.push([-1.827,boardingZ,-PI/2]);
@@ -428,7 +471,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     if(atOrigin?!canDisembarkAtOrigin():phase!=='arrived')return;
     if(boat&&chair)player.x=0; // Leave the seat for its open aisle before starting the route.
     chair=null;failed=false;
-    if(boat&&player.z<-10)guide=[[0,-13.736,0]];
+    if(boat&&player.z<-10&&Math.abs(player.x)<.78)guide=[[0,-13.736,0]];
     else if(!boat&&player.x<-.38&&Math.abs(player.z-exitZ)<.45)guide=[[-3.212,exitZ,PI/2]];
     else guide=boat?vehicle.exitPath(player.x,player.z,player.h):[[0,player.z,player.z<exitZ?PI:0],[0,exitZ,PI/2],[-3.212,exitZ,PI/2]];
     setPhase(atOrigin?'origin-exit':'exiting');
@@ -453,9 +496,12 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
     let budget=dt*(boat?3.85:2.49);
     while(guide.length&&budget>0){
       const [x,z,yaw]=guide[0],dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz);
-      const t=d===0?1:Math.min(1,budget/d);
+      // Heights on the stair must be sampled between landings even on slow frames.
+      const ds=Math.min(d,budget,boat?.09:Infinity);
+      const t=d===0?1:ds/d;
+      const turnDt=boat?ds/3.85:dt;
       player.x+=dx*t;player.z+=dz*t;if(boat)player.h=vehicle.surface(player.x,player.z,player.h)??(phase==='port-walk'?wenjia.deckY:player.h);
-      player.yaw+=wrap(yaw-player.yaw)*Math.min(1,dt*4.8);player.pitch+=(-.051-player.pitch)*dt*4;
+      player.yaw+=wrap(yaw-player.yaw)*Math.min(1,turnDt*4.8);player.pitch+=(-.051-player.pitch)*turnDt*4;
       // Finish turning towards the entrance while crossing the last length of
       // kerb. The walk camera inherits this exact orientation without a cut.
       if(phase==='exiting'&&!boat&&activeDock&&guide.length===1){
@@ -468,12 +514,12 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
           player.pitch=T.MathUtils.lerp(-.051,Math.atan2(arrivalView[1]-position[1],Math.hypot(dx,dz)),w);
         }
       }
-      if(t===1)guide.shift();budget-=d;
+      if(ds===d)guide.shift();budget-=ds;
     }
     if(!guide.length){
       if(phase==='boarding'){
-        player.yaw=boat?PI+.74:-.48;
-        player.pitch=boat?-.43:-.29;
+        player.yaw=boat?saloonView[0]:-.48;
+        player.pitch=boat?saloonView[1]:-.29;
         setPhase('cabin');
       }
       else if(phase==='origin-exit'){close('origin-dock');return;}
@@ -605,13 +651,16 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
       // continuous curve, so keep real ride timing even when graphics are slow.
       elapsed+=dt;age+=liveStreet?frameDelta:dt;
       if(phase==='boarding'||phase==='exiting'||phase==='origin-exit'||phase==='port-walk'&&guide.length)walkGuide(dt);
-      else if(['station','travel','cabin','arrived','port-walk'].includes(phase))move(dt);
+      else if(['station','travel','cabin','arrived','port-walk'].includes(phase)){
+        if(!boat||!ferryExperience.step(dt,keys.size||joy.x||joy.y))move(dt);
+      }
       if(!dialog.open)return;
       if(phase==='travel'){
         if(shownWorld==='route'&&age>.42&&action.disabled&&!pending)refresh();
         if(partyDepartAt)age=Math.max(age,(now-partyDepartAt)*.001);
         const t=clamp((age-(departDock?.motion?.seconds??0)-.72)/step.seconds,0,1);
         progress=ferryMotion?ferryCruise(t,step.seconds):ease(t);
+        notes.progress(progress);
         meter.style.transform='scaleX('+progress+')';
         if(t===1)setPhase('docking');
       }
@@ -766,6 +815,10 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
   }
   function mouseLook(e){if(ownsLock&&!transitioning())turn(e.movementX||0,e.movementY||0,.00255)}
   function key(e){
+    if(ferryExperience.menuOpen){
+      if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();ferryExperience.closeMenu()}
+      return;
+    }
     if(!dialog.open||document.querySelector('#soundPanel[open]')||!controls.includes(e.code)&&!['Escape','KeyE','KeyF','KeyR','Space'].includes(e.code))return;
     e.stopImmediatePropagation();e.preventDefault();
     if(e.type==='keyup'){keys.delete(e.code);return}
@@ -825,6 +878,7 @@ export function mountTransit({sharedRenderer=null,onArrive=()=>{},onClose=()=>{}
   }
   function close(reason='cancel'){
     if(!dialog.open)return;
+    ferryExperience.reset();notes.close();cabinView=null;
     setBusMotor(0);setFerryAmbience(false,0);
     const link=getRideLink();
     if(party&&(group||leftGroup||pending?.op==='board')){

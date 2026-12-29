@@ -1,3 +1,6 @@
+import {falls,landing} from './jiuli-anchors.js';
+import {mulanImpact} from './water-level.js';
+import {coastalWater} from '../coastal-water.js';
 // Currents have a world-space phase. One clock per material, no video, image
 // sequence, texture upload or per-pixel CPU work. Flow directions are specific
 // to this interpretation of each scene: spillway +X, fall -Y and pool +Z.
@@ -26,13 +29,25 @@ const conditions = {
   `,
   gorgePool: `
     vec2 d=waterPoint.xz;
-    float left=length(vec2((d.x+2.21)*.83,d.y+14.40));
-    float right=length(vec2((d.x-7.75)*.91,d.y+26.82));
-    vec2 p=vec2(d.y+.19*sin(d.x*.71),d.x+.19*sin(d.y*.41));
-    float speed=.67;
+    vec2 a=d-vec2(${landing(falls.main).map(v=>v.toFixed(3)).join(',')});
+    vec2 b=d-vec2(${landing(falls.side).map(v=>v.toFixed(3)).join(',')});
+    vec2 p=vec2(d.y+.24*sin(d.x*.52),d.x+.29*sin(d.y*.34));
+    float speed=.72;
     float shore=0.;
-    float white=.37*(1.-smoothstep(.2,6.8,left))*smoothstep(-.35,.96,sin((left-1.5*seconds)*4.7));
-    white+=.26*(1.-smoothstep(.5,6.1,right))*smoothstep(-.23,.93,sin((right-1.7*seconds)*4.89));
+    // The two impact footprints carry irregular, elongated tongues of
+    // entrained air. Move them downstream and break them up across rocks.
+    vec2 sw=vec2(d.x-.12*seconds,d.y-1.63*seconds);
+    float churn=spill(sw*.69+vec2(.22*sin(.47*seconds+d.y*.73),.36*cos(.58*d.x)));
+    float dimples=spill(sw*2.09+vec2(churn*.85,.2*seconds));
+    float grit=spill(sw*5.15+vec2(churn,dimples));
+    vec2 A=(a-vec2(.27*a.y+.38*(churn-.5),1.29))*vec2(.298,.256);
+    vec2 B=(b-vec2(-.16*b.y+.23*(churn-.5),.78))*vec2(.421,.32);
+    float r=min(length(A),length(B));
+    float white=(1.-smoothstep(.27,1.39,r+.66*(churn-.5)+.24*(dimples-.5)))*
+       (.11+.74*smoothstep(.24,.82,churn*.26+dimples*.51+grit*.23));
+    float wick=smoothstep(-14.,-7.,d.y)*(1.-smoothstep(-7.,3.,d.y));
+    white+=wick*.37*smoothstep(.66,.88,churn*.52+dimples*.48);
+    p.y+=.55*churn+.096*dimples;
   `,
   sea: `
     vec2 d=waterPoint.xz;
@@ -40,11 +55,18 @@ const conditions = {
     float shore=1.-smoothstep(1.,9.2,edge);
     float breaker=sin(edge*2.4+seconds*3.7+.61*sin(d.x*1.94+d.y*1.03)+.36*sin(d.y*2.9+d.x));
     float white=shore*(.66*smoothstep(.57,.98,breaker)+.23);
-    vec2 p=vec2(dot(d,vec2(.37,-.929)),dot(d,vec2(.929,.37)));
-    float speed=1.49;
+    float reach=length(waterPoint-cameraPosition);
+    vec3 seas=coastRipples(d,seconds,reach);
+    float graze=1.-clamp(normalize(cameraPosition-waterPoint).y,0.,1.);
+    float shelf=smoothstep(64.,84.,d.y)*(1.-smoothstep(82.,113.,d.y));
+    vec3 base=diffuseColor.rgb;
+    base*=vec3(.65,.92,.97)+vec3(.11,.39,.13)*shelf;
+    base*=1.+.15*seas.x+.16*seas.z;
+    base=mix(base,vec3(.21,.481,.503),.61*graze*graze*graze);
+    diffuseColor.rgb=mix(base,vec3(.86,.95,.91),min(.96,white+.51*seas.y));
   `
 };
-const surface=`
+const surface=kind=>`
   // Wave bands translate in the travel direction. A second, slower family
   // breaks the crests into short highlights. Fade the fine scale at distance.
   float viewDistance=length(cameraPosition-waterPoint);
@@ -58,6 +80,7 @@ const surface=`
   float crestMask=smoothstep(-.23,.84,sin(v*2.3+u*.65-bend*2.7));
   float foam=white+(.47*nearWater+.07)*smoothstep(.82,.995,crests)*crestMask;
   foam+=.38*smoothstep(.9,.995,shortWave)*smoothstep(.09,.9,swell)*nearWater;
+  ${kind==='pool'?'foam*=.11;':kind==='gorgePool'?'foam=mix(white,foam,.271);':''}
   float shimmer=.15*swell+.08*crests+nearWater*.105*shortWave;
   vec3 water=diffuseColor.rgb*(1.+shimmer+.14*shore);
   float sky=1.-clamp(normalize(cameraPosition-waterPoint).y,0.,1.);
@@ -86,7 +109,9 @@ const mulanCurrent=`
   float moving = smoothstep(.35,.93,strand)*smoothstep(-.52,.71,packet);
   float riffle = sin(u*2.39+1.04*v+.58*cos(v*2.13))*.67+.24*sin(.55*u*3.11-v*1.23);
   float broad = sin(u*.38+v*.81)*.046+sin(u*.71-v*.94)*.041;
-  float channel = .17*moving*(.61+.39*detail)+(.046+.041*detail)*riffle+broad;
+  float breeze=.48*sin(.82*v+.58*u+.37*riffle)+.37*sin(u*1.79-v*1.35+packet);
+  float channel = (.115*moving*(.42+.58*detail)+(.037+.035*detail)*riffle+broad)
+     *mix(.69,1.,downstream)+.073*breeze;
   vec3 base=diffuseColor.rgb*(.84+channel)*vec3(.97,1.022,1.048);
   float viewY=clamp(normalize(cameraPosition-waterPoint).y,0.,1.);
   base=mix(base,vec3(.48,.625,.63),(.06+.075*zoomOut)*(1.-viewY));
@@ -115,11 +140,18 @@ const mulanCurrent=`
   float bow=(1.-smoothstep(.093,.37,abs(arch-2.28)))*smoothstep(.23,.51,lane)*(1.-smoothstep(.84,1.27,lane));
   float gap=lane/1.325;
   float plume=(1.-smoothstep(.21,.66,abs(gap-.66 + .12*sin(u*.67+v*.47))));
-  float froth = downstream > .5
-     ? plume*smoothstep(9.0,11.7,p.x)*(1.-smoothstep(16.1,28.5,p.x))
-     : bow*(1.-smoothstep(-2.39,-1.43,p.x));
+  float froth=bow*(1.-smoothstep(-2.39,-1.43,p.x));
+  if(downstream>.5){
+    float eddy=spill(vec2(u*.93+strand*.23,p.y*1.64+packet));
+    float frothNoise=spill(vec2(3.32*u+.73*packet,p.y*7.4+.81*eddy));
+    float broken=.19+.81*smoothstep(.20,.79,eddy*.56+frothNoise*.44);
+    float runout=p.x-impactX+.47*packet+.13*strand+.84*(eddy-.5);
+    float contact=(1.-smoothstep(.26,2.24,abs(runout-.33)))*(.72+.19*riffle+.09*strand);
+    float drift=plume*smoothstep(-.35,.86,runout)*(1.-smoothstep(1.9,9.8,runout));
+    froth=(.84*contact+drift)*broken;
+  }
   float pulse=smoothstep(.10,.88,packet+.32*sin(u*4.93+v*4.71));
-  float films=(.024+.096*detail)*moving;
+  float films=(.012+.062*detail)*moving*(.43+.57*downstream);
   float foam=min(.59,films + froth*(.17+.38*pulse)*(.67+.33*min(k,1.))*(.60+.40*detail));
   diffuseColor.rgb=mix(base,vec3(.88,.963,.973),foam);
 `;
@@ -143,24 +175,39 @@ const cascades = {
    float tail=-2.16+mulanOffsets.y;
    if(y<tail-.012 && x>=3.9)discard;
    float head=clamp(1.50+mulanOffsets.x-mulanOffsets.y,.24,2.26);
-   float band=2.0+1.12*sqrt(head/1.5),u=x-seconds*band;
+   // The level controller integrates the head-dependent velocity. Changing
+   // head here too would rewind the flow each time a slider is moved.
+   // Carry texture phase over the vertical drop between adjoining slabs.
+   float u=x-.74*y-seconds*3.12;
    float lane=floor((5.-z)/2.65), a=fract((5.-z)/2.65);
-   float apron=smoothstep(2.35,7.6,x);
+   float apron=smoothstep(2.35,9.96,x);
    float eddy=spill(vec2(u*.94,z*1.62));
-   float run=z+.13*sin(x*1.57+z*.81)+.31*(eddy-.5);
+   float run=z+.13*sin(x*1.57+z*.81)+.34*(eddy-.5);
+   float comb=spill(vec2(.92*u+run*.192,2.3*run-.4*eddy));
+   float crestX=x+.23*(comb-.47)+.082*sin(4.21*z+1.13*eddy);
    float rib=spill(vec2(.82*u,run*6.47));
    float fleck=spill(vec2(3.68*u,run*13.5));
    float bubble=spill(vec2(u*7.31,run*22.3));
    float stripe=.49*rib+.32*fleck+.19*bubble;
-   float lip=.69*exp(-abs(x-1.44)*4.)+.58*exp(-abs(x-2.7)*3.2)+
-     .51*exp(-abs(x-4.)*3.6)+.55*exp(-abs(x-5.61)*3.1)+.59*exp(-abs(x-7.5)*3.2)+.4*exp(-abs(x-10.25)*2.6);
+   float lip=.77*exp(-abs(crestX-1.55)*3.57)+.57*exp(-abs(crestX-2.7)*2.8)+
+     .49*exp(-abs(crestX-4.)*2.8)+.45*exp(-abs(crestX-5.61)*2.4)+.38*exp(-abs(crestX-7.5)*2.4)+.28*exp(-abs(crestX-10.25)*2.1);
+   lip*=.47+.84*comb;
    float tongue=1.-smoothstep(.24,.54,abs(a-.5+.04*(eddy-.5)));
-   float lanes=mix(.24+.76*tongue,1.,apron);
-   float churn=smoothstep(.015,.155,y-tail)*smoothstep(.96,1.47,x)*clamp(.48+.45*sqrt(head),.5,1.18);
-   float foam=smoothstep(.24,1.00,(stripe*.83+lip*.52+.20*eddy+.076*apron)*lanes)*churn;
-   float glint=smoothstep(.62,.91,stripe)*.13;
-   vec3 film=mix(vec3(.098,.232,.212),diffuseColor.rgb*.71,.34+.53*stripe)+glint;
-   diffuseColor.rgb=mix(film,vec3(.86,.94,.952)*(.80+.20*bubble),min(.987,foam));
+   float lanes=mix(.39+.61*tongue,1.,apron);
+   // Each slot maintains its own narrower shoulders and strength until
+   // neighbouring streams meet. The wet patches then travel downstream.
+   float strength=mix(.85+.126*sin(lane*1.193)+.084*sin(lane*2.9),1.,apron);
+   float pocket=spill(vec2(.49*u+z*.59,run*2.34));
+   float churn=smoothstep(.013,.20,y-tail)*smoothstep(1.,1.43,x)*clamp(.39+.48*sqrt(head),.43,1.17);
+   float fan=spill(vec2(2.6*u+.54*comb,run*3.566+1.17*eddy));
+   float traps=smoothstep(.014,.19,min(a,1.-a)+.046*(fan-.52));
+   float wake=mix(.26+.74*traps,1.,smoothstep(2.4,6.9,x));
+   float air=.35*stripe+.26*fan+.18*comb+.29*lip+.26*(pocket-.4)+.11*bubble;
+   float foam=smoothstep(.242,.804,air*(.72+.28*strength)*(.65+.35*lanes))*churn*wake;
+   float glint=smoothstep(.71,.92,stripe)*.19;
+   float spray=smoothstep(.47,.97,lip+.45*fleck)*smoothstep(.46,.76,bubble);
+   vec3 film=mix(vec3(.051,.082,.067),diffuseColor.rgb*.41,.25+.48*stripe)+glint;
+   diffuseColor.rgb=mix(film,vec3(.86,.94,.932)*(.79+.21*bubble),min(.975,foam+spray*churn*.29));
   `,
   canyonNear15: `
     // Irregular runnels hug the dark lip then bloom into aerated spray.
@@ -228,7 +275,8 @@ const cascades = {
   `
 };
 export function animateWater(material, kind, stage) {
-  const clock={value:0};
+  const clock={value:0},impact={value:mulanImpact(0)};
+  const bank=kind==='mulanStill'||kind==='mulanTail';
   const vertex=kind==='foam'?`
     vec3 seed=instanceMatrix[3].xyz;
     float lift=seed.x*1.86+seed.z*3.6+seconds*5.12;
@@ -241,9 +289,16 @@ export function animateWater(material, kind, stage) {
     float slot=floor((5.-transformed.z)/2.65);
     float center=5.-(slot+.5)*2.65;
     float head=clamp(mulanOffsets.x-mulanOffsets.y,-1.26,.76);
-    float confined=1.-smoothstep(2.42,7.49,transformed.x);
-    transformed.z=center+(transformed.z-center)*(1.+.16*head*confined);
-    transformed.y+=mulanOffsets.x*.09*fromHead+mulanOffsets.y*intoTail;
+    float confined=1.-smoothstep(2.42,9.91,transformed.x);
+    float edge=transformed.z-center;
+    float allowance=clamp((1.325-abs(edge))/.275,0.,1.);
+    transformed.z+=edge*.18*head*confined*allowance;
+    // Tilting the water sheet across the known joints gives the white
+    // fronts a little relief. Taper to zero at every common edge.
+    float fizz=sin(transformed.x*4.9-9.12*seconds+transformed.z*3.61);
+    float breath=.56+.22*fizz+.22*cos(6.379*seconds-2.27*transformed.x+transformed.z*4.16);
+    float offset=.095*breath*allowance*(1.-intoTail)*smoothstep(1.12,2.3,transformed.x);
+    transformed.y+=mulanOffsets.x*.09*fromHead+mulanOffsets.y*intoTail+offset;
   `:kind==='weirApron15'&&stage?`
     float fromHead=1.-smoothstep(1.05,4.3,transformed.x);
     float intoTail=smoothstep(8.7,11.6,transformed.x);
@@ -255,10 +310,11 @@ export function animateWater(material, kind, stage) {
     // lower aprons naturally. Never raise the sheet to the walking crest.
     transformed.y+=max(0.,mulanOffsets.x)*.10*fromHead+max(0.,mulanOffsets.y)*.055*intoTail;
   `:'';
-  const fragment=conditions[kind]?conditions[kind]+((kind==='mulanStill'||kind==='mulanTail')?mulanCurrent:surface):cascades[kind];
+  const fragment=kind==='sea'?conditions.sea:conditions[kind]?conditions[kind]+(bank?mulanCurrent:surface(kind)):cascades[kind];
   material.customProgramCacheKey=()=>'putian-current-'+kind+(stage?'-stage':'');
   material.onBeforeCompile=shader=>{
     shader.uniforms.seconds=clock;
+    if(bank)shader.uniforms.impactX=impact;
     if(stage)shader.uniforms.mulanOffsets={value:stage};
     const prefix='varying vec3 waterPoint; uniform float seconds;\n'+(stage?'uniform vec2 mulanOffsets;\n':'');
     shader.vertexShader=prefix+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -270,18 +326,18 @@ export function animateWater(material, kind, stage) {
         waterPoint=(modelMatrix*vec4(transformed,1.)).xyz;
       #endif
     `);
-    shader.fragmentShader=prefix+(kind==='weirApron30'?spillNoise:'')+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader=prefix+(bank?'uniform float impactX;\n':'')+(kind==='sea'?coastalWater:(kind==='weirApron30'||bank||kind==='gorgePool')?spillNoise:'')+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       ${fragment}
     `);
   };
-  return seconds=>{clock.value=seconds;};
+  return seconds=>{clock.value=seconds;if(bank&&stage)impact.value=mulanImpact(stage.y);};
 }
 
 // The island's static architecture kit can share the moving water without
 // rebuilding the shoreline or changing the seed of the original rocks.
 export function islandSea(T,group,low,rnd,y) {
-  const plane=new T.PlaneGeometry(410,410);
+  const plane=new T.PlaneGeometry(624,624);
   plane.rotateX(-Math.PI/2);plane.translate(0,y,0);
   const surface=new T.MeshBasicMaterial({color:0x328c9b});
   const update=animateWater(surface,'sea');

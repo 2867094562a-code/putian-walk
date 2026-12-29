@@ -16,7 +16,7 @@ export function createSoundPanel({audio,music,button,prepare,onClose}){
  dialog.innerHTML='<div class="sound-head"><strong id="soundPanelTitle">音效与试听</strong><button type="button" data-exit aria-label="关闭音效设置">关闭</button></div>'+
   '<p data-sound-status role="status" aria-live="polite"></p><p data-sound-details></p>'+
   '<div class="sound-buttons"><button type="button" data-sound-test>试听一声鼓</button><button type="button" data-sound-mute>静音</button></div>'+
-  '<fieldset class="sound-music"><legend>背景音乐</legend><label><input type="checkbox" data-music-enabled> 播放背景音乐</label><label>音量 <input type="range" min="0" max="100" data-music-volume aria-label="背景音乐音量"> <output data-music-value></output></label><small data-music-info></small><small data-music-source hidden>实录单音采样：<a style="color:#f4ddb0" href="https://github.com/sfzinstruments/aliexpress-erhu" target="_blank" rel="noopener noreferrer">Karoryfer 二胡</a>、<a style="color:#f4ddb0" href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener noreferrer">VCSL</a>（<a style="color:#f4ddb0" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>）。</small></fieldset>'+
+  '<fieldset class="sound-music"><legend>背景音乐</legend><label><input type="checkbox" data-music-enabled> 播放背景音乐</label><label>音量 <input type="range" min="0" max="100" data-music-volume aria-label="背景音乐音量"> <output data-music-value></output></label><label>漫游配乐 <select data-scene-track aria-label="漫游配乐"></select></label><small>乘车、乘船时自动换成沿途配乐。</small><small data-music-info></small><small data-music-source hidden>实录单音采样：<a style="color:#f4ddb0" href="https://github.com/sfzinstruments/aliexpress-erhu" target="_blank" rel="noopener noreferrer">Karoryfer 二胡</a>、<a style="color:#f4ddb0" href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener noreferrer">VCSL</a>（<a style="color:#f4ddb0" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>）。</small></fieldset>'+
   '<fieldset class="sound-music"><legend>脚步声</legend><label>音量 <input type="range" min="0" max="100" data-foot-volume aria-label="脚步声响度"> <output data-foot-value></output></label><button type="button" data-foot-test>试听四种地面</button></fieldset>'+
   '<fieldset data-heritage-library hidden><legend>十音八乐 · 听音台</legend><label>曲目 <select data-heritage-select></select></label><p data-heritage-credit></p><audio data-heritage-audio controls preload="none" hidden></audio></fieldset>'+
   '<fieldset data-heritage-opera hidden><legend>莆仙戏 · 戏台片段</legend><label>片段 <select data-opera-select></select></label><p data-opera-credit></p><video data-opera-player controls playsinline preload="none" hidden style="width:100%;max-height:42vh"></video></fieldset>'+
@@ -43,6 +43,10 @@ export function createSoundPanel({audio,music,button,prepare,onClose}){
   setText(muted,audio.muted()?'取消静音':'静音');
  }
  const enabled=$('[data-music-enabled]'),volume=$('[data-music-volume]');
+ const tracks=$('[data-scene-track]');
+ tracks.add(new Option('跟随景区',''));
+ for(const {title,value} of music?.options??[])tracks.add(new Option(title,value));
+ tracks.onchange=()=>{music?.pin(tracks.value);syncMusic()};
  const list=$('[data-heritage-library]'),opera=$('[data-heritage-opera]');
  const song=$('[data-heritage-select]'),clip=$('[data-opera-select]');
  const player=$('[data-heritage-audio]'),video=$('[data-opera-player]');
@@ -59,6 +63,7 @@ export function createSoundPanel({audio,music,button,prepare,onClose}){
 
  function syncMusic(){
   const state=music?.snapshot(); musicState=state;
+  tracks.value=state?.pinned??'';tracks.disabled=!state?.enabled||!state.available;
   enabled.checked=!!state?.enabled;
   volume.value=Math.round((state?.volume??0)*100);
   $('[data-music-value]').value=volume.value+'%';

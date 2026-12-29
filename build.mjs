@@ -7,7 +7,8 @@ process.chdir(dirname(fileURLToPath(import.meta.url)));
 const draft=process.env.PREVIEW_PARTIAL==="1";
 const materialProof=process.argv.includes('--materials')||process.env.PUTIAN_QA_MATERIALS==='1';
 const anchorProof=process.argv.includes('--qa')||materialProof||process.env.PUTIAN_QA_ANCHORS==='1';
-const output=anchorProof?(materialProof?'quality/materials':'quality/anchor-proof'):draft?'quality/preview':'dist';
+const field=process.argv.includes('--field');
+const output=field?(anchorProof?'quality/field-proof':'dist/field'):anchorProof?(materialProof?'quality/materials':'quality/anchor-proof'):draft?'quality/preview':process.argv.includes('--coast')?'dist/coast':process.argv.includes('--next')?'dist/next':'dist';
 const plugins=draft?[{name:'absent-preview',setup(b){
  b.onResolve({filter:/^\.\/scenes\/[a-z]+\.js$/},args=>{
    if(!existsSync(args.resolveDir+'/'+args.path))return {path:args.path,namespace:'missing'};

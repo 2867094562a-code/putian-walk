@@ -16,7 +16,7 @@ const photo={
  mulan:{title:'木兰陂 · 横跨木兰溪的古陂',author:'Fanglongzong',license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',source:'https://commons.wikimedia.org/wiki/File:Putian_Mulan_Bei_20150314-01.jpg',changes:'等比缩小、去除元数据并转换为 WebP。'},
  shaolin:{title:'莆田南少林寺 · 大雄宝殿',author:'陸天冷',date:'2017-11-02',license:'CC BY 2.5',licenseUrl:'https://creativecommons.org/licenses/by/2.5/',source:'https://commons.wikimedia.org/wiki/File:Mahavira_Hall,_South_Shaolin_Monastery.jpg',changes:'等比缩小、去除元数据并转换为 WebP。'},
  xinghuaChenghuang:{title:'兴化府城隍庙 · 2012 年旧照',author:'Zhangzhugang',date:'2012-03-02',license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',source:'https://commons.wikimedia.org/wiki/File:Putian_Xinghua_Fu_Chenghuang_Miao_20120302-1.jpg',changes:'等比缩小、去除元数据并转换为 WebP。'},
- guanghuaHall:{title:'南山广化寺 · 大雄宝殿',author:'Zhangzhugang',date:'2012-03-02',license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',source:'https://commons.wikimedia.org/wiki/File:Putian_Guanghua_Si_20120302-01.jpg',changes:'等比缩小、去除元数据并转换为 WebP。'},
+ guanghuaHall:{title:'南山广化寺 · 天王殿（兜率天宫）',author:'Zhangzhugang',date:'2012-03-02',license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',source:'https://commons.wikimedia.org/wiki/File:Putian_Guanghua_Si_20120302-01.jpg',changes:'等比缩小、去除元数据并转换为 WebP。'},
  jiulihu:{title:'九鲤湖 · 1941 年档案照片',author:'摄影者未署名',date:'1941-05 初刊',archive:true,license:'中国大陆公有领域',licenseUrl:'https://commons.wikimedia.org/wiki/Template:PD-China',source:'https://commons.wikimedia.org/wiki/File:NLC416-13jh007631-63287_我們的家鄉—福建.pdf',changes:'图刊于福建省政府教育厅《我们的家乡——福建》初版第 23 页。取自中国国家图书馆馆藏扫描，裁出原照片并转为 WebP。'}
 };
 const points={
@@ -25,13 +25,16 @@ const points={
   {key:'xinghua',x:5.75,z:35.1,hint:'文献路看古谯楼：石台中门在下，九间木楼在上。'},
   {key:'puxian',x:-2.3,z:-27.8,hint:'《春草闯堂》剧照，看看幕前的人物站位、戏衣和身段。'},
   {key:'xinghuaChenghuang',...templePhoto,hint:'这张门面照片拍于 2012 年。对照门前的石狮、圆窗和左右低檐。'}],
- guanghua:[{key:'guanghua',x:6.2,z:12,hint:'对照五层八角石塔的开门、挑檐和轮廓。'},{key:'guanghuaHall',x:-4.5,z:-26,yaw:0,alternates:[{x:-5.68,z:-25.32,yaw:0},{x:-5.6,z:-23.1,yaw:Math.PI/2},{x:-6.15,z:-24.2,yaw:0}],hint:'殿前由白石阶入内，圆窗和砖墙是辨认这座大殿的线索。'}],
+ guanghua:[{key:'guanghua',x:6.2,z:12,hint:'对照五层八角石塔的开门、挑檐和轮廓。'},{key:'guanghuaHall',x:-4.5,z:-26,yaw:0,alternates:[{x:-5.68,z:-25.32,yaw:0},{x:-5.6,z:-23.1,yaw:Math.PI/2},{x:-6.15,z:-24.2,yaw:0}],hint:'这是 2012 年的天王殿。留意檐下的「兜率天宫」匾和两侧圆窗。游戏里的展殿合并了几处院落。'}],
  jiulihu:[{key:'jiulihu',x:8.95,z:8.38,hint:'从 1941 年刊载的黑白档案里，看看当年的九鲤湖岩壁和水面。'}],
  mulan:[{key:'mulan',x:17,z:11.75,yaw:Math.PI,hint:'对照古陂的石墩、堰体和木兰溪。'}],
  shaolin:[{key:'shaolin',x:4.7,z:28.2,hint:'对照大雄宝殿正面和院落视角。'}],
 };
 // Protected main paths are deliberately sparse. Individual scene builders can
 // supply additional local entrances or replace the display pocket per key.
+export function scenePhotos(id){
+ return (points[id]??[]).map(({key,hint})=>({...photo[key],image:images[key],hint}));
+}
 const mainCorridors={
  mazu:[[[0,24],[0,2],.70],[[-36.6,22],[-7,22],.62]],
  xinghua:[[[0,48],[0,11],.67],[[0,10],[0,-25],.64]],
@@ -45,7 +48,7 @@ const captions={
  guanghua:'Shijiawen Pagoda at Guanghua Temple',puxian:'Puxian Opera: Chuncao Enters the Court',
  mulan:'Mulan Weir across Mulan Creek',shaolin:'Main Hall of Putian Southern Shaolin Temple',
  xinghuaChenghuang:'Xinghua Prefecture City God Temple · Archive photo, 2012',
- guanghuaHall:'Main Hall of Nanshan Guanghua Temple',jiulihu:'Jiuli Lake · Archival Photograph, 1941'
+ guanghuaHall:'Guanghua Temple · Hall of the Heavenly Kings, 2012',jiulihu:'Jiuli Lake · Archival Photograph, 1941'
 };
 function cardTexture(T,key){
  if(typeof document==='undefined')return null;
