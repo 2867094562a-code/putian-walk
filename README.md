@@ -1,6 +1,6 @@
 # 走进莆田 · Putian Walk
 
-**V31.3 · 七日闯关与六景自由行**　[下载单文件游戏](https://github.com/2867094562a-code/putian-walk/releases/download/v31.3-preview/putian-walk-v31.3.html) · [下载游戏与图文核对包](https://github.com/2867094562a-code/putian-walk/releases/download/v31.3-preview/putian-walk-v31.3.zip) · [本版更新](https://github.com/2867094562a-code/putian-walk/releases/tag/v31.3-preview)
+**V31.3 · 七日闯关与六景自由行**　[在线游玩](https://putian.jayke0919.top/) · [下载单文件游戏](https://github.com/2867094562a-code/putian-walk/releases/download/v31.3-preview/putian-walk-v31.3.html) · [下载游戏与图文核对包](https://github.com/2867094562a-code/putian-walk/releases/download/v31.3-preview/putian-walk-v31.3.zip) · [本版更新](https://github.com/2867094562a-code/putian-walk/releases/tag/v31.3-preview)
 
 ![湄洲岛山顶妈祖石像，游戏实拍](art/mazu-summit-v31.3.jpg)
 
@@ -18,7 +18,7 @@
 
 本机保留了 V31.2 体验包。完整解压 `走进莆田_V31.2_海岛体验包.zip` 后可离线使用游戏和对照页。工程的 `quality/` 包含本机测试照片，不进入 Git。
 
-**V31.0 正式发布版**　[打开六景漫游](dist/index.html) · [对照 V30.3 与 V31](V31_六景核对.html) · [查看材质图册](art/V31_材质贴图/贴图预览.html)
+**V31.0 历史发布版**　[打开六景漫游](dist/index.html) · [对照 V30.3 与 V31](V31_六景核对.html) · [查看材质图册](art/V31_材质贴图/贴图预览.html)
 
 在一张三维地图上游览湄洲妈祖祖庙、兴化府历史文化街区、广化寺、九鲤湖、木兰陂和莆田南少林寺。可以直接选景，或从湄洲岛码头出发，乘轮渡到文甲码头，再坐公交串游六景。
 
@@ -34,9 +34,9 @@ V31.1 延续 V31.0，已单独保存。进妈祖祖庙打开“手记”，可�
 
 ## 体验
 
-在本机用支持 WebGL 2 的浏览器打开 [dist/index.html](dist/index.html) 即可离线单人游览。首次进入或换站时要准备模型和着色器，耗时随设备而变。文件在代码托管平台上可能只会显示源代码，下载到本地再打开即可。
+用支持 WebGL 2 的浏览器打开[正式网站](https://putian.jayke0919.top/)即可游玩。离线单人游览请下载 [V31.3 单文件](https://github.com/2867094562a-code/putian-walk/releases/download/v31.3-preview/putian-walk-v31.3.html)。首次进入或换站时要准备模型和着色器，耗时随设备而变。文件在代码托管平台上可能只会显示源代码，下载到本地再打开即可。
 
-- 点“展开莆田六景”，再点景名、微缩模型或下方的列表。电脑使用 WASD 移动、鼠标转向、空格跳跃、E 互动。触屏用左侧摇杆移动，右侧滑动转向。
+- 点“自由模式”展开莆田六景，再点景名、微缩模型或下方的列表。电脑使用 WASD 移动、鼠标转向、空格跳跃、E 互动。触屏用左侧摇杆移动，右侧滑动转向。
 - 右上角的“？”打开游览说明。将“场景画质”设为“细节”，靠近石刻、砖墙或湿木栈道，侧移观察表面凹凸。手机和低功耗设备可以选“轻量”。
 - 点时钟切换晨曦、晴昼、夕照或夜色。自动昼夜每 12 分钟一轮。点击带书页图标的题签可读景物介绍。
 - “空中导览”可以暂停、继续、提前结束。步行时按 R 回起点。上车或上船后，鼠标或手指可以点选座位，键盘可用 R 就近入座。
@@ -68,9 +68,9 @@ npm run preview
 | [V31.2 滨海体验预览](dist/coast/index.html) | 地图、全岛鸟瞰、海滩与轮渡、六景优化 |
 | [V31.1 山海行记预览](dist/next/index.html) | 朋友建议包的第一轮取舍，保留独立文件 |
 | `npm run verify:coast` | 检查预览、通行路径、海岸碰撞、轮渡楼梯和用餐 |
-| [V31.0 正式发布版](dist/index.html) | 2026 年 12 月 26 日发布的单文件构建 |
+| [V31.0 历史发布版](dist/index.html) | 2026 年 12 月 26 日发布，保留供回退 |
 | [V30.3 原版存档](dist/v30.3/index.html) | 2026 年 12 月 16 日发布的静态文件，与[历史清单](release-v303-reference.json)逐字节核对 |
-| [V31.0 在线体验](https://putian.jayke0919.top/) | 当前正式部署，服务端与归档发布文件已核验；V30.3 保留供回退 |
+| [V31.3 在线体验](https://putian.jayke0919.top/) | 2026 年 12 月 29 日上线，保留联机房间与备案页脚 |
 | `npm run verify:stable` | 校验归档、房间服务、音频、接驳路线、同行状态、步行、车辆、轮渡和音量切换 |
 | `npm run verify:flight` | 对六景两档航线做几何相交与转向速度检查 |
 | `npm run build:qa` | 将带测试机位的页面写到 `quality/`。正式单文件不包含这些机位接口 |
